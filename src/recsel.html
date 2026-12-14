@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Furana — escolher área</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; cursor: crosshair; user-select: none; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  #dim { position: fixed; inset: 0; background: rgba(0,0,0,.38); }
+  #box { position: fixed; display: none; outline: 1.5px dashed #fff; box-shadow: 0 0 0 9999px rgba(0,0,0,.38); cursor: move; }
+  #box i { position: absolute; width: 12px; height: 12px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0004; }
+  #box i[data-h="nw"] { left: -6px; top: -6px; cursor: nwse-resize; } #box i[data-h="ne"] { right: -6px; top: -6px; cursor: nesw-resize; }
+  #box i[data-h="sw"] { left: -6px; bottom: -6px; cursor: nesw-resize; } #box i[data-h="se"] { right: -6px; bottom: -6px; cursor: nwse-resize; }
+  #size { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #fff; font: 600 13px inherit; background: #0008; padding: 4px 9px; border-radius: 8px; pointer-events: none; }
+  #bar { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; background: rgba(28,28,32,.92); border: 1px solid #ffffff22; border-radius: 14px; padding: 6px; box-shadow: 0 12px 40px #0008; cursor: default; backdrop-filter: blur(20px); }
+  #bar span { color: #fffc; font-size: 13px; padding: 0 10px; }
+  button { border: 0; border-radius: 10px; padding: 9px 16px; font: 600 13px inherit; cursor: pointer; color: #fff; background: #ffffff14; }
+  button:hover { background: #ffffff26; }
+  #go { background: #ff3b30; } #go:hover { background: #ff5147; } #go:disabled { opacity: .4; cursor: default; }
+  #go b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #fff; margin-right: 7px; vertical-align: 0; }
+</style></head>
+<body>
+<div id="dim"></div>
+<div id="box"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i><div id="size"></div></div>
+<div id="bar"><span id="tip">Arraste para marcar a área</span><button id="cancel">Cancelar</button><button id="go" disabled><b></b>Gravar</button></div>
+<script>
+// Escolha da área: arrasta para marcar; dá para mover e ajustar pelos cantos. Enter grava, Esc cancela.
+const { ipcRenderer } = require('electron');
+const box = document.getElementById('box'), dim = document.getElementById('dim'), size = document.getElementById('size'), go = document.getElementById('go'), tip = document.getElementById('tip');
+let R = null, drag = null;
+const done = (r) => ipcRenderer.send('recsel:done', r);
+function paint() {
+  if (!R || R.width < 2 || R.height < 2) { box.style.display = 'none'; dim.style.display = ''; go.disabled = true; return; }
+  dim.style.display = 'none'; box.style.display = 'block';
+  Object.assign(box.style, { left: R.x + 'px', top: R.y + 'px', width: R.width + 'px', height: R.height + 'px' });
+  const k = devicePixelRatio || 1; size.textContent = Math.round(R.width * k) + ' × ' + Math.round(R.height * k);
+  go.disabled = R.width < 16 || R.height < 16; tip.textContent = 'Ajuste pelos cantos ou arraste de novo';
+}
+const norm = (x1, y1, x2, y2) => { const W = innerWidth, H = innerHeight; x1 = Math.max(0, Math.min(W, x1)); x2 = Math.max(0, Math.min(W, x2)); y1 = Math.max(0, Math.min(H, y1)); y2 = Math.max(0, Math.min(H, y2)); return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) }; };
+document.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || e.target.closest('#bar')) return;
+  const h = e.target.dataset && e.target.dataset.h;
+  if (h && R) { const ax = h.includes('w') ? R.x + R.width : R.x, ay = h.includes('n') ? R.y + R.height : R.y; drag = { kind: 'new', x0: ax, y0: ay }; }
+  else if (R && e.target.closest('#box')) drag = { kind: 'move', dx: e.clientX - R.x, dy: e.clientY - R.y };
+  else drag = { kind: 'new', x0: e.clientX, y0: e.clientY };
+  document.body.setPointerCapture && document.body.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  if (drag.kind === 'new') R = norm(drag.x0, drag.y0, e.clientX, e.clientY);
+  else { R.x = Math.max(0, Math.min(innerWidth - R.width, e.clientX - drag.dx)); R.y = Math.max(0, Math.min(innerHeight - R.height, e.clientY - drag.dy)); }
+  paint();
+});
+document.addEventListener('pointerup', () => { drag = null; });
+go.onclick = () => { if (R && !go.disabled) done({ x: Math.round(R.x), y: Math.round(R.y), width: Math.round(R.width), height: Math.round(R.height) }); };
+document.getElementById('cancel').onclick = () => done(null);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(null); if (e.key === 'Enter') go.onclick(); });
+</script>
+</body></html>

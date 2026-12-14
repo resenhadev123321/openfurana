@@ -1,0 +1,105 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Furana — gravador</title></head>
+<body>
+<script>
+// Janela escondida que grava a tela (aberta pelo recorder.js). Vai escrevendo o vídeo no disco a cada segundo,
+// então uma gravação longa não enche a memória e, se o Furana fechar no meio, o que já foi gravado fica salvo.
+const { ipcRenderer } = require('electron'); const fs = require('fs');
+let rec = null, out = null, file = '', streams = [], actx = null, pump = null, writing = Promise.resolve(), micTracks = [];
+const even = (n) => Math.max(2, Math.floor(n / 2) * 2);
+const kill = () => { clearInterval(compT); compT = null; for (const s of streams) for (const t of s.getTracks()) { try { t.stop(); } catch { /* */ } } streams = []; if (actx) { try { actx.close(); } catch { /* */ } actx = null; } };
+
+function pickType(audio, fmt) {
+  const mp4 = audio ? ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2'] : ['video/mp4;codecs=avc1.640033', 'video/mp4;codecs=avc1'];
+  const webm = audio ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const L = fmt === 'webm' ? webm.concat(mp4) : mp4.concat(webm);
+  return L.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+}
+
+async function screenStream(c, withAudio) {
+  const video = { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: c.sourceId, minWidth: c.w, maxWidth: c.w, minHeight: c.h, maxHeight: c.h, minFrameRate: Math.min(30, c.fps || 30), maxFrameRate: c.fps || 30 } };
+  return navigator.mediaDevices.getUserMedia({ video, audio: withAudio ? { mandatory: { chromeMediaSource: 'desktop' } } : false });
+}
+
+// recorta só a área escolhida (sem desenhar em canvas: corta cada quadro direto)
+function crop(track, c) {
+  const vw = track.getSettings().width || c.w, vh = track.getSettings().height || c.h, k = vw / (c.w / c.sf); // pixels do vídeo por ponto da tela
+  let x = Math.max(0, Math.round(c.area.x * k)), y = Math.max(0, Math.round(c.area.y * k));
+  x -= x % 2; y -= y % 2;
+  const width = even(Math.min(vw - x, Math.round(c.area.width * k))), height = even(Math.min(vh - y, Math.round(c.area.height * k)));
+  const proc = new MediaStreamTrackProcessor({ track }), gen = new MediaStreamTrackGenerator({ kind: 'video' });
+  proc.readable.pipeThrough(new TransformStream({ transform(frame, ctl) {
+    try { ctl.enqueue(new VideoFrame(frame, { visibleRect: { x, y, width, height }, displayWidth: width, displayHeight: height })); } catch { /* quadro perdido */ }
+    frame.close();
+  } })).pipeTo(gen.writable).catch(() => {});
+  return { track: gen, width, height };
+}
+
+// junta tela (já recortada) + webcam num canvas, e também reduz a resolução (720p, 1080p…) quando pedido.
+// Só é usado quando precisa (webcam ligada ou resolução menor): sem isso o vídeo vai direto, que gasta menos.
+let compT = null;
+async function compose(vtrack, w, h, c) {
+  let outH = c.res && c.res < h ? c.res : h; let outW = Math.round(w * outH / h); outW -= outW % 2; outH -= outH % 2;
+  const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH; const g = cv.getContext('2d', { alpha: false });
+  const sv = document.createElement('video'); sv.muted = true; sv.srcObject = new MediaStream([vtrack]); await sv.play();
+  let cv2 = null, camErr = '';
+  if (c.cam) {
+    try { const cs = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false }); streams.push(cs); cv2 = document.createElement('video'); cv2.muted = true; cv2.srcObject = cs; await cv2.play(); }
+    catch (e) { camErr = 'sem webcam'; }
+  }
+  const sz = { s: 0.18, m: 0.25, l: 0.34 }[c.cam && c.cam.size] || 0.25;
+  const draw = () => {
+    g.drawImage(sv, 0, 0, outW, outH);
+    if (cv2 && cv2.videoWidth) {
+      const shape = c.cam.shape; const ch = Math.round(outH * sz); const cw = shape === 'circle' || shape === 'square' ? ch : Math.round(ch * 16 / 9);
+      const m = Math.round(outH * 0.035); const x = /l$/.test(c.cam.pos) ? m : outW - cw - m; const y = /^t/.test(c.cam.pos) ? m : outH - ch - m;
+      // recorta o meio da webcam no formato escolhido
+      const vr = cv2.videoWidth / cv2.videoHeight, tr = cw / ch; let sw = cv2.videoWidth, sh = cv2.videoHeight, sx = 0, sy = 0;
+      if (vr > tr) { sw = sh * tr; sx = (cv2.videoWidth - sw) / 2; } else { sh = sw / tr; sy = (cv2.videoHeight - sh) / 2; }
+      g.save(); g.beginPath();
+      if (shape === 'circle') g.arc(x + cw / 2, y + ch / 2, ch / 2, 0, Math.PI * 2); else if (g.roundRect) g.roundRect(x, y, cw, ch, shape === 'round' ? ch * 0.16 : ch * 0.04); else g.rect(x, y, cw, ch);
+      g.closePath(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18; g.fillStyle = '#000'; g.fill(); g.shadowBlur = 0; g.clip();
+      g.translate(x + cw, y); g.scale(-1, 1); g.drawImage(cv2, sx, sy, sw, sh, 0, 0, cw, ch); // espelhado, como no espelho
+      g.restore(); g.save(); g.beginPath(); if (shape === 'circle') g.arc(x + cw / 2, y + ch / 2, ch / 2, 0, Math.PI * 2); else if (g.roundRect) g.roundRect(x, y, cw, ch, shape === 'round' ? ch * 0.16 : ch * 0.04); else g.rect(x, y, cw, ch);
+      g.lineWidth = Math.max(2, outH * 0.004); g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke(); g.restore();
+    }
+  };
+  // a janela é escondida: requestAnimationFrame não roda, então usa um relógio próprio no FPS pedido
+  compT = setInterval(draw, Math.round(1000 / (c.fps || 30)));
+  const out = cv.captureStream(c.fps || 30).getVideoTracks()[0];
+  return { track: out, width: outW, height: outH, camErr };
+}
+
+ipcRenderer.on('rec:go', async (_e, c) => {
+  try {
+    let scr, audioNote = '';
+    try { scr = await screenStream(c, c.sys); } catch (err) { if (!c.sys) throw err; scr = await screenStream(c, false); audioNote = 'sem som do PC'; }
+    streams.push(scr);
+    let vtrack = scr.getVideoTracks()[0], px = c.w * c.h, vw = c.w, vh = c.h;
+    if (c.area) { const r = crop(vtrack, c); vtrack = r.track; px = r.width * r.height; vw = r.width; vh = r.height; }
+    if (c.cam || (c.res && c.res < vh)) { const r = await compose(vtrack, vw, vh, c); vtrack = r.track; px = r.width * r.height; if (r.camErr) audioNote = audioNote ? audioNote + ', ' + r.camErr : r.camErr; }
+    // áudio: som do PC e/ou microfone, misturados numa trilha só
+    const auds = [...scr.getAudioTracks()];
+    if (c.mic) { try { const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); streams.push(m); micTracks = m.getAudioTracks(); auds.push(...micTracks); } catch { audioNote = audioNote ? 'sem som' : 'sem microfone'; } }
+    let atrack = null;
+    if (auds.length === 1) atrack = auds[0];
+    else if (auds.length > 1) { actx = new AudioContext(); const dst = actx.createMediaStreamDestination(); for (const t of auds) actx.createMediaStreamSource(new MediaStream([t])).connect(dst); atrack = dst.stream.getAudioTracks()[0]; }
+    const mime = pickType(!!atrack, c.fmt); const ext = /mp4/.test(mime) ? '.mp4' : '.webm';
+    file = c.fileBase + ext; out = fs.createWriteStream(file);
+    const ms = new MediaStream(atrack ? [vtrack, atrack] : [vtrack]);
+    const fps = c.fps || 30;
+    rec = new MediaRecorder(ms, { mimeType: mime, videoBitsPerSecond: Math.round(Math.min(40e6, Math.max(3e6, px * fps * 0.11))), audioBitsPerSecond: 160000 });
+    rec.ondataavailable = (ev) => { if (!ev.data || !ev.data.size) return; writing = writing.then(async () => { const b = Buffer.from(await ev.data.arrayBuffer()); await new Promise((r) => (out.write(b) ? r() : out.once('drain', r))); }); };
+    rec.onstop = async () => { await writing; await new Promise((r) => out.end(r)); kill(); ipcRenderer.send('rec:stopped', { file }); };
+    rec.onerror = (ev) => { try { rec.stop(); } catch { /* */ } ipcRenderer.send('rec:stopped', { file, error: String((ev && ev.error && ev.error.message) || 'erro') }); };
+    scr.getVideoTracks()[0].addEventListener('ended', () => { if (rec && rec.state !== 'inactive') rec.stop(); });
+    rec.start(1000);
+    ipcRenderer.send('rec:started', { ok: true, file, mic: micTracks.length > 0, audio: atrack ? (audioNote || 'ok') : (c.sys || c.mic ? 'sem som' : '') });
+  } catch (err) { kill(); ipcRenderer.send('rec:started', { ok: false, error: 'Não consegui gravar a tela: ' + ((err && err.message) || err) }); }
+});
+// pausar/continuar e mutar o microfone (botões do entalho)
+ipcRenderer.on('rec:pause', (_e, on) => { try { if (!rec) return; if (on && rec.state === 'recording') rec.pause(); else if (!on && rec.state === 'paused') rec.resume(); } catch { /* */ } });
+ipcRenderer.on('rec:mute', (_e, on) => { for (const t of micTracks) t.enabled = !on; });
+ipcRenderer.on('rec:stop', () => { if (rec && rec.state !== 'inactive') rec.stop(); else ipcRenderer.send('rec:stopped', { file }); });
+</script>
+</body></html>

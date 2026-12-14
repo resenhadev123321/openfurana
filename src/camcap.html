@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Furana Webcam Capture</title></head>
+<body>
+<video id="v" playsinline muted autoplay style="width:640px;height:480px"></video>
+<canvas id="c" width="640" height="480"></canvas>
+<script>
+const { ipcRenderer } = require('electron');
+ipcRenderer.on('camcap:grab', async (_e, opts) => {
+  const { reqId, camId } = opts || {};
+  let stream = null;
+  try {
+    const vCfg = { width: { ideal: 960 }, height: { ideal: 540 } };
+    if (camId) vCfg.deviceId = { exact: camId };
+    stream = await navigator.mediaDevices.getUserMedia({ video: vCfg, audio: false });
+    const v = document.getElementById('v');
+    v.srcObject = stream;
+    await v.play();
+    // Aguarda alguns frames para estabilizar exposição automática da webcam
+    for (let i = 0; i < 12 && (!v.videoWidth || v.readyState < 2); i++) {
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    await new Promise((r) => setTimeout(r, 180));
+    const w = v.videoWidth || 640;
+    const h = v.videoHeight || 480;
+    const c = document.getElementById('c');
+    c.width = w;
+    c.height = h;
+    c.getContext('2d').drawImage(v, 0, 0, w, h);
+    const dataUrl = c.toDataURL('image/jpeg', 0.84);
+    ipcRenderer.send('camcap:result', { reqId, ok: true, width: w, height: h, dataUrl });
+  } catch (err) {
+    const msg = err && err.name === 'NotFoundError'
+      ? 'Nenhuma webcam encontrada neste PC.'
+      : err && err.name === 'NotAllowedError'
+        ? 'Permissão da webcam negada.'
+        : (err && err.message) || 'Não consegui acessar a webcam.';
+    ipcRenderer.send('camcap:result', { reqId, ok: false, error: msg });
+  } finally {
+    try { stream && stream.getTracks().forEach((t) => t.stop()); } catch {}
+  }
+});
+</script>
+</body>
+</html>

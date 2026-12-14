@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>__NAME__</title>
+<style>
+  :root { --acc: #A855F7; --bg: #000; --card: #141418; --card2: #1d1d23; --line: rgba(255,255,255,.08); --dim: #8a8a94; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: #fff; font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; overscroll-behavior: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  input { font: inherit; }
+  /* topo com o Furana */
+  .top { padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; display: flex; align-items: center; gap: 12px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--acc) 18%, transparent), transparent 60%); }
+  #kobi { width: 64px; height: 64px; display: grid; place-items: center; animation: floaty 3.4s ease-in-out infinite; }
+  @keyframes floaty { 50% { transform: translateY(-4px); } }
+  .tt { flex: 1; min-width: 0; } .tt b { font-size: 20px; display: block; } .tt span { font-size: 12.5px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
+  .live { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 8px var(--acc); }
+  .live.off { background: #FF5A4F; box-shadow: 0 0 8px #FF5A4F; }
+  .vbtn { width: 40px; height: 40px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; font-size: 18px; }
+  .vbtn.on { background: color-mix(in srgb, var(--acc) 22%, transparent); }
+  /* abas */
+  main { flex: 1; min-height: 0; overflow: auto; padding: 4px 14px 14px; }
+  .pg { display: none; } .pg.on { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
+  .tabs { display: flex; justify-content: space-around; padding: 8px 6px calc(env(safe-area-inset-bottom) + 8px); border-top: 1px solid var(--line); background: rgba(10,10,12,.96); }
+  .tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; color: var(--dim); padding: 4px 0; }
+  .tabs button i { font-style: normal; font-size: 20px; } .tabs button.on { color: var(--acc); }
+  /* conversa */
+  #p-chat.on { display: flex; flex-direction: column; min-height: 100%; }
+  #msgs { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; margin-top: auto; }
+  .m { max-width: 82%; padding: 9px 12px; border-radius: 18px; font-size: 15px; line-height: 1.38; white-space: pre-wrap; }
+  .m.u { align-self: flex-end; background: color-mix(in srgb, var(--acc) 26%, #1a1a1f); border-bottom-right-radius: 5px; }
+  .m.k { align-self: flex-start; background: var(--card2); border-bottom-left-radius: 5px; }
+  .m.dots span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); margin: 0 2px; animation: bob 1s infinite; }
+  .m.dots span:nth-child(2) { animation-delay: .15s; } .m.dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bob { 50% { transform: translateY(-4px); opacity: .5; } }
+  .sugs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; } .sugs::-webkit-scrollbar { display: none; }
+  .sugs button { flex: none; padding: 8px 12px; border-radius: 16px; background: var(--card2); font-size: 13px; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); background: #0a0a0c; }
+  .bar input { flex: 1; min-width: 0; background: var(--card2); border: 1px solid var(--line); border-radius: 22px; padding: 11px 14px; color: #fff; font-size: 16px; outline: 0; }
+  .rb { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; flex: none; background: var(--card2); }
+  .rb.send { background: var(--acc); color: #000; } .rb.mic.rec { background: #FF453A; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(255,69,58,0); } 0% { box-shadow: 0 0 0 0 rgba(255,69,58,.5); } }
+  /* cartões e listas */
+  h2 { font-size: 22px; margin: 6px 2px 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; }
+  .it { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); } .it:last-child { border: 0; }
+  .ck { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #555; flex: none; }
+  .t { flex: 1; min-width: 0; font-size: 15px; } .t small { display: block; color: var(--dim); font-size: 12.5px; margin-top: 2px; }
+  .row { display: flex; gap: 8px; } .row input { flex: 1; min-width: 0; background: var(--card2); border: 1px solid var(--line); color: #fff; border-radius: 12px; padding: 11px; font-size: 16px; }
+  .btn { background: var(--acc); color: #000; border-radius: 12px; padding: 11px 14px; font-weight: 800; } .btn.b2 { background: var(--card2); color: #fff; }
+  .empty { color: var(--dim); padding: 14px 2px; text-align: center; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; } .chips button { padding: 7px 11px; border-radius: 14px; background: var(--card2); font-size: 13px; }
+  .ok { color: var(--acc); font-size: 13px; min-height: 18px; margin-top: 6px; }
+  /* música */
+  .mus { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 14px; background: linear-gradient(180deg, #17261b, #0d120e); border-color: rgba(30,215,96,.25); }
+  .mus img, .mus .art { width: 190px; height: 190px; border-radius: 18px; object-fit: cover; background: #1d3a22; display: grid; place-items: center; font-size: 60px; }
+  .mus b { font-size: 19px; text-align: center; } .mus span { color: var(--dim); }
+  .ctl { display: flex; gap: 14px; align-items: center; margin-top: 4px; } .ctl button { width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.1); font-size: 20px; } .ctl .pp { width: 66px; height: 66px; background: #fff; color: #000; font-size: 24px; }
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .stat .card { margin: 0; } .stat b { font-size: 24px; display: block; } .stat span { color: var(--dim); font-size: 12.5px; }
+  .meter { height: 6px; background: rgba(255,255,255,.1); border-radius: 4px; margin-top: 8px; overflow: hidden; } .meter i { display: block; height: 100%; background: var(--acc); }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 140px); transform: translateX(-50%); background: #26262c; padding: 10px 16px; border-radius: 14px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 86%; text-align: center; }
+  .toast.on { opacity: 1; }
+  /* celular como microfone do PC */
+  .micbig { width: 150px; height: 150px; border-radius: 50%; margin: 10px auto 14px; display: grid; place-items: center; font-size: 56px; background: var(--card2); border: 2px solid var(--line); transition: .2s; }
+  .micbig.on { background: color-mix(in srgb, var(--acc) 25%, #111); border-color: var(--acc); box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 50%, transparent); animation: ring 1.6s infinite; }
+  .micbig.hear { background: var(--acc); color: #000; }
+  @keyframes ring { 70% { box-shadow: 0 0 0 18px transparent; } }
+  .seg2 { display: flex; background: var(--card2); border-radius: 14px; padding: 4px; gap: 4px; } .seg2 button { flex: 1; padding: 10px 6px; border-radius: 10px; font-size: 13.5px; color: var(--dim); } .seg2 button.on { background: var(--acc); color: #000; font-weight: 800; }
+  .mst { text-align: center; font-size: 15px; min-height: 22px; } .mlive { text-align: center; color: var(--dim); font-size: 14px; min-height: 40px; margin-top: 6px; }
+  .mlog .it { font-size: 14px; }
+</style>
+</head>
+<body>
+  <div class="top"><div id="kobi"></div><div class="tt"><b>__NAME__</b><span><i class="live" id="live"></i><span id="st">Conectado ao seu PC</span></span></div><button class="vbtn" id="cc" title="Conversa contínua">🔁</button><button class="vbtn" id="vt" title="Ouvir as respostas">🔊</button></div>
+  <main>
+    <section class="pg on" id="p-chat">
+      <div class="sugs" id="sugs"></div>
+      <div id="msgs"></div>
+    </section>
+    <section class="pg" id="p-tasks"><h2>Tarefas</h2>
+      <div class="card"><div class="row"><input id="tnew" placeholder="Nova tarefa"><button class="btn" onclick="addTask()">+</button></div><div class="ok" id="tok"></div></div>
+      <div class="card" id="tasks"></div></section>
+    <section class="pg" id="p-rem"><h2>Lembretes</h2>
+      <div class="card"><div class="row"><input id="rnew" placeholder="Lembrar de…"></div>
+        <div class="row" style="margin-top:8px"><input id="rwhen" type="datetime-local"><button class="btn" onclick="addRem()">Criar</button></div>
+        <div class="chips"><button onclick="quickRem(10)">10 min</button><button onclick="quickRem(30)">30 min</button><button onclick="quickRem(60)">1 hora</button><button onclick="quickRem(180)">3 horas</button></div><div class="ok" id="rok"></div></div>
+      <div class="card" id="rems"></div>
+      <div class="card"><b>📅 Agenda do iPhone</b><div style="color:var(--dim);font-size:13.5px;margin:6px 0 10px">Assine o calendário do __NAME__: suas tarefas com data e lembretes aparecem no app Calendário, com alerta.</div><button class="btn b2" style="width:100%" onclick="location.href=ICS">Assinar no iPhone</button></div></section>
+    <section class="pg" id="p-mus"><h2>Música</h2><div class="card mus" id="mus"></div></section>
+    <section class="pg" id="p-pc"><h2>Meu PC</h2><div class="stat" id="pc"></div></section>
+    <section class="pg" id="p-mic"><h2>Microfone do PC</h2>
+      <div class="card" id="micsec" style="display:none"><b>🔒 Falta um passo</b><div style="color:var(--dim);font-size:13.5px;margin:6px 0 10px">O navegador só libera o microfone em página segura. Toque abaixo; se aparecer um aviso de segurança, toque em <b>Avançado → Continuar</b> (é o seu próprio PC).</div><button class="btn" style="width:100%" id="gosec">Abrir página segura</button></div>
+      <div class="card" style="text-align:center">
+        <div style="color:var(--dim);font-size:13.5px">Deixe o celular perto de você: ele escuta e manda para o __NAME__ no PC, que responde pelo computador.</div>
+        <button class="micbig" id="micbig">🎙️</button>
+        <div class="mst" id="mst">Toque para ligar</div><div class="mlive" id="mlive"></div>
+        <div class="seg2" id="mmode" style="margin-top:10px"><button data-m="wake">Só quando falar “__NAME__”</button><button data-m="always">Sempre ouvindo</button><button data-m="stream">📡 Só microfone</button></div>
+        <div id="mhelp" style="color:var(--dim);font-size:12.5px;margin-top:8px"></div>
+      </div>
+      <div class="card mlog" id="mlog"><div class="empty">O que você falar aparece aqui</div></div>
+    </section>
+  </main>
+  <div class="bar" id="bar"><button class="rb mic" id="mic" title="Falar">🎙️</button><input id="say" placeholder="Fale ou escreva para o __NAME__" enterkeyhint="send" autocomplete="off"><button class="rb send" id="send" title="Enviar">➤</button></div>
+  <nav class="tabs" id="tabs">
+    <button class="on" data-p="chat"><i>💬</i>Conversa</button><button data-p="tasks"><i>✅</i>Tarefas</button><button data-p="rem"><i>⏰</i>Lembretes</button><button data-p="mus"><i>🎵</i>Música</button><button data-p="mic"><i>🎙️</i>Microfone</button><button data-p="pc"><i>💻</i>PC</button>
+  </nav>
+  <div class="toast" id="toast"></div>
+  <script src="/kobi.js?k=__TOKEN__"></script>
+  <script>
+  const K = new URLSearchParams(location.search).get('k');
+  const ICS = 'webcal://' + location.host + '/kobi.ics?k=' + K;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const api = (p, b) => fetch(p + (p.includes('?') ? '&' : '?') + 'k=' + K, b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : {}).then((r) => r.json());
+  const toast = (t) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
+  let LOOK = {}, mood = 'happy', speakOn = localStorage.getItem('kobiVoz') !== '0', online = true, contOn = localStorage.getItem('kobiCont') === '1', busyTalk = false;
+
+  /* Furana animado */
+  function drawKobi(m) { mood = m || mood; try { $('kobi').innerHTML = KOBI.svg({ ...LOOK, size: 62, mood, uid: 'ph', blink: true }); } catch { $('kobi').textContent = '🤖'; } }
+  function setMood(m, ms) { drawKobi(m); clearTimeout(setMood.t); if (ms) setMood.t = setTimeout(() => drawKobi('happy'), ms); }
+
+  /* voz do Furana no celular */
+  function speak(text) {
+    if (!speakOn || !('speechSynthesis' in window)) return;
+    const clean = String(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim(); if (!clean) return;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean);
+    const v = speechSynthesis.getVoices().find((x) => /^pt-BR/i.test(x.lang)) || speechSynthesis.getVoices().find((x) => /^pt/i.test(x.lang)); if (v) u.voice = v;
+    u.lang = 'pt-BR'; u.rate = 1.05; u.pitch = 1.25; setMood('talk'); u.onend = () => { setMood('happy', 10); if (contOn) setTimeout(listen, 300); }; speechSynthesis.speak(u);
+  }
+  $('vt').onclick = () => { speakOn = !speakOn; localStorage.setItem('kobiVoz', speakOn ? '1' : '0'); $('vt').classList.toggle('on', speakOn); $('vt').textContent = speakOn ? '🔊' : '🔇'; toast(speakOn ? 'Vou responder falando' : 'Respostas só em texto'); if (!speakOn) speechSynthesis.cancel(); };
+  $('vt').classList.toggle('on', speakOn); $('vt').textContent = speakOn ? '🔊' : '🔇';
+
+  /* conversa */
+  let CHAT = [];
+  function drawChat(thinking) {
+    $('msgs').innerHTML = CHAT.slice(-40).map((m) => `<div class="m ${m.role === 'user' ? 'u' : 'k'}">${esc(m.text)}</div>`).join('') + (thinking ? '<div class="m k dots"><span></span><span></span><span></span></div>' : '') || '';
+    if (!CHAT.length && !thinking) $('msgs').innerHTML = `<div class="m k">Oi! Eu sou o __NAME__ 👋 Fala comigo ou toque numa sugestão.</div>`;
+    const mn = document.querySelector('main'); mn.scrollTop = mn.scrollHeight;
+  }
+  async function talk(text) {
+    text = String(text || $('say').value).trim(); if (!text) return; $('say').value = '';
+    CHAT.push({ role: 'user', text }); drawChat(true); setMood('think');
+    busyTalk = true;
+    try { const r = await api('/api/say', { text }); CHAT.push({ role: 'kobi', text: r.text }); drawChat(); setMood(r.mood || 'happy', 3500); if (speakOn && 'speechSynthesis' in window) speak(r.text); else if (contOn) setTimeout(listen, 600); loadAll(); }
+    catch { CHAT.push({ role: 'kobi', text: 'Não consegui falar com o PC. Ele está ligado e no mesmo Wi-Fi?' }); drawChat(); setMood('cry', 3000); }
+    busyTalk = false;
+  }
+  $('send').onclick = () => talk();
+  $('say').addEventListener('keydown', (e) => { if (e.key === 'Enter') talk(); });
+  $('sugs').innerHTML = ['Toca uma música', 'Próxima música', 'Timer de 10 minutos', 'Mostra meus lembretes', 'Como está o PC?', 'Conta uma piada'].map((s) => `<button>${s}</button>`).join('');
+  $('sugs').onclick = (e) => { const b = e.target.closest('button'); if (b) talk(b.textContent); };
+
+  /* falar (microfone) */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, recOn = false;
+  $('mic').onclick = () => { if (recOn) { rec.stop(); return; } listen(true); };
+  function listen(manual) {
+    if (!SR) { if (manual) { $('say').focus(); toast('Toque no 🎙️ do teclado do celular para ditar'); } return; }
+    if (recOn || busyTalk) return;
+    try {
+      rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false;
+      rec.onstart = () => { recOn = true; $('mic').classList.add('rec'); setMood('listen'); $('say').placeholder = 'Ouvindo…'; speechSynthesis.cancel(); };
+      rec.onresult = (e) => { let t = ''; for (const r of e.results) t += r[0].transcript; $('say').value = t; if (e.results[e.results.length - 1].isFinal) { rec.stop(); setTimeout(() => talk(t), 150); } };
+      rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { contOn = false; drawCont(); toast('O navegador bloqueou o microfone nesta página. Use o 🎙️ do teclado para ditar.'); $('say').focus(); } };
+      rec.onend = () => { recOn = false; $('mic').classList.remove('rec'); $('say').placeholder = 'Fale ou escreva para o __NAME__'; if (mood === 'listen') setMood('happy'); };
+      rec.start();
+    } catch { $('say').focus(); toast('Toque no 🎙️ do teclado do celular para ditar'); }
+  }
+
+  function drawCont() { $('cc').classList.toggle('on', contOn); localStorage.setItem('kobiCont', contOn ? '1' : '0'); }
+  $('cc').onclick = () => { contOn = !contOn; drawCont(); toast(contOn ? 'Conversa contínua ligada: depois de responder eu já te escuto 🎙️' : 'Conversa contínua desligada'); if (contOn) listen(true); };
+  drawCont();
+  /* abas */
+  $('tabs').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.pg').forEach((p) => p.classList.toggle('on', p.id === 'p-' + b.dataset.p));
+    $('bar').style.display = b.dataset.p === 'chat' ? '' : 'none';
+    if (b.dataset.p === 'mus') loadMusic(); if (b.dataset.p === 'pc') loadPC();
+  };
+
+  /* tarefas e lembretes */
+  const fmtD = (d) => new Date(d).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  async function loadAll() {
+    try {
+      const s = await api('/api/state'); online = true; $('live').classList.remove('off'); $('st').textContent = 'Conectado ao seu PC';
+      $('tasks').innerHTML = s.tasks.map((t) => `<div class="it"><button class="ck" onclick="done('${t.id}')"></button><div class="t">${esc(t.text)}${t.due ? '<small>' + fmtD(t.due) + '</small>' : ''}</div></div>`).join('') || '<div class="empty">Tudo feito 🎉</div>';
+      $('rems').innerHTML = s.reminders.map((r) => `<div class="it"><span style="font-size:20px">⏰</span><div class="t">${esc(r.text)}<small>${fmtD(r.when)}</small></div></div>`).join('') || '<div class="empty">Nenhum lembrete</div>';
+      if (s.look) { LOOK = s.look; drawKobi(); }
+      if (s.chat && !busyTalk && JSON.stringify(s.chat.slice(-1)) !== JSON.stringify(CHAT.slice(-1))) { CHAT = s.chat; drawChat(); } // mesma conversa do PC
+    } catch { online = false; $('live').classList.add('off'); $('st').textContent = 'Sem conexão com o PC'; }
+  }
+  async function addTask() { const t = $('tnew').value.trim(); if (!t) return; await api('/api/task', { text: t }); $('tnew').value = ''; $('tok').textContent = '✅ Adicionada no PC'; setTimeout(() => $('tok').textContent = '', 2500); setMood('success', 2000); loadAll(); }
+  async function addRem() { const t = $('rnew').value.trim(); if (!t) return; if (!$('rwhen').value) { $('rok').textContent = 'Escolha a data e a hora'; return; } await api('/api/reminder', { text: t, when: new Date($('rwhen').value).toISOString() }); $('rnew').value = ''; $('rok').textContent = '✅ Lembrete criado'; setTimeout(() => $('rok').textContent = '', 2500); loadAll(); }
+  async function quickRem(min) { const t = $('rnew').value.trim() || 'Lembrete'; await api('/api/reminder', { text: t, when: new Date(Date.now() + min * 60000).toISOString() }); $('rnew').value = ''; $('rok').textContent = '✅ Te aviso em ' + (min < 60 ? min + ' min' : min / 60 + ' h'); setTimeout(() => $('rok').textContent = '', 2500); loadAll(); }
+  async function done(id) { await api('/api/done', { id }); setMood('success', 1500); loadAll(); }
+
+  /* música do PC */
+  async function loadMusic() {
+    const m = await api('/api/music').catch(() => ({}));
+    $('mus').innerHTML = m && m.ok && m.title ? `${m.art ? `<img src="${esc(m.art)}">` : '<div class="art">🎵</div>'}<b>${esc(m.title)}</b><span>${esc(m.artist || '')}</span>
+      <div class="ctl"><button onclick="mus('prev')">⏮</button><button class="pp" onclick="mus('toggle')">${m.status === 4 ? '❚❚' : '▶'}</button><button onclick="mus('next')">⏭</button></div>
+      <div class="ctl"><button onclick="mus('voldown')">🔉</button><button onclick="mus('volup')">🔊</button></div>` : '<div class="art">🎵</div><b>Nada tocando no PC</b><button class="btn" style="margin-top:6px" onclick="talk(\'toca uma música\')">Tocar uma música</button>';
+  }
+  async function mus(c) { await api('/api/music', { cmd: c }); setTimeout(loadMusic, 700); }
+  /* PC */
+  async function loadPC() {
+    const s = await api('/api/pc').catch(() => null); if (!s) return;
+    const card = (v, l, p) => `<div class="card"><b>${v}</b><span>${l}</span>${p != null ? `<div class="meter"><i style="width:${p}%"></i></div>` : ''}</div>`;
+    $('pc').innerHTML = card(s.cpu + '%', 'Processador', s.cpu) + card(s.mem + '%', 'Memória', s.mem) + card(s.diskFree + ' GB', 'Livres no disco') + card(s.battery || '—', 'Bateria') + card(s.uptime || '—', 'Ligado há');
+  }
+
+  /* celular como microfone do PC: escuta sem parar e manda o que ouviu para o Furana no computador */
+  let micOn = false, micMode = localStorage.getItem('kobiMicMode') || 'wake', mrec = null, armed = 0, pinged = 0, wl = null;
+  const WAKE = /\b(kobi|kobe|koby|kob|cobi|coby|cobe|cob|robi|kopi|gobi|cubi|kobi)\b[\s,.!?]*/i;
+  const NAME = '__NAME__'.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const wakeRe = NAME && NAME !== 'kobi' ? new RegExp('\\b(' + NAME.replace(/[^a-z0-9 ]/g, '') + ')\\b[\\s,.!?]*', 'i') : WAKE;
+  function drawMode() {
+    document.querySelectorAll('#mmode button').forEach((b) => b.classList.toggle('on', b.dataset.m === micMode));
+    $('mhelp').innerHTML = micMode === 'stream' ? 'O celular vira o microfone do PC: o som vai direto para o __NAME__, que usa o chamado e tudo mais igual ao microfone normal. No PC, em <b>Configurações → Voz → Qual microfone usar</b>, escolha <b>📱 Celular</b>.' : micMode === 'wake' ? 'O celular entende a frase e manda o pedido para o PC quando você fala o nome do __NAME__.' : 'Tudo o que você falar perto do celular vira um pedido para o __NAME__.';
+  }
+  $('mmode').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (micOn) micStop(); micMode = b.dataset.m; localStorage.setItem('kobiMicMode', micMode); drawMode(); armed = 0; micStatus(); };
+  function micStatus(t) { $('mst').textContent = t || (!micOn ? 'Toque para ligar' : micMode === 'stream' ? '📡 Mandando o som para o PC' : micMode === 'wake' ? `Ligado · diga “${'__NAME__'}” e o pedido` : 'Ligado · tudo que você falar vai para o PC'); }
+  function mlog(t, ok) { const l = $('mlog'); if (l.querySelector('.empty')) l.innerHTML = ''; l.insertAdjacentHTML('afterbegin', `<div class="it"><span>${ok ? '✅' : '🎙️'}</span><div class="t">${esc(t)}<small>${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`); while (l.children.length > 12) l.lastChild.remove(); }
+  async function micSend(t) { t = t.trim(); if (t.length < 2) return; $('micbig').classList.remove('hear'); mlog(t, true); try { await api('/api/mic', { text: t }); setMood('success', 1200); } catch { toast('Não consegui mandar para o PC'); } }
+  function wakeHit(text) { const m = text.match(wakeRe); return m ? { rest: text.slice(m.index + m[0].length) } : null; }
+  const goSecure = () => { location.href = 'https://' + location.hostname + ':' + (location.protocol === 'https:' ? location.port : Number(location.port || 80) + 1) + '/?k=' + K + '&tab=mic'; };
+  async function micStart() {
+    // página http: o navegador não deixa usar o microfone -> vai direto para a versão segura (https)
+    if (!window.isSecureContext) { micStatus('Abrindo a página segura…'); setTimeout(goSecure, 400); return; }
+    if (micMode === 'stream') return streamStart();
+    if (!SR) { micStatus('⚠️ Este navegador não entende voz. No iPhone use o Safari; no Android, o Chrome.'); return; }
+    micStatus('Pedindo o microfone…');
+    // pede a permissão do microfone primeiro (mostra o aviso do navegador)
+    try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach((t) => t.stop()); }
+    catch (e) { micStatus('⚠️ O microfone foi bloqueado. Toque no ícone do site (ao lado do endereço) → Permissões → Microfone → Permitir, e toque de novo.'); return; }
+    micOn = true; $('micbig').classList.add('on'); micStatus(); listenLoop(); micPing();
+    try { navigator.wakeLock && navigator.wakeLock.request('screen').then((w) => { wl = w; }).catch(() => {}); } catch { /* */ }
+  }
+  /* modo "só microfone": manda o som (16 kHz) para o PC em pedacinhos de ~0,25 s */
+  let sCtx = null, sStream = null, sProc = null, sBuf = [], sLen = 0, sBusy = 0, sFail = 0;
+  async function streamStart() {
+    micStatus('Pedindo o microfone…');
+    try { sStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+    catch { micStatus('⚠️ O microfone foi bloqueado. Toque no ícone do site (ao lado do endereço) → Permissões → Microfone → Permitir, e toque de novo.'); return; }
+    sCtx = new (window.AudioContext || window.webkitAudioContext)(); await sCtx.resume().catch(() => {});
+    const src = sCtx.createMediaStreamSource(sStream); sProc = sCtx.createScriptProcessor(4096, 1, 1);
+    const mute = sCtx.createGain(); mute.gain.value = 0; src.connect(sProc); sProc.connect(mute); mute.connect(sCtx.destination);
+    const ratio = sCtx.sampleRate / 16000;
+    sProc.onaudioprocess = (e) => {
+      const d = e.inputBuffer.getChannelData(0); const n = Math.floor(d.length / ratio); const out = new Int16Array(n); let peak = 0;
+      for (let i = 0; i < n; i++) { const a = Math.floor(i * ratio), b = Math.min(d.length, Math.floor((i + 1) * ratio)); let s = 0; for (let j = a; j < b; j++) s += d[j]; const v = Math.max(-1, Math.min(1, s / Math.max(1, b - a))); if (Math.abs(v) > peak) peak = Math.abs(v); out[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+      $('micbig').classList.toggle('hear', peak > 0.08);
+      sBuf.push(out); sLen += n; if (sLen >= 4000) streamSend();
+    };
+    micOn = true; $('micbig').classList.add('on'); micStatus(); micPing();
+    try { navigator.wakeLock && navigator.wakeLock.request('screen').then((w) => { wl = w; }).catch(() => {}); } catch { /* */ }
+  }
+  function streamSend() {
+    const all = new Int16Array(sLen); let o = 0; for (const c of sBuf) { all.set(c, o); o += c.length; } sBuf = []; sLen = 0;
+    if (sBusy > 4) return; // rede lenta: descarta para não acumular atraso
+    sBusy++;
+    fetch('/api/audio?k=' + K, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: all.buffer })
+      .then((r) => { sFail = r.ok ? 0 : sFail + 1; }).catch(() => { sFail++; }).finally(() => { sBusy--; if (sFail > 8 && micOn) micStatus('⚠️ Sem conexão com o PC — está no mesmo Wi-Fi?'); else if (micOn) micStatus(); });
+  }
+  function streamStop() { try { sProc && sProc.disconnect(); } catch { /* */ } try { sStream && sStream.getTracks().forEach((t) => t.stop()); } catch { /* */ } try { sCtx && sCtx.close(); } catch { /* */ } sCtx = sStream = sProc = null; sBuf = []; sLen = 0; }
+  // avisa o PC que o microfone do celular está ligado (ícone no entalho)
+  let pingT = null; function micPing() { clearInterval(pingT); const go = () => { if (micOn) api('/api/micping', {}).catch(() => {}); else clearInterval(pingT); }; go(); pingT = setInterval(go, 3000); }
+  function micStop() { streamStop(); micOn = false; armed = 0; $('micbig').classList.remove('on', 'hear'); $('mlive').textContent = ''; micStatus(); try { mrec && mrec.stop(); } catch { /* */ } try { wl && wl.release(); } catch { /* */ } wl = null; }
+  function listenLoop() {
+    if (!micOn) return;
+    try {
+      mrec = new SR(); mrec.lang = 'pt-BR'; mrec.interimResults = true; mrec.continuous = true;
+      mrec.onresult = (e) => {
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i], t = r[0].transcript.trim(); $('mlive').textContent = t;
+          const hit = micMode === 'wake' ? wakeHit(t) : null;
+          if (hit && Date.now() - pinged > 4000) { pinged = Date.now(); $('micbig').classList.add('hear'); micStatus('Ouvindo… pode falar'); api('/api/mic', { wake: true }).catch(() => {}); }
+          if (!r.isFinal) continue;
+          $('mlive').textContent = '';
+          if (micMode === 'always') { micSend(t); continue; }
+          if (hit) { if (hit.rest.trim().length > 2) { armed = 0; micSend(hit.rest); } else armed = Date.now(); micStatus(); continue; }
+          if (armed && Date.now() - armed < 8000) { armed = 0; micSend(t); micStatus(); }
+        }
+      };
+      mrec.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micStop(); micStatus('⚠️ O navegador bloqueou o reconhecimento de voz. Libere o microfone nas permissões do site e toque de novo.'); }
+        else if (e.error === 'network') micStatus('⚠️ O reconhecimento de voz precisa de internet no celular.');
+        else if (e.error === 'audio-capture') micStatus('⚠️ Outro app está usando o microfone do celular.');
+      };
+      mrec.onstart = () => { if (micOn) micStatus(); };
+      mrec.onend = () => { if (micOn) setTimeout(listenLoop, 250); }; // o navegador para sozinho de vez em quando: liga de novo
+      mrec.start();
+    } catch (e) { if (micOn) setTimeout(listenLoop, 1000); }
+  }
+  $('micbig').onclick = () => (micOn ? micStop() : micStart());
+  $('gosec').onclick = goSecure;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && micOn) { try { navigator.wakeLock && navigator.wakeLock.request('screen').then((w) => { wl = w; }); } catch { /* */ } } });
+  drawMode(); micStatus();
+  if (!window.isSecureContext) $('micsec').style.display = '';
+  if (new URLSearchParams(location.search).get('tab') === 'mic') document.querySelector('[data-p="mic"]').click();
+
+  drawKobi('happy'); drawChat(); loadAll(); setInterval(loadAll, 6000);
+  setInterval(() => { if (document.querySelector('#p-mus.on')) loadMusic(); }, 5000);
+  </script>
+</body>
+</html>

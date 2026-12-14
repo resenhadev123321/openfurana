@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Fila</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: transparent; overflow: hidden; height: 100%; }
+  body { padding: 14px; font-family: "SF Pro Text", -apple-system, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; user-select: none; }
+  .p { height: 100%; border-radius: 22px; background: rgba(24,24,28,.97); box-shadow: 0 16px 40px rgba(0,0,0,.45), inset 0 0 0 .5px rgba(255,255,255,.12); display: flex; flex-direction: column; overflow: hidden; animation: in .22s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+  .h { padding: 16px 18px 8px; display: flex; align-items: center; gap: 8px; }
+  .h b { font-size: 17px; flex: 1; }
+  .h button { border: 0; background: rgba(255,255,255,.1); color: #fff; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; font-size: 14px; }
+  .sec { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: rgba(255,255,255,.5); padding: 8px 18px 4px; }
+  .list { overflow: auto; flex: 1; padding: 0 8px 10px; }
+  .list::-webkit-scrollbar { width: 0; }
+  .it { display: flex; gap: 11px; align-items: center; padding: 7px 10px; border-radius: 12px; cursor: pointer; transition: background .12s; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  .it:hover { background: rgba(255,255,255,.09); }
+  .it.cur { cursor: default; background: rgba(30,215,96,.12); }
+  .it img, .it .ph { width: 42px; height: 42px; border-radius: 7px; object-fit: cover; flex: none; background: linear-gradient(140deg, #444, #222); }
+  .it .tx { flex: 1; min-width: 0; }
+  .it .t { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it.cur .t { color: #1ED760; }
+  .it .a { font-size: 12px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it .n { font-size: 11px; color: rgba(255,255,255,.4); width: 16px; text-align: center; }
+  .it .go { opacity: 0; font-size: 12px; color: #1ED760; font-weight: 700; }
+  .it:hover .go { opacity: 1; }
+  .msg { padding: 30px 22px; text-align: center; color: rgba(255,255,255,.7); font-size: 13.5px; line-height: 1.5; }
+  .msg .big { font-size: 40px; margin-bottom: 8px; }
+  .btn { margin-top: 12px; border: 0; background: #1ED760; color: #000; font: inherit; font-weight: 700; font-size: 13px; padding: 8px 16px; border-radius: 20px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="p"><div class="h"><b>Fila</b><button id="x" title="Fechar">✕</button></div><div class="list" id="list"><div class="msg">Carregando fila…</div></div></div>
+  <script src="queue.js"></script>
+</body>
+</html>

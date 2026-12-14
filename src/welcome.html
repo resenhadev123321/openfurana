@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src https://api.open-meteo.com">
+<title>Bem-vindo</title>
+<style>
+  /* tela de boas-vindas no visual do Furana: preto, cartões arredondados, verde-limão */
+  :root { --acc: #A855F7; --bg: #07080b; --card: rgba(255,255,255,.055); --card2: rgba(255,255,255,.08); --line: rgba(255,255,255,.09); --dim: rgba(255,255,255,.55); --dim2: rgba(255,255,255,.38); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  body { font-family: "SF Pro Display", -apple-system, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
+  .bg { position: fixed; inset: 0; background: radial-gradient(1200px 700px at 18% 12%, color-mix(in srgb, var(--acc) 13%, transparent), transparent 60%), radial-gradient(900px 600px at 90% 95%, rgba(94,92,230,.16), transparent 60%), rgba(7,8,11,.93); backdrop-filter: blur(18px); animation: fadeIn .6s ease both; }
+  .grain { position: fixed; inset: 0; pointer-events: none; opacity: .05; background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 3px 3px; }
+  @keyframes fadeIn { from { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+  .wrap { position: fixed; inset: 0; display: grid; place-items: center; padding: 4vh 4vw; }
+  .dash { width: min(1180px, 100%); display: grid; grid-template-columns: 1.35fr 1fr; grid-auto-rows: auto; gap: 18px; }
+  .dash.out { animation: leave .4s ease forwards; } @keyframes leave { to { opacity: 0; transform: translateY(-16px) scale(.99); } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 22px 24px; position: relative; overflow: hidden; animation: rise .7s cubic-bezier(.2,.9,.3,1) both; box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
+  /* topo: Furana + bom dia + hora */
+  .hero { grid-column: 1; display: flex; align-items: center; gap: 26px; padding: 26px 30px; background: linear-gradient(150deg, color-mix(in srgb, var(--acc) 12%, rgba(255,255,255,.04)), rgba(255,255,255,.03)); border-color: color-mix(in srgb, var(--acc) 22%, transparent); }
+  .kobi { flex: none; width: 150px; height: 150px; display: grid; place-items: center; animation: bob 3.4s ease-in-out infinite; filter: drop-shadow(0 18px 28px rgba(0,0,0,.45)); }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  .hello small { display: block; font-size: 15px; font-weight: 600; color: var(--acc); letter-spacing: .02em; }
+  .hello h1 { font-size: 46px; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-top: 6px; }
+  .hello p { font-size: 16px; color: var(--dim); margin-top: 10px; line-height: 1.45; max-width: 460px; }
+  .clock { margin-left: auto; text-align: right; flex: none; }
+  .clock b { display: block; font-size: 64px; font-weight: 700; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .clock span { display: block; font-size: 14px; color: var(--dim); margin-top: 8px; }
+  /* clima */
+  .wx { grid-column: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; background: linear-gradient(160deg, rgba(90,160,255,.16), rgba(255,255,255,.03)); border-color: rgba(120,180,255,.2); }
+  .wx .now { display: flex; align-items: center; gap: 16px; }
+  .wx .em { font-size: 64px; line-height: 1; filter: drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
+  .wx .tp b { display: block; font-size: 54px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+  .wx .tp span { display: block; font-size: 14px; color: var(--dim); margin-top: 6px; }
+  .wx .days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .wx .d { background: rgba(255,255,255,.06); border-radius: 14px; padding: 9px 6px; text-align: center; }
+  .wx .d small { display: block; font-size: 11px; color: var(--dim); text-transform: capitalize; } .wx .d i { display: block; font-style: normal; font-size: 20px; margin: 3px 0; } .wx .d b { font-size: 13px; } .wx .d em { font-style: normal; font-size: 12px; color: var(--dim2); margin-left: 3px; }
+  .wx .none { font-size: 14px; color: var(--dim); line-height: 1.5; }
+  /* linha de baixo: lembretes, tarefas, agenda + calendário */
+  .row2 { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr 0.95fr; gap: 18px; }
+  .card h3 { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 14px; }
+  .card h3 .ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; flex: none; }
+  .card h3 .n { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--dim); background: rgba(255,255,255,.07); padding: 3px 9px; border-radius: 99px; }
+  .it { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .it:first-of-type { border-top: 0; padding-top: 2px; }
+  .it .b { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; }
+  .it div { min-width: 0; } .it b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .it small { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .it.late small { color: #FF8A80; }
+  .empty { font-size: 13.5px; color: var(--dim); padding: 10px 0 2px; line-height: 1.5; }
+  .more { font-size: 12px; color: var(--dim2); margin-top: 6px; }
+  /* calendário do mês */
+  .cal .mh { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+  .cal .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .cal .wd { font-size: 10.5px; color: var(--dim2); font-weight: 700; padding-bottom: 4px; }
+  .cal .dd { font-size: 12.5px; height: 27px; display: grid; place-items: center; border-radius: 9px; color: rgba(255,255,255,.8); position: relative; font-variant-numeric: tabular-nums; }
+  .cal .dd.o { color: rgba(255,255,255,.18); }
+  .cal .dd.t { background: var(--acc); color: #0b0c10; font-weight: 800; }
+  .cal .dd.ev::after { content: ""; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--acc); }
+  .cal .dd.t.ev::after { background: #0b0c10; }
+  /* botão */
+  .foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; animation: rise .8s .25s cubic-bezier(.2,.9,.3,1) both; }
+  .ok { border: 0; font: inherit; font-size: 16px; font-weight: 800; color: #0b0c10; background: var(--acc); padding: 14px 46px; border-radius: 16px; cursor: pointer; box-shadow: 0 12px 34px color-mix(in srgb, var(--acc) 35%, transparent); transition: transform .15s, filter .15s; outline: none; }
+  .ok:hover { transform: translateY(-2px); filter: brightness(1.06); } .ok:active { transform: scale(.97); }
+  .ok:focus-visible { box-shadow: 0 0 0 4px rgba(255,255,255,.3), 0 12px 34px color-mix(in srgb, var(--acc) 35%, transparent); }
+  .hint { font-size: 13px; color: var(--dim2); }
+  @media (max-height: 760px) { .kobi { width: 110px; height: 110px; } .hello h1 { font-size: 38px; } .clock b { font-size: 52px; } .card { padding: 18px 20px; } .wx .em { font-size: 50px; } .wx .tp b { font-size: 44px; } }
+</style>
+</head>
+<body>
+  <div class="bg"></div><div class="grain"></div>
+  <div class="wrap"><div class="dash" id="dash"></div></div>
+  <script src="kobi.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

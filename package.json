@@ -1,0 +1,787 @@
+{
+  "name": "kobi",
+  "productName": "Furana",
+  "version": "4.9.30",
+  "kobi": {
+    "updateUrl": "https://hiagorzandonadi.github.io/kobi/latest.json",
+    "changelog": [
+      {
+        "version": "4.9.30",
+        "date": "2026-12-10",
+        "notes": [
+          "Frases personalizadas (Funções): escolha uma palavra, como \"abacate\", e a frase que o Furana responde. Digite a frase (com a voz do Furana ela é gravada uma vez só e fica no PC) ou grave com a sua voz. Vale a palavra sozinha ou no meio de qualquer frase, e ele responde na hora, sem esperar a IA.",
+          "Novo rosto Minimalista para o Furana (Meu Furana › Rosto), além do Clássico.",
+          "Entalho com tela nova para personalizar: prévia ao vivo, animações de quando ele desce para ouvir e sons novos de chamado (Sino, Cristal e outros). Passe o mouse para ver cada uma antes de escolher.",
+          "Música na ilha: animação ao trocar de música, e \"próxima\" ou \"pausa\" pela voz vão direto para a pílula da música, sem a ilha sumir e voltar.",
+          "Nova voz grátis Antonio, no estilo Furana (precisa de internet), também no Mac.",
+          "Comandos de música pela voz entendem melhor (\"dá play\", \"pausa\", \"passa\"), e o Ensinar ganhou \"Gravar voz\": fale o pedido 3 vezes e ele aprende o seu jeito de falar."
+        ]
+      },
+      {
+        "version": "4.9.29",
+        "date": "2026-12-08",
+        "notes": [
+          "Otimizar PC › nova Otimização Profunda (Windows): apaga arquivos inúteis, tira propagandas e rastreamento e deixa os serviços do Windows mais leves, com ponto de restauração antes. Tela de escolha nova, em cartões, e a janela agora cabe em telas pequenas.",
+          "Otimizar PC: o nome do plano de energia (Desempenho Máximo) e os nomes de programas com acento aparecem certos.",
+          "Início: o quadro do Clima (com o botão de trocar a cidade) agora aparece com a janela de qualquer tamanho, não só em tela cheia."
+        ]
+      },
+      {
+        "version": "4.9.28",
+        "date": "2026-12-06",
+        "notes": [
+          "Novo Modo Furana (no lugar do modo imersivo): tela cheia com um orbe 3D que reage à sua voz, painéis do PC e da agenda, bom dia com clima, notícias e cotações, e conversa por voz ou digitando. Exclusivo de quem tem a voz do Furana Diga \"ativa o modo Furana\".",
+          "Comandos de voz com atalho (Windows; Voz › Avançado, desligado por padrão): você fala uma frase, como \"Ei Furana\", e o Furana aperta o atalho de teclado que você escolher — serve para câmera, OBS, jogos e qualquer programa com atalho.",
+          "Volume por programa pela voz (Windows): \"abaixa o som do Chrome\", \"volume do Spotify em 40\". E \"volume da música\" agora mexe só no que está tocando, não no volume do PC.",
+          "Play, pausa e próxima no YouTube aberto no navegador, e a capa do Spotify sempre certa.",
+          "Chamar o assistente pelo nome ficou mais fácil (até no meio da frase) e o sininho ficou mais suave."
+        ]
+      },
+      {
+        "version": "4.9.25",
+        "date": "2026-11-27",
+        "notes": [
+          "Baixar vídeos do Instagram: arraste um Reels ou post para o entalho e ele vira MP4 na gaveta (ou só a música)",
+          "Copiou um link do YouTube ou do Instagram? Em Copiados aparece \"Link copiado · Deseja baixar o vídeo?\"",
+          "Os links de vídeo na lista de Copiados ganharam o botão Baixar"
+        ]
+      },
+      {
+        "version": "4.9.24",
+        "date": "2026-11-27",
+        "notes": [
+          "Otimizar PC novo: depois de verificar, escolha entre Otimização básica, completa, 🔥 Pro Max ou fazer manualmente. Tudo com animação mostrando cada passo, cronômetro e um relatório de antes → depois no final.",
+          "🔥 Otimização Pro Max: plano de energia Desempenho máximo, janelas sem animação, Modo de jogo, prioridade para jogos e rede, menus mais rápidos e menos coisa rodando em segundo plano. Dá para desfazer tudo com um clique.",
+          "Otimização completa: atualiza os drivers (pelo Windows Update) e os componentes do Windows (Visual C++, .NET, DirectX), mostrando a porcentagem do download.",
+          "Limpar e Liberar memória agora mostram a limpeza acontecendo e o resultado no final.",
+          "Entalho branco: agora dá para escolher a cor do entalho, preto ou branco (Entalho → Cor do entalho).",
+          "Entalho no canto: coloque o Furana no canto esquerdo ou direito da tela, escondidinho até você encostar o mouse.",
+          "Barra flutuante: o Furana conversa com a barra e abre direto no menu dela.",
+          "Widgets: ajuste do tamanho das letras e lista de tarefas maior.",
+          "Correções: o entalho e os widgets não travam mais a animação depois de um jogo em tela cheia; a notificação fica do tamanho da mensagem; o entalho fecha sozinho quando o mouse sai; a voz do Furana não troca mais pela voz padrão à toa nem corta no meio; a atualização instala sozinha e o Furana reabre; as configurações não se perdem se o PC desligar na hora errada; o Furana acha o Ollama instalado em outra pasta."
+        ]
+      },
+      {
+        "version": "4.9.23",
+        "date": "2026-11-22",
+        "notes": [
+          "Muito mais rápido: o Furana responde perguntas em 2 a 3 segundos, com respostas faladas curtas e diretas, e só pesquisa na internet quando a pergunta precisa.",
+          "Mais esperto: acabaram as respostas sem nada a ver. Placar de futebol na hora (\"qual o resultado do jogo do Flamengo?\").",
+          "Gravar meu chamado (Voz): grave do jeito que você chama e ele passa a reconhecer a sua voz. E o nome do assistente está liberado de novo (Meu Furana → Nome).",
+          "Para quem tem a voz do Furana: novo entalho Furana com ondas de voz, chamar também de \"Furana\" e interromper a rotina cancela tudo.",
+          "Correções: a rotina não mexe mais no volume do Windows, o teclado não dispara mais as palmas, o WhatsApp continua conectado depois de reiniciar o PC, a atualização tenta de novo se a internet cair e os avisos chegam no sininho do entalho."
+        ]
+      },
+      {
+        "version": "4.9.22",
+        "date": "2026-11-21",
+        "notes": [
+          "Voz do Furana: uma voz realista e opcional para o Furana. Compre pacotes de falas direto no app (Voz → Furana → Comprar / ver uso) — sem mensalidade, os créditos não expiram e a voz liga sozinha assim que o pagamento cai. Ouça a amostra grátis antes.",
+          "Protocolo Despertar: diga \"bom dia\" com a voz do Furana e ele apresenta o seu dia — sua música, o clima com o mapa, as tarefas e as notícias, em cartões animados.",
+          "Bata palma 2 vezes para começar a rotina (Voz → Furana → ⚙).",
+          "Rotinas: várias frases de ativação (separe por vírgula) e o volume da música e do PC configuráveis na apresentação.",
+          "Melhorias e correções."
+        ]
+      },
+      {
+        "version": "4.9.21",
+        "date": "2026-11-18",
+        "notes": [
+          "Gravar a tela: grave a tela toda ou só uma área, com microfone, som do PC e webcam. Dá para ver a prévia da webcam e escolher o formato, a posição, o FPS, a resolução e o tipo do arquivo",
+          "Gaveta: arraste um vídeo do YouTube e escolha baixar o vídeo, só a música, a capa ou o link",
+          "Os avisos agora ficam no sininho, ao lado do seu perfil",
+          "Correções: o \"Meu Furana\" volta a abrir, \"abrir YouTube Music\" abre o site certo e a voz neural ficou mais estável. Para quem não vê o entalho, tem o Modo de compatibilidade no ícone da bandeja"
+        ]
+      },
+      {
+        "version": "4.9.19",
+        "date": "2026-11-18",
+        "notes": [
+          "Timer: arraste a barrinha para escolher o tempo e solte para começar",
+          "Gaveta: selecione vários itens arrastando o mouse, e arraste um vídeo do YouTube para guardar a capa ou o link",
+          "Atalho para falar com os botões laterais do mouse (Windows)"
+        ]
+      },
+      {
+        "version": "4.9.18",
+        "date": "2026-11-18",
+        "notes": [
+          "Melhorias e correções na gaveta do entalho e nos layouts novos do Início"
+        ]
+      },
+      {
+        "version": "4.9.17",
+        "date": "2026-11-18",
+        "notes": [
+          "Gaveta no entalho: arraste arquivos ou imagens de qualquer site para o entalho e eles ficam guardados em Copiados. Depois é só arrastar para o WhatsApp, e-mail ou uma pasta (dá para selecionar vários)",
+          "4 layouts novos para o Início do entalho: Painel, Atalhos, Música em destaque e Relógio",
+          "Escolha quais funções aparecem no menu do entalho (Configurações → Visual → Entalho) e até 6 cartões"
+        ]
+      },
+      {
+        "version": "4.9.16",
+        "date": "2026-11-17",
+        "notes": [
+          "Grupo do WhatsApp: botão Verificar mostra se o seu acesso está confirmado; o grupo será liberado dia 18/11 às 15:00"
+        ]
+      },
+      {
+        "version": "4.9.15",
+        "date": "2026-11-17",
+        "notes": [
+          "Memória inteligente: quando você pergunta algo sobre você (\"eu trabalho com o quê?\"), o Furana mostra o cérebro procurando nas suas memórias, também com o chat aberto",
+          "Vários pedidos numa frase só (\"toca Spotify e dá uma verificada no PC\") agora fazem tudo, não só o primeiro",
+          "Ativação: todo mundo agora ativa pelo e-mail da compra (mais seguro)"
+        ]
+      },
+      {
+        "version": "4.9.14",
+        "date": "2026-11-17",
+        "notes": [
+          "Mac: a atualização automática não fica mais presa na versão antiga. Se o macOS bloquear a troca, o Furana abre a versão nova e mostra como arrastar para Aplicativos",
+          "Mac: a tela de Voz agora mostra as vozes do Mac para escolher e ouvir (e como baixar vozes melhores em português)",
+          "Mac e Linux: o Furana agora acha o Claude Code, o Codex e o Gemini instalados pelo Terminal (Homebrew, npm, nvm)",
+          "Mac: segurar para falar funciona de verdade (pelo atalho e pelo botão do microfone): solte e ele responde"
+        ]
+      },
+      {
+        "version": "4.9.13",
+        "date": "2026-11-17",
+        "notes": [
+          "Mais computadores: cada compra vale em 2 PCs, e agora dá para comprar acessos extras (R$ 25 cada) em Minha conta. O acesso entra sozinho no seu e-mail",
+          "Na ativação, se a compra já estiver nos 2 PCs, o Furana mostra na hora como liberar mais um"
+        ]
+      },
+      {
+        "version": "4.9.12",
+        "date": "2026-11-17",
+        "notes": [
+          "Ativação mais simples: agora é só o e-mail da compra (sem chave)",
+          "Botão \"Atualizar\" no canto do entalho quando sai versão nova, com o download ali mesmo"
+        ]
+      },
+      {
+        "version": "4.9.11",
+        "date": "2026-11-17",
+        "notes": [
+          "Furana para Linux! AppImage (qualquer distribuição) e .deb (Ubuntu/Debian)",
+          "Novo Modo imersivo: tela cheia com o Furana no centro reagindo à sua voz, agenda, uso do PC e música (embaixo de Meu PC, ou diga \"ativa o modo imersivo\")",
+          "Responda o Furana ou a IA direto no balão do entalho, sem abrir nada",
+          "Os botões das IAs (Furana, Claude Code…) ficam sempre no topo da Conversa, com o botão para procurar IAs no PC",
+          "O balão sempre mostra a resposta mais nova da IA",
+          "Codex e Gemini são encontrados mesmo quando instalados fora do caminho padrão"
+        ]
+      },
+      {
+        "version": "4.9.10",
+        "date": "2026-11-17",
+        "notes": [
+          "Nova aba Inteligência Artificial: o Furana acha o Claude Code, o Codex e o Gemini do seu PC e você conversa com eles pelo entalho",
+          "Diga \"Ei Furana, usa o Claude Code\" e fale com ele por voz; o entalho mostra o símbolo dele enquanto estiver ativo",
+          "A IA pode pedir para mandar e-mail, criar lembrete ou tarefa; você confirma no botão ou dizendo \"sim\"",
+          "Conexões (MCP): ligue o Furana ao Zapier, GitHub, Notion, Home Assistant e outros",
+          "Entalho no modo Ilha: escolha nas configurações do entalho",
+          "Painel do entalho mais alto (Configurações sempre à vista)",
+          "Rotinas com aba própria: abrir apps, arquivos e sites, organizar janelas nos monitores, minimizar, VPN, esperar e falar quando terminar; crie por voz e funcione sem internet",
+          "Resumo do dia personalizável: saudação, tarefas, o que ficou de antes, agenda, clima, e-mails e notícias",
+          "Memória automática: o Furana guarda sozinho o que for importante, e a aba Memória mostra tudo em mapa",
+          "WhatsApp no Furana: responda as mensagens pelo entalho, na conversa certa (ligue em Celular)",
+          "Perplexity como cérebro (com a sua chave)",
+          "Clima clicável para trocar a cidade",
+          "Fechar notificações no ✕",
+          "O selo do perfil mostra o plano certo"
+        ]
+      },
+      {
+        "version": "4.9.8",
+        "date": "2026-11-16",
+        "notes": [
+          "Responder o WhatsApp pelo entalho: clique na notificação, escreva e aperte Enter (na primeira vez o Furana pede o número da pessoa e guarda)"
+        ]
+      },
+      {
+        "version": "4.9.7",
+        "date": "2026-11-16",
+        "notes": [
+          "O cartão do timer aparece grande só na hora de criar e logo volta ao tamanho pequeno"
+        ]
+      },
+      {
+        "version": "4.9.6",
+        "date": "2026-11-16",
+        "notes": [
+          "Cartões bonitos no entalho: clima com sol ou chuva, temperatura e chance de chuva; timer e cronômetro ao vivo; hora; dias até uma data; uso do PC"
+        ]
+      },
+      {
+        "version": "4.9.5",
+        "date": "2026-11-16",
+        "notes": [
+          "Boas-vindas nova, passo a passo: conectar as IAs grátis, escolher e testar a tecla de falar e configurar o microfone com \"Ei, Furana\"",
+          "Nova aba Música: escolha onde tocar (Spotify, YouTube Music, Deezer, YouTube ou navegador)",
+          "Se o Spotify travar ou não estiver instalado, o Furana toca no YouTube Music sozinho"
+        ]
+      },
+      {
+        "version": "4.9.4",
+        "date": "2026-11-16",
+        "notes": [
+          "Música mais esperta: o Furana corrige o nome que a voz entendeu errado (\"esse DC\" vira AC/DC) e aprende os artistas que você ouve",
+          "Início em tela cheia: mais widgets (tocando agora, tarefas, clima, uso do PC, atalhos e nível)",
+          "Minha conta mostra o seu plano (vitalício ou assinatura) e quando renova",
+          "Assinatura mensal: quando vence, o Furana pede para renovar e volta na hora depois do pagamento",
+          "Passo recomendado no Início: conecte a chave grátis da Groq para a voz funcionar 100%",
+          "Cancelar a assinatura direto em Minha conta: sem novas cobranças e o Furana segue até o fim do mês pago"
+        ]
+      },
+      {
+        "version": "4.9.3",
+        "date": "2026-11-16",
+        "notes": [
+          "Nome fixo em \"Furana\" por enquanto: o chamado reconhece bem só o \"Ei, Furana\". Em breve dá para trocar de novo",
+          "O \"Ei, Furana\" funciona mesmo quando a nuvem escreve o nome um pouco diferente",
+          "\"Abre o YouTube\" agora só abre o YouTube, sem tocar um vídeo aleatório",
+          "Voz configurada no melhor jeito para todos: entendimento pela nuvem, ditado preciso e aprender com o uso; voz Mordomo para quem estava na voz padrão (no Windows ela baixa sozinha)",
+          "Tela de Voz mostra certo quando a Groq ou a voz na nuvem do Furana estão funcionando"
+        ]
+      },
+      {
+        "version": "4.9.2",
+        "date": "2026-11-16",
+        "notes": [
+          "Correção no áudio: se o som do PC demorar para iniciar, o microfone e a voz do Furana não travam mais (ele usa o jeito antigo de captura)"
+        ]
+      },
+      {
+        "version": "4.9.1",
+        "date": "2026-11-16",
+        "notes": [
+          "Correção no microfone: o Furana volta a usar a taxa do seu microfone (Bluetooth e USB) e, se a captura nova ficar muda, troca sozinho para a antiga"
+        ]
+      },
+      {
+        "version": "4.9.0",
+        "date": "2026-11-16",
+        "notes": [
+          "Voz na nuvem do Furana: entende o que você fala como o ChatGPT, já inclusa e sem configurar nada",
+          "Escuta refeita: acorda melhor no \"Ei, Furana\", não perde o som quando o PC engasga e gasta muito menos processador",
+          "Minha conta: clique no seu perfil para ver a data da compra e colocar uma foto",
+          "Spotify: troca de música certinho mesmo com o Spotify já tocando",
+          "Quando uma IA grátis está lotada, o Furana troca sozinho para outra",
+          "O atalho Ctrl+Alt+W (que atrapalhava o \"?\" no teclado brasileiro) vem desligado",
+          "Entalho mais leve: o aviso de atualização para de piscar e o mascote gasta menos"
+        ]
+      },
+      {
+        "version": "3.5.10",
+        "date": "2026-11-16",
+        "notes": [
+          "Novo: botão do Grupo do WhatsApp no Início. Ele confere se a sua compra inclui o grupo e, se não incluir, mostra como comprar o acesso"
+        ]
+      },
+      {
+        "version": "3.5.9",
+        "date": "2026-11-16",
+        "notes": [
+          "Novo: Mapa de atualizações, veja o que vem por aí e vote nas próximas novidades",
+          "Suporte renovado: atalho no Início e central de ajuda no site",
+          "Botão \"Ativar com e-mail\" no seu perfil, para ligar o Furana ao e-mail da compra"
+        ]
+      },
+      {
+        "version": "3.5.8",
+        "date": "2026-11-16",
+        "notes": [
+          "Muito menos memória: o Furana não acumula mais cópias do reconhecedor de voz a cada abertura (em alguns PCs passava de 4 GB)",
+          "A IA local agora usa o modelo leve e sai da memória quando fica parada",
+          "Entalho agora fica em Visual: escolha Furana ou Entalho e personalize ali mesmo",
+          "Mais leve parado: menos trabalho em segundo plano"
+        ]
+      },
+      {
+        "version": "3.5.7",
+        "date": "2026-11-16",
+        "notes": [
+          "Painel de configurações com visual novo: menu fino com ícones à esquerda, e o Início mostra o que falta configurar com o botão de ligar ali mesmo",
+          "Busca de configurações (Ctrl+K): digite \"microfone\", \"atalho\" ou \"spotify\" e o Furana abre direto na opção",
+          "Avisos e Suporte também aparecem no Início: você vê o recado mais novo e fala com a equipe sem trocar de tela",
+          "Rotinas, Integrações, Tarefas, Widgets e Spotify agora ficam em Funções; Entalho, Atalhos, Proteção com rosto e Atualizações ficam em Ajustes"
+        ]
+      },
+      {
+        "version": "3.5.6",
+        "date": "2026-11-16",
+        "notes": [
+          "Ativar ficou mais fácil: use a chave da página de download ou o e-mail da compra (pode preencher os dois)"
+        ]
+      },
+      {
+        "version": "3.5.5",
+        "date": "2026-11-15",
+        "notes": [
+          "Escuta refeita do zero: o Furana entende a frase inteira do jeito que você fala, não corta mais no meio e não deixa o nome grudado no pedido",
+          "Chamado bem mais certeiro: acorda quando você diz o nome dele (com ou sem \"Ei\") e não acorda mais quando o nome aparece no meio de uma conversa",
+          "Mais rápido: responde cerca de 1 segundo depois que você para de falar, e usa menos o processador enquanto escuta",
+          "Pausa para pensar no meio da frase não corta mais o pedido: ele junta tudo numa frase só",
+          "Spotify: corrigido o problema da conta que desconectava sozinha e do controle de música que parava de responder",
+          "Telas de Voz e Cérebro mais simples: o principal fica em cima e o resto em \"Mais opções\"",
+          "Novo botão \"Testar o chamado\" (Voz), que usa o mesmo detector do dia a dia"
+        ]
+      },
+      {
+        "version": "3.5.4",
+        "date": "2026-11-15",
+        "notes": [
+          "Nova aba Avisos: recados e novidades da equipe do Furana direto no app",
+          "Nova aba Suporte: fale com a equipe e receba a resposta aqui mesmo",
+          "Ativação pelo e-mail da compra, com licença pessoal que vale em até 2 computadores",
+          "Segurança: a chave de ativação antiga (compartilhada) foi desativada; quem comprou ativa com o e-mail"
+        ]
+      },
+      {
+        "version": "3.5.3",
+        "date": "2026-11-15",
+        "notes": [
+          "Corrigido o erro \"Não consegui falar com a IA: 404\" (Gemini e outras): quando o modelo escolhido não existe mais, o Furana escolhe sozinho um que funciona"
+        ]
+      },
+      {
+        "version": "3.5.2",
+        "date": "2026-11-15",
+        "notes": [
+          "Novo: Modo ditado preciso (Voz): tudo que você fala passa pelo Whisper completo e ele espera você terminar, sem cortar a frase. O \"Ei, Furana\" fica mais certeiro",
+          "Botão para esquecer jeitos de chamar aprendidos errado (quando ele acorda sozinho ou corta sua fala)"
+        ]
+      },
+      {
+        "version": "3.5.1",
+        "date": "2026-11-15",
+        "notes": [
+          "Atualizações agora têm aba própria no painel (com aviso NOVA) e aparecem no entalho: \"Atualização · clique aqui\"",
+          "Aba Integrações de volta: Webhooks (Zapier, Make, IFTTT, n8n), Todoist, Home Assistant (\"liga a luz da sala\") e Telegram",
+          "Vozes de volta: estilos Locutor, Robô clássico, Esquilo, Gigante e Radinho, e a voz Tuga (sotaque de Portugal)"
+        ]
+      },
+      {
+        "version": "3.5.0",
+        "date": "2026-11-15",
+        "notes": [
+          "E-mail: \"resume meus e-mails\", \"tenho e-mail novo?\", \"lê o e-mail 2\" (Gmail, Yahoo, iCloud, Outlook · só leitura)",
+          "Agenda consertada: eventos que se repetem (reunião toda semana, academia todo dia) agora aparecem",
+          "\"O que eu tenho hoje/amanhã/essa semana?\" e \"marca dentista sexta às 15h\" no Google Agenda",
+          "Aceita agenda do Outlook e do iCloud também (link .ics)",
+          "Voz mais rápida: responde mais cedo quando você para de falar e usa o Whisper Turbo (com a Groq)",
+          "PC fraco? Se a IA do PC estiver demorando, ele passa sozinho para a IA grátis da nuvem, bem mais rápida",
+          "Dica na tela inicial para conectar a Groq grátis e o Furana entender muito melhor sua voz",
+          "Mais seguro: depois de ler sites ou e-mails, ele não executa ações perigosas sem você pedir de novo"
+        ]
+      },
+      {
+        "version": "3.4.1",
+        "date": "2026-11-15",
+        "notes": [
+          "WhatsApp: \"manda no zap pra Mãe: chego às 20h\". Ele confirma com você antes e envia pelo WhatsApp do PC",
+          "Contatos: \"salva o número da Maria: 11 91234-5678\" e \"quais contatos eu tenho?\"",
+          "Tradução consertada (estava devolvendo frases erradas) e agora traduz de qualquer idioma",
+          "Cotação do bitcoin voltou a funcionar"
+        ]
+      },
+      {
+        "version": "3.4.0",
+        "date": "2026-11-15",
+        "notes": [
+          "Novo visual Aurora (opcional): borda de luz animada, brilho colorido e painel de vidro. Ligue em Configurações → Entalho → Visual",
+          "Tela de ativação mais clara: mostra onde achar a sua chave"
+        ]
+      },
+      {
+        "version": "3.3.8",
+        "date": "2026-11-15",
+        "notes": [
+          "Arraste o entalho para o monitor 2: ele lembra onde você deixou",
+          "Modo desempenho, modo só executar e botão de cancelar enquanto ele pensa",
+          "Ativação com chave nas instalações novas (quem já usava continua liberado)"
+        ]
+      },
+      {
+        "version": "3.3.2",
+        "date": "2026-11-15",
+        "notes": [
+          "Celular: botão \"Liberar o celular\" em Celular e agendas quando o Firewall do Windows bloqueia o microfone/página do celular",
+          "A versão portátil abre sempre da mesma pasta (o Windows pergunta uma vez só)",
+          "A barra de volume da tela inicial não some mais quando você coloca uma música"
+        ]
+      },
+      {
+        "version": "3.3.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Conversa fluida: espera você terminar de falar e junta a frase quando você continua — uma pergunta, uma resposta",
+          "Não se interrompe mais ouvindo a própria voz (para interromper: \"Furana, para\" ou \"chega\")",
+          "Apertar o atalho enquanto ele fala cala na hora",
+          "Música: pausa enquanto ele te ouve e volta sozinha (ou só abaixa, você escolhe em Voz) — ele não confunde mais a letra com a sua voz",
+          "Com música tocando, \"Ei Furana\" é conferido com o reconhecimento bom; a letra não acende mais",
+          "A música nunca mais fica baixa: se algo travar, o volume volta sozinho",
+          "Avisos automáticos (memória cheia, água…) não falam nem ficam ouvindo, e aparecem bem menos",
+          "Passe o mouse enquanto ele fala: aparece o texto inteiro e as fontes da pesquisa",
+          "\"Tenho tarefa pendente?\" mostra as tarefas num cartão",
+          "Monitor 2 funcionando de verdade (abre no navegador que você está usando)",
+          "Corrigido: \"coloca um timer\" tocava música; \"me lembra em quinze minutos\" ficava com nome errado"
+        ]
+      },
+      {
+        "version": "3.2.1",
+        "date": "2026-11-14",
+        "notes": [
+          "Apelidos de música: \"toda vez que eu pedir Natanzinho é Natanzinho Lima\" passa a valer na hora de tocar",
+          "Quando o reconhecimento de voz entende o nome errado (\"latãozinho lindo\"), ele corrige para o artista que você curte",
+          "\"Toma uma música\" (erro comum do reconhecimento) agora toca música"
+        ]
+      },
+      {
+        "version": "3.2.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Memória em mapa (estilo Obsidian): suas lembranças ligadas por assunto; dá para arrastar, buscar e marcar como importante",
+          "Cérebro trabalhando: quando você pergunta algo que ele sabe, o entalho mostra o mapa procurando e acende a lembrança",
+          "Guarda sozinho o que é importante (\"minha namorada se chama Ana\", \"eu moro em Curitiba\")",
+          "Aprende seus pedidos repetidos e passa a fazer na hora",
+          "Pesquisa e estuda na internet escondido (sem abrir aba) e entrega um resumo com as fontes",
+          "Cria PDFs: \"faz um PDF com…\" — ele escreve, monta, salva em Documentos/Furana e abre",
+          "Abre vídeos e sites no monitor que você pedir (\"no monitor 2\", \"na outra tela\")",
+          "Downloads no entalho: Ollama/cérebro com %, e os downloads do navegador com tamanho e velocidade",
+          "IA do PC configura sozinha com 1 clique e vira híbrida: usa a internet (nuvem grátis) quando precisa",
+          "Ícone no entalho quando o celular está sendo usado como microfone",
+          "Acende na hora em que ouve \"Furana\"",
+          "Corrigido: segurar o 🎙️ com o mouse às vezes ficava ouvindo sem parar",
+          "Corrigido: as pesquisas na internet estavam sendo bloqueadas — agora funcionam"
+        ]
+      },
+      {
+        "version": "3.1.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Proteção com rosto (opcional): ao ligar o PC o Furana aparece, te reconhece pela webcam e libera — funciona sem internet",
+          "Senha de números de reserva, para quando a câmera não der",
+          "Pode pedir também ao desbloquear o Windows ou voltar da suspensão",
+          "Seu rosto e a senha ficam só no seu PC, criptografados"
+        ]
+      },
+      {
+        "version": "3.0.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Verificar meu PC: o Furana examina com animação o que está travando (memória, processador, programas que abrem com o PC) e limpa os arquivos temporários",
+          "YouTube de verdade: \"abre um vídeo do Cariani no YouTube\" já abre e toca o vídeo",
+          "Ensine o Furana: dê um nome (ex.: \"painel da TV\") e mostre o site, programa ou ícone — depois é só pedir \"abre o painel da TV\"",
+          "Volume sem erro: \"aumenta\" sempre aumenta, mesmo com a música abaixada enquanto ele fala; entende \"mais alto\", \"abaixa a música\", \"volume no máximo\"",
+          "Cérebro novo e simples: escolha \"Automático grátis\", \"Eu escolho a IA\" ou \"No meu PC\", com passo a passo para conectar",
+          "Reconhecimento de voz agora fica no Cérebro, com só duas opções",
+          "Celular só como microfone: o som do celular vai direto para o Furana do PC",
+          "Relógio e próximo alarme se alternam no entalho com uma animação"
+        ]
+      },
+      {
+        "version": "2.9.9",
+        "date": "2026-11-14",
+        "notes": [
+          "Troca de IA grátis sozinho: se a Groq bater no limite, ele passa para o Gemini (ligue em Cérebro)",
+          "Esconde sozinho quando uma janela (ex.: abas do Chrome) está embaixo do entalho; volta quando você sai dela",
+          "Lembretes na tela inicial",
+          "Corrigido: pedir para aumentar o volume com música tocando abaixava o som",
+          "Corrigido: passar o mouse numa notificação deixava o entalho bugado",
+          "Celular: o botão do microfone abre a página segura sozinho e mostra o que falta"
+        ]
+      },
+      {
+        "version": "2.9.8",
+        "date": "2026-11-14",
+        "notes": [
+          "Celular como microfone: escaneie o QR Code e fale com o Furana pelo celular (\"só quando falar Furana\" ou \"sempre ouvindo\")",
+          "Novo jeito de falar: segure o atalho (ou o ðŸŽ™ï¸) enquanto fala e solte para ele responder",
+          "Corrigido: falar \"passagem\" não pula mais a música"
+        ]
+      },
+      {
+        "version": "2.9.7",
+        "date": "2026-11-14",
+        "notes": [
+          "Furana no celular todo novo: o Furana animado, conversa com balões, botão de falar e ele responde em voz alta",
+          "Celular: abas de Tarefas, Lembretes (com atalhos 10 min / 1 hora), Música do PC e status do PC",
+          "Em Celular e agendas aparece \"Conectado\" para o Furana no celular, a agenda do iPhone e o Google Agenda",
+          "Celular: conversa contínua (depois de responder ele já te escuta) e a mesma conversa do PC",
+          "Opção de relógio sempre visível no entalho"
+        ]
+      },
+      {
+        "version": "2.9.6",
+        "date": "2026-11-14",
+        "notes": [
+          "Configurações repaginadas: ícones coloridos, busca e Início com cards",
+          "5 layouts do entalho para escolher (Clássico, Bento, Conversa no centro, Faixa compacta, Minimalista)",
+          "Notificações no entalho: escolha os apps (WhatsApp e outros); o Furana vai para o lado e a mensagem aparece",
+          "Entalho mais fluido: abre na hora, sem travadinha na primeira vez",
+          "Conversa com cara de app de mensagens e barra de escrever menor",
+          "O app antigo (DeskWidgets) não abre mais junto com o Furana"
+        ]
+      },
+      {
+        "version": "2.9.5",
+        "date": "2026-11-14",
+        "notes": [
+          "Mais rápido: percebe que você parou de falar ~1 s antes",
+          "IA responde em menos de 1 segundo na Groq (manda só as funções que importam)",
+          "Corrigido: a música às vezes não voltava ao volume de antes depois que ele falava",
+          "Dois pedidos numa frase (\"cria uma tarefa e me lembra às 18h\"): ele faz os dois",
+          "Se o modelo de IA escolhido sair do ar, ele troca sozinho por outro",
+          "Voz neural começa a falar mais rápido (fala a primeira frase enquanto prepara o resto)",
+          "Depois de você interromper, ele não reabre o microfone à toa"
+        ]
+      },
+      {
+        "version": "2.9.4",
+        "date": "2026-11-14",
+        "notes": [
+          "\"Pausa a música\" pausa a música (não abre mais a rotina Pausa)",
+          "Pedir música sem conectar a conta do Spotify: o Furana acha a música e toca direto no app (no Mac começa sozinha)"
+        ]
+      },
+      {
+        "version": "2.9.3",
+        "date": "2026-11-14",
+        "notes": [
+          "Mac: o Furana fala com a voz do macOS (Luciana, em português)",
+          "Mac: atualização automática, ele baixa, instala e reabre sozinho (Mais → Atualizações)"
+        ]
+      },
+      {
+        "version": "2.9.2",
+        "date": "2026-11-14",
+        "notes": [
+          "Os widgets não abrem mais sozinhos: o Furana abre só com o entalho. Ligue em Mais → Mostrar widgets"
+        ]
+      },
+      {
+        "version": "2.9.1",
+        "date": "2026-11-14",
+        "notes": [
+          "Versão para Mac (Apple Silicon e Intel)",
+          "Furana mais esperto: entende a intenção mesmo com palavras trocadas, faz vários pedidos de uma vez e confere se faz sentido",
+          "Nova aba Lembretes no entalho; \"mostra meus lembretes\" abre ela",
+          "Lembretes entendem horário: \"às 15h\", \"amanhã às 9\", \"às 8 da noite\", \"daqui a 2 horas\"",
+          "Pedir um cantor (\"toca Natanzinho Lima\") toca as músicas dele",
+          "\"Abre o Spotify e toca uma música\": se o Spotify estiver fechado, ele abre escondido e já toca"
+        ]
+      },
+      {
+        "version": "2.9.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Primeira versão pública: download grátis no site",
+          "Atualizações automáticas: o Furana avisa quando sai versão nova e instala com um clique (Mais → Atualizações)",
+          "Diga \"tá bom\", \"valeu\", \"obrigado\" ou \"beleza\" (mesmo interrompendo): ele para de falar e some"
+        ]
+      },
+      {
+        "version": "2.8.1",
+        "date": "2026-11-14",
+        "notes": [
+          "Música nova: o entalho pequeno estica para o lado e mostra o nome da música por alguns segundos",
+          "Pedir música mostra tudo no entalho pequeno (procurando → tocando), sem balão grande",
+          "Timer entende números falados (\"dois minutos\", \"meia hora\", \"30 segundos\") e \"cancela o timer\"",
+          "Volume da música fica baixo durante toda a conversa e só volta no fim (sem sobe e desce)",
+          "Invisível: aparece sozinho quando tem algo acontecendo"
+        ]
+      },
+      {
+        "version": "2.8.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Tela inicial do entalho personalizável: escolha saudação, conversa, player e até 4 cartões (água, tarefas, hora, uso do PC, nível, hábitos, música…) em Configurações → Entalho",
+          "Monstrinho: ele corre atrás do seu mouse (que fica lento), você tenta fugir; quando pega, cresce, mastiga e o mouse some por 10 segundos",
+          "Ao arrastar o Furana para fora, o painel fecha e ele volta para o entalho pequeno",
+          "Opção de entalho invisível também em Configurações → Entalho"
+        ]
+      },
+      {
+        "version": "2.7.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Jogou o Furana com força para baixo: ele cai no chão da tela, fica tontinho 💫 e depois volta",
+          "Cada volta é diferente: escada, nave 🛸, balão ou pulando",
+          "Ele só reaparece no entalho quando termina de voltar",
+          "Estressou demais? Ele vira monstrinho, vai até o seu mouse e come o ponteiro por uns 3 segundos 👹"
+        ]
+      },
+      {
+        "version": "2.6.1",
+        "date": "2026-11-14",
+        "notes": [
+          "Apertar â¹ Parar esconde a mensagem na hora",
+          "Música fica baixinha enquanto ele te escuta ou fala, e volta ao volume de antes (ouve muito melhor)"
+        ]
+      },
+      {
+        "version": "2.6.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Brincar: arraste o Furana pela tela toda e solte; ele volta subindo a escada, de balão ou pulando",
+          "Bater muitas vezes deixa ele vermelho de raiva por 1 minuto ðŸ˜¤",
+          "Botão de entalho invisível no canto direito, com explicação ao passar o mouse",
+          "Invisível não atrapalha as abas do navegador: ele só acorda com o mouse bem no topo da tela",
+          "Balão de falar/ouvir ainda menor"
+        ]
+      },
+      {
+        "version": "2.5.2",
+        "date": "2026-11-14",
+        "notes": [
+          "Ouvindo mais compacto: bolinha vermelha e o que você fala aparecendo ao vivo (pelo Whisper)",
+          "Sem a etapa \"Pensando\": sua frase fica no entalho até ele responder",
+          "Não responde sozinho ao apertar o atalho de falar (ignora ruído e eco)",
+          "Filtro de frases fantasmas do Whisper (\"Obrigado.\", \"Legendas…\")"
+        ]
+      },
+      {
+        "version": "2.5.1",
+        "date": "2026-11-14",
+        "notes": [
+          "Botão \"Deixar invisível\" no entalho: ele some quando parado e aparece ao passar o mouse no topo"
+        ]
+      },
+      {
+        "version": "2.5.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Entalho compacto: quando fala ou ouve, ele só estica para o lado, com a frase deslizando",
+          "\"Pensando\" e \"trabalhando\" ficam só no entalho pequeno",
+          "Arraste o Furana no painel e solte: ele volta voando, correndo ou de escada; clique para dar um tapinha",
+          "\"Abre o Google\" e outras ações simples: ele só faz, sem falar",
+          "O painel fecha sempre que o mouse sai (não fica mais preso)",
+          "Botão Configurações sempre visível"
+        ]
+      },
+      {
+        "version": "2.4.2",
+        "date": "2026-11-14",
+        "notes": [
+          "Enquanto você ensina ou testa o chamado, o entalho não atende",
+          "Chamado mais esperto: quando o offline fica em dúvida, confirma com o Whisper",
+          "Ações rápidas (play, próxima, volume) em silêncio, sem resposta falada",
+          "Botão Parar aparece assim que ele começa a falar",
+          "Indicador \"Ouvindo\" sempre aparece quando ele está te escutando"
+        ]
+      },
+      {
+        "version": "2.4.1",
+        "date": "2026-11-14",
+        "notes": [
+          "Enquanto o Furana fala, passar o mouse não abre o app inteiro: fica a frase e o Parar; a setinha embaixo abre o app",
+          "\"Toca uma música aí no Spotify\" agora só dá play, sem buscar palavras erradas",
+          "Dar play também funciona com o Spotify fechado, sem abrir ele na frente",
+          "Respostas de música mais naturais (\"Próxima música ⏭\")"
+        ]
+      },
+      {
+        "version": "2.4.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Conversa dentro do entalho: botão Conversa e clique na conversa do Início",
+          "Memória: o Furana guarda o que você conta (\"lembra que…\") e usa nas respostas; veja e apague em Cérebro",
+          "Pedir música toca direto, sem abrir o Spotify na frente, com um cartão animado descendo do entalho"
+        ]
+      },
+      {
+        "version": "2.3.2",
+        "date": "2026-11-14",
+        "notes": [
+          "Chave conectada vira uma barra verde \"Conectado\", com botão Trocar chave",
+          "Testar a IA direto na tela do Cérebro, com o tempo de resposta",
+          "Com o Whisper ligado, não aparece mais o texto errado antes do certo",
+          "Erros da IA explicados em português, e tenta de novo sozinho quando a Groq pede para esperar"
+        ]
+      },
+      {
+        "version": "2.3.1",
+        "date": "2026-11-14",
+        "notes": [
+          "Abrir o entalho enquanto o Furana fala mostra a frase em destaque, com botão Parar",
+          "Corrigido: modelos da Groq que não aceitam ferramentas davam erro"
+        ]
+      },
+      {
+        "version": "2.3.0",
+        "date": "2026-11-14",
+        "notes": [
+          "Reconhecimento de voz pelo Whisper (Groq grátis ou ChatGPT): entende quase tudo, igual ao ChatGPT",
+          "Interromper falando: comece a falar e o Furana para e te escuta",
+          "Abrir o painel enquanto ele fala não corta mais a fala e mostra a conversa"
+        ]
+      },
+      {
+        "version": "2.2.1",
+        "date": "2026-11-14",
+        "notes": [
+          "Conversa contínua: depois de responder, o Furana já fica ouvindo a sua resposta, sem precisar chamar de novo",
+          "Opção em Voz: Sempre, Só se ele perguntar ou Desligado"
+        ]
+      },
+      {
+        "version": "2.2.0",
+        "date": "2026-11-13",
+        "notes": [
+          "Escolha do microfone, teste ao vivo com diagnóstico e filtros de ruído",
+          "Ensinar o chamado passo a passo e botão Testar chamado",
+          "Sensibilidade do \"Ei, Furana\"",
+          "Barrinha de volume do PC na música do entalho",
+          "O Furana mostra no topo o que está fazendo e quanto falta",
+          "Gerar imagens com o ChatGPT e criar pastas",
+          "Claude Code trabalha escondido e avisa quando termina",
+          "Colou a chave da IA: conecta sozinho com animação",
+          "Volume da voz do Furana e teste do microfone na tela de boas-vindas"
+        ]
+      },
+      {
+        "version": "2.1.1",
+        "date": "2026-11-13",
+        "notes": [
+          "O que você fala aparece na caixa de texto enquanto fala",
+          "Avisos \"Preparando o ouvido…\" e \"Ouvindo… pode falar\" no microfone",
+          "Quando não sabe fazer algo, o Furana mostra o que entendeu"
+        ]
+      },
+      {
+        "version": "2.1.0",
+        "date": "2026-11-13",
+        "notes": [
+          "Cérebro na nuvem: Claude, ChatGPT, Gemini e Groq",
+          "Voz neural gratuita e fofinha (Piper)",
+          "25 funções novas: clima, cotação, tradutor, notícias, calculadora, histórico de copiados, notas, textos rápidos, achar arquivos, desligar o PC, senhas, sorteios, piadas, foco, lembretes de água e pausa, alertas do PC e mais",
+          "Furana bichinho virtual com nível e XP",
+          "Dispositivos e próximas músicas do Spotify no entalho",
+          "Tela de boas-vindas e atualizações automáticas"
+        ]
+      },
+      {
+        "version": "2.0.0",
+        "date": "2026-11-13",
+        "notes": [
+          "Nasce o Furana: entalho com mascote, IA local, voz offline \"Ei, Furana\", celular por QR Code e Google Agenda"
+        ]
+      }
+    ],
+    "macVersion": "4.9.23"
+  },
+  "description": "Furana, seu assistente com IA que mora no topo da tela",
+  "author": "Furana",
+  "main": "main.js",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.8.0",
+    "imapflow": "^1.7.8",
+    "koffi": "^2.9.0",
+    "mailparser": "^3.14.3",
+    "qrcode": "^1.5.4",
+    "selfsigned": "^2.4.1",
+    "msedge-tts": "^2.1.1"
+  }
+}

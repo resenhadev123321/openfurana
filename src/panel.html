@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src blob:; media-src 'self' blob:; connect-src http://127.0.0.1:* https://api.open-meteo.com https://geocoding-api.open-meteo.com data: blob:">
+<title>Furana</title>
+<link rel="stylesheet" href="widgets.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <button class="logo" id="brandKobi" data-tab="home"></button>
+      <nav id="nav"></nav>
+      <div class="sp"></div>
+      <nav id="navFoot"></nav>
+    </aside>
+    <div class="shell">
+      <header class="topbar">
+        <div class="search">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="q" placeholder="Buscar qualquer configuração… (ex.: &quot;voz&quot;, &quot;spotify&quot;, &quot;chave&quot;)" autocomplete="off" spellcheck="false">
+          <kbd id="qk">Ctrl K</kbd>
+          <div class="qres" id="qres" hidden></div>
+        </div>
+        <div class="chips" id="chips"></div>
+      </header>
+      <main class="main"><section id="view"></section></main>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <script src="kobi.js"></script>
+<script src="kobi-anim.js"></script>
+  <script src="loja-itens.js"></script>
+  <script src="vosk.js"></script>
+  <script src="voicematch.js"></script>
+  <script src="kobi-sons.js"></script>
+  <script src="voice.js"></script>
+  <script src="memgraph.js"></script>
+  <script src="render.js"></script>
+  <script src="panel-widgets.js"></script>
+  <script src="panel.js"></script>
+  <script src="panel-dockbar.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Bem-vindo ao Furana</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: #eef1f6; user-select: none; }
+  .card { position: absolute; inset: 10px; background: radial-gradient(130% 100% at 50% 0%, #1d2b18 0%, #12151c 62%); border: 1px solid #262d3a; border-radius: 22px; box-shadow: 0 18px 50px rgba(0,0,0,.55); padding: 24px 30px 26px; box-sizing: border-box; -webkit-app-region: drag; display: flex; flex-direction: column; }
+  .x { position: absolute; top: 10px; right: 12px; width: 30px; height: 30px; border-radius: 9px; border: 0; background: transparent; color: #8a93a5; font-size: 17px; cursor: pointer; -webkit-app-region: no-drag; }
+  .x:hover { background: #222836; color: #fff; }
+  .top { display: flex; gap: 16px; align-items: center; margin-top: 6px; }
+  #kobi { width: 84px; height: 84px; flex: none; }
+  h1 { margin: 0; font-size: 23px; letter-spacing: -.02em; }
+  h1 span { background: linear-gradient(90deg, #A855F7, #5AD8FF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  p { margin: 5px 0 0; color: #9aa4b5; font-size: 14px; }
+  label { display: block; margin: 22px 0 6px; font-weight: 600; font-size: 13.5px; color: #c6cddb; }
+  input { width: 100%; box-sizing: border-box; background: #0b0d12; color: #eef1f6; border: 1px solid #2a3242; border-radius: 12px; padding: 13px 15px; font: 16px "Segoe UI", sans-serif; -webkit-app-region: no-drag; outline: none; user-select: text; }
+  input:focus { border-color: #A855F7; }
+  .msg { min-height: 20px; margin-top: 8px; font-size: 13px; color: #ff7a7a; }
+  .row { display: flex; gap: 10px; margin-top: auto; -webkit-app-region: no-drag; }
+  button.b { flex: 1; padding: 13px 14px; border-radius: 12px; border: 0; font: 700 15px "Segoe UI", sans-serif; cursor: pointer; }
+  .p { background: #A855F7; color: #0b0b0f; } .p:hover { filter: brightness(1.08); } .p:disabled { opacity: .5; cursor: default; }
+</style></head>
+<body><div class="card">
+  <button class="x" id="close" title="Sair">✕</button>
+  <div class="top"><div id="kobi"></div><div><h1>Como você quer ser <span>chamado</span>?</h1><p>Me diga seu nome para eu te chamar direito daqui pra frente.</p></div></div>
+  <label for="name">Seu nome</label>
+  <input id="name" maxlength="40" spellcheck="false" autocomplete="off" placeholder="Ex.: Lucas" autofocus>
+  <div class="msg" id="msg"></div>
+  <div class="row"><button class="b p" id="go" disabled>Continuar</button></div>
+</div>
+<script src="kobi.js"></script>
+<script>
+  try { document.getElementById('kobi').innerHTML = KOBI.svg({ size: 84, mood: 'happy', uid: 'nm' }); } catch { /* */ }
+  const inp = document.getElementById('name'), msg = document.getElementById('msg'), go = document.getElementById('go');
+  const ok = () => inp.value.replace(/\s+/g, ' ').trim().length > 0;
+  const sync = () => { go.disabled = !ok(); };
+  inp.addEventListener('input', sync);
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ok()) submit(); });
+  document.getElementById('close').onclick = () => api.nameQuit();
+  async function submit() {
+    const n = inp.value.replace(/\s+/g, ' ').trim();
+    if (!n) { msg.textContent = 'Digite seu nome para continuar.'; inp.focus(); return; }
+    go.disabled = true; msg.textContent = '';
+    let r = null; try { r = await api.nameSet(n); } catch { r = null; }
+    if (!r || !r.ok) { go.disabled = false; msg.textContent = 'Não consegui salvar o nome. Tente de novo.'; inp.focus(); return; }
+    msg.style.color = '#5AD8FF'; msg.textContent = 'Pronto, ' + n + '! Abrindo…';
+  }
+  go.onclick = submit;
+</script>
+</body></html>

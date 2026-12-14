@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Tarefas</title>
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="tasks.css">
+</head>
+<body>
+  <div class="tapp">
+    <aside class="side">
+      <div class="drag"></div>
+      <div class="tsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><input id="search" data-key="search" placeholder="Buscar"></div>
+      <div class="smart" id="smart"></div>
+      <div class="lists-h"><span>Minhas listas</span><button id="addList" title="Nova lista">+</button></div>
+      <div class="lists" id="lists"></div>
+      <div class="tools" id="tools"></div>
+    </aside>
+    <main class="tmain" id="main"></main>
+    <aside class="detail" id="detail"></aside>
+  </div>
+  <div id="toast"></div>
+  <script src="tasks.js"></script>
+</body>
+</html>

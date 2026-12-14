@@ -1,0 +1,14 @@
+node_modules/
+*.AppImage
+*.asar
+*.squashfs
+*.bin
+.env
+.env.*
+*.log
+*.kobi-bak
+dist/
+build/
+.DS_Store
+__pycache__/
+*.pyc
