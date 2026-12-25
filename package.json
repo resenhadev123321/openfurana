@@ -2,6 +2,7 @@
   "name": "furana",
   "productName": "Furana",
   "version": "5.2.0",
+  "author": "resenhadev",
   "license": "LicenseRef-MITNC-1.1",
   "repository": {
     "type": "git",

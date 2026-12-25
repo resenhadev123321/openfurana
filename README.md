@@ -34,3 +34,5 @@ npx electron .
 ## Licença
 
 Distribuído sob a **MIT + No Capture License (MITNC-1.1)** (`SPDX-License-Identifier: LicenseRef-MITNC-1.1`), baseada em [the-shop/mitnc](https://github.com/the-shop/mitnc). Veja o texto completo em [LICENSE](LICENSE).
+
+Assinado por **resenhadev**.

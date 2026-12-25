@@ -3,7 +3,7 @@ SetCompressor zlib
 
 !define APP_NAME "Furana"
 !define APP_VERSION "5.2.0"
-!define APP_PUBLISHER "Furana OpenSource"
+!define APP_PUBLISHER "resenhadev"
 !define APP_EXE "Furana.exe"
 !define REG_APP_KEY "Software\Furana"
 !define REG_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Furana"
