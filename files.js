@@ -261,7 +261,19 @@ async function trash(p) {
   if (blocked.has(file) || blocked.has(real) || path.dirname(file) === '/' || path.dirname(real) === '/') {
     return { ok: false, error: 'Por segurança não apago essa pasta.' };
   }
-  try { await require('electron').shell.trashItem(file); return { ok: true, file }; } catch (e) { return { ok: false, error: 'Não consegui mandar para a lixeira: ' + String((e && e.message) || e) }; }
+  try {
+    const el = require('electron');
+    if (el && el.shell && typeof el.shell.trashItem === 'function') {
+      await el.shell.trashItem(file);
+      return { ok: true, file };
+    }
+  } catch { /* fallback para gio trash */ }
+  try {
+    await run('gio', ['trash', file]);
+    return { ok: true, file };
+  } catch (e) {
+    return { ok: false, error: 'Não consegui mandar para a lixeira: ' + String((e && e.message) || e) };
+  }
 }
 // procura por nome (parte do nome) a partir de uma pasta; limitado em tempo e quantidade
 function search(name, where, maxHits = 40) {

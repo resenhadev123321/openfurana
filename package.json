@@ -1,10 +1,28 @@
 {
-  "name": "kobi",
+  "name": "furana",
   "productName": "Furana",
-  "version": "4.9.30",
+  "version": "5.2.0",
+  "license": "LicenseRef-MITNC-1.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/resenhadev123321/openfurana.git"
+  },
   "kobi": {
-    "updateUrl": "https://hiagorzandonadi.github.io/kobi/latest.json",
+    "githubRepo": "resenhadev123321/openfurana",
+    "updateUrl": "https://api.github.com/repos/resenhadev123321/openfurana/releases/latest",
     "changelog": [
+      {
+        "version": "5.2.0",
+        "date": "2026-12-25",
+        "notes": [
+          "Empacotamento completo (Linux AppImage e Windows Instalador): OpenMausBot, GPT-Researcher, Council, diagram-design, humanizer, superpowers, mobile-mcp, yt-dlp, DeskDive e ADB agora vêm embutidos e provisionados automaticamente na primeira execução.",
+          "Novas APIs integradas em todos os sistemas (Chat, OpenMausBot, Visão, Conselho, Pesquisa e Memória): Venice AI (venice.ai), OpenRouter (+400 modelos) e Cloudflare Workers AI.",
+          "Transcrição de voz padrão atualizada para a API da Groq (Whisper large-v3-turbo), ultrarrápida e gratuita.",
+          "Correção dos atalhos globais para chamar a Furana no Windows (leitor GetAsyncKeyState sem conflito de AltGr/tela cheia) e Linux (evkeys multi-teclado + foco imediato do entalho).",
+          "Atualizador automático conectado diretamente ao GitHub Releases (resenhadev123321/openfurana).",
+          "Licença atualizada para MIT + No Capture License (MITNC-1.1)."
+        ]
+      },
       {
         "version": "4.9.30",
         "date": "2026-12-10",

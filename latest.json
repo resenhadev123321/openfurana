@@ -1,0 +1,16 @@
+{
+  "version": "5.2.0",
+  "linuxVersion": "5.2.0",
+  "date": "2026-12-25",
+  "url": "https://github.com/resenhadev123321/openfurana/releases/download/v5.2.0/Furana-Setup-5.2.0.exe",
+  "urlLinux": "https://github.com/resenhadev123321/openfurana/releases/download/v5.2.0/Furana-OpenSource.AppImage",
+  "page": "https://github.com/resenhadev123321/openfurana/releases/tag/v5.2.0",
+  "notes": [
+    "Empacotamento completo (Linux e Windows) com OpenMausBot, GPT-Researcher, Council, diagram-design, humanizer, superpowers, mobile-mcp, yt-dlp, DeskDive e ADB embutidos.",
+    "Novas APIs completas: Venice AI (venice.ai), OpenRouter e Cloudflare Workers AI em todos os sistemas.",
+    "Transcrição de voz padrão via API da Groq (Whisper large-v3-turbo).",
+    "Atalhos globais corrigidos para Windows (GetAsyncKeyState + foco garantido) e Linux (evkeys multi-dispositivo).",
+    "Atualizador automático nativo via GitHub Releases (resenhadev123321/openfurana).",
+    "Licença MIT + No Capture License (MITNC-1.1)."
+  ]
+}

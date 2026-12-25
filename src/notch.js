@@ -552,7 +552,7 @@ function showBubble(kind, text, ms) {
   let pre = null; if (entering && kind === 'listen') { try { const cs = getComputedStyle(shape); const r = shape.getBoundingClientRect(); if (+cs.opacity > 0.5 && r.height > 6 && r.width > 20) pre = { w: r.width, h: r.height }; } catch { /* */ } }
   shape.classList.toggle('listening', kind === 'listen' && !open);
   try { if (window.KANIM) KANIM.setListen(shape, curListen(), kind === 'listen' && !open, curColor()); } catch { /* */ }
-  if (!open) { shape.classList.add('talk'); shape.style.removeProperty('--w'); shape.style.removeProperty('--h'); if (overShape) setAccept(true); }
+  if (!open) { shape.classList.add('talk'); shape.style.removeProperty('--w'); shape.style.removeProperty('--h'); setAccept(true); }
   if (kc) { const z = KCARD.card.type === 'news' && KCARD.card.fixed ? [680, KCARD.card.pile ? 156 : 262] : KC_SIZE[KCARD.card.type]; shape.style.setProperty('--w', z[0] + 'px'); shape.style.setProperty('--h', (z[1] - (KCARD.card.type === 'weather' && !(KCARD.card.hours || []).length ? 62 : 0)) + 'px'); }
   // compacto: ouvindo = bolinha vermelha + o que você fala; ouvido = sua frase + pontinhos (sem "Pensando")
   const who = kind === 'listen' ? '<span class="micdot"></span>' : kind === 'heard' || kind === 'user' ? '' : kind === 'think' ? '' : `<div class="who">${jarvisStyle() ? 'Furana' : esc(kname())}</div>`;
@@ -709,7 +709,7 @@ async function iaVoiceStart(word, from, rest) {
   if (rest && rest.length > 3) { if (!IA.busy) iaVoiceAsk(rest, from); return; }
   iaSay(`Pronto! Agora você está falando com o ${a.name}. Pode pedir. Quando quiser voltar, diga "sair".`, from);
 }
-function iaSpoken(t) { let s = String(t).replace(/\*\*|`|#+\s/g, '').replace(/(^|\s)#[\wÀ-ÿ]+/g, '').replace(/\p{Extended_Pictographic}|️|‍/gu, '').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim(); if (s.length > 320) s = s.slice(0, 300).replace(/\s\S*$/, '') + '… O resto está na aba Inteligência Artificial.'; return s; }
+function iaSpoken(t) { return String(t).replace(/\*\*|`|#+\s/g, '').replace(/(^|\s)#[\wÀ-ÿ]+/g, '').replace(/\p{Extended_Pictographic}|️|‍/gu, '').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim(); }
 async function iaVoiceAsk(text, from) {
   const id = IA.voice; (IA.msgs[id] = IA.msgs[id] || []).push({ role: 'user', text }); IA.busy = true; iaLiveStart();
   busy = true; busySince = Date.now(); setMood('think'); renderPill(); if (open && iaView()) renderMain();
@@ -2474,7 +2474,7 @@ document.addEventListener('click', async (e) => {
     case 'alarmsnooze': if (RING_ALARM) { const a = RING_ALARM; clearAlarm(); api.action(a.kind === 'alarm' ? 'alarm.snooze' : a.kind === 'task' ? 'task.snooze' : a.kind === 'timer' ? 'timer.snooze' : 'reminder.snooze', { id: a.id, minutes: 5 }); } break;
     case 'alarmdone': if (RING_ALARM) { const a = RING_ALARM; clearAlarm(); api.action(a.kind === 'alarm' ? 'alarm.dismiss' : a.kind === 'task' ? 'task.toggle' : a.kind === 'timer' ? 'timer.remove' : 'reminder.complete', { id: a.id }); } break;
     case 'alarmstop': { const a = RING_ALARM; clearAlarm(); if (a && a.kind === 'alarm') api.action('alarm.dismiss', { id: a.id }); break; }
-    case 'bubclose': try { api.stopSpeak && api.stopSpeak(); } catch { /* */ } hideBubble(); break;
+    case 'bubclose': if (bubble && (bubble.kind === 'listen' || bubble.kind === 'think' || bubble.kind === 'heard')) { cancelRequest(); } else { try { api.stopSpeak && api.stopSpeak(); } catch { /* */ } hideBubble(); } break;
     case 'notifapp': if (NOTIF) { api.notifOpen(NOTIF); nextNotif(); } break;
     case 'notiftrans': if (NOTIF) { clearTimeout(notifT); transcribeNotif(NOTIF); } break;
     case 'nhtrans': { const it = NHIST.find((x) => x.id === b.dataset.id); if (it) transcribeNotif(it); break; }

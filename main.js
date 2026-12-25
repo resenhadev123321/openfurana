@@ -10,6 +10,7 @@ const fs = require('fs');
 const os = require('os');
 
 const APP_NAME = 'Furana';
+try { process.title = 'Furana'; } catch { /* */ }
 const SIZES = { small: [170, 170], medium: [360, 170], large: [360, 360] };
 const PAD = 16; // margem transparente para a sombra
 const GAP = 20;
@@ -28,10 +29,14 @@ const MAC = require('./mac');
 const evkeys = require('./evkeys').create(process.env.KOBI_EVKEYS_PATHS ? { paths: process.env.KOBI_EVKEYS_PATHS.split(':') } : {});
 const antigravity = require('./antigravity'); // tarefas pesadas no Google Antigravity (CLI agy)
 const discordbot = require('./discordbot'); // conversar com o Furana pelo app do Discord
+const telegrambot = require('./telegrambot'); // conversar com o Furana pelo bot do Telegram
 const localstt = require('./localstt');
 const searxng = require('./searxng'); // pesquisa rápida na web (SearXNG)
 const opencomputer = require('./opencomputer'); // visão de tela + controle do PC em tempo real (OpenComputer)
+const deskdive = require('./deskdive'); // captura <6ms e controle local nativo em Rust (DeskDive)
 const jasevision = require('./jasevision'); // visão pela webcam (Jase Vision AI)
+const openmausbot = require('./openmausbot'); // chat multi-agente OpenMausBot embutido
+const bootstrap = require('./bootstrap'); // auto-provisionamento multiplataforma (OpenMausBot + repos + GPT-Researcher + binários)
 // Linux: alguma função ainda só do Windows não pode derrubar o Furana inteiro (registra e segue)
 if (process.platform === 'linux') { process.on('uncaughtException', (e) => console.error('[kobi]', e && e.message)); process.on('unhandledRejection', (e) => console.error('[kobi]', e && e.message)); }
 const NOTIF_FILTERS = [['all', 'Todos os apps'], ['wa+mail', 'WhatsApp e e-mail'], ['wa', 'Só WhatsApp'], ['mail', 'Só e-mail']];
@@ -62,12 +67,12 @@ const DEFAULT_SETTINGS = {
   discord: { enabled: true, mentionOnly: true, respondDM: true, channels: '', users: '', prefix: '' },
   faceLock: { on: false, onBoot: true, onUnlock: false, camId: '' },
   showWidgets: false,
-  voice: { wake: false, engine: 'offline', tts: true, voiceName: '', rate: 1.05, pitch: 1.1, chime: true, wakeVariants: [], autoSend: true, neural: '', style: 'robo', micId: '', sens: 'normal', noise: true, echo: true, agc: true, volume: 1, followUp: 'always', stt: 'auto', bargeIn: true, quiet: true, duck: true, dictation: false, learn: true, vocab: {} },
+  voice: { wake: false, engine: 'offline', tts: true, voiceName: '', rate: 1.05, pitch: 1.1, chime: true, wakeVariants: [], autoSend: true, neural: '', style: 'robo', micId: '', sens: 'normal', noise: true, echo: true, agc: true, volume: 1, followUp: 'always', stt: 'groq', bargeIn: true, quiet: true, duck: true, dictation: false, learn: true, vocab: {}, },
   wellness: { water: { on: false, every: 60 }, stretch: { on: false, every: 50 } },
   alerts: { on: true },
   ai: {
     provider: 'ollama', cloudModel: '', effort: 'low',
-    model: 'qwen2.5:3b', personality: 'divertido', custom: '', temperature: 0.6,
+    model: 'qwen3.5:4b', personality: 'jarvis', custom: '', temperature: 0.6,
     perms: { music: true, tasks: true, apps: true, pc: true, organize: true, claude: true, web: true, routines: true, messages: true, files: true, integrations: true },
   },
   phone: { enabled: false, token: '' },
@@ -76,7 +81,10 @@ const DEFAULT_SETTINGS = {
   mail: { user: '', provider: '', passEnc: '' },
   searxng: { enabled: true, autoStart: true, port: 8888, url: '' },
   opencomputer: { enabled: true, permissionMode: 'auto', maxToolSteps: 20, baseUrl: '', apiKey: '', model: '', restoreToken: '' },
+  deskdive: { enabled: true, session: 'auto', textOnly: true },
   jaseVision: { enabled: true, serverOn: true, port: 5055, ollamaModel: 'hf.co/openbmb/MiniCPM-V-4.7-1B-gguf:Q4_K_M', camId: '' },
+  openmausbot: { enabled: true, autoStart: true, port: 8799, dataDir: '' },
+  telegramBot: { enabled: true, respondGroups: false, allowedUsers: '' },
 };
 // mescla padrões em objetos aninhados (para quem já tinha configurações salvas)
 function deepDefaults(def, cur) {
@@ -89,15 +97,23 @@ const ICON = path.join(__dirname, 'assets', 'icon.png');
 const PRELOAD = path.join(__dirname, 'preload.js');
 const page = (f) => path.join(__dirname, 'src', f);
 
-app.setAppUserModelId('com.kobi.app');
+app.setAppUserModelId('com.furana.app');
 app.setName(APP_NAME);
 if (process.env.DW_DATA) app.setPath('userData', process.env.DW_DATA); // instância de teste isolada
-// migra dados da versão anterior (DeskWidgets) na primeira vez
+// migra dados de versões anteriores (Kobi / kobi / DeskWidgets) na primeira vez após mudar o processo para Furana
 try {
-  const nu = app.getPath('userData'); const old = path.join(app.getPath('appData'), 'DeskWidgets');
-  if (!process.env.DW_DATA && !fs.existsSync(path.join(nu, 'data.json')) && fs.existsSync(path.join(old, 'data.json'))) {
-    fs.mkdirSync(nu, { recursive: true });
-    for (const f of ['data.json', 'spotify.json']) if (fs.existsSync(path.join(old, f))) fs.copyFileSync(path.join(old, f), path.join(nu, f));
+  const nu = app.getPath('userData');
+  if (!process.env.DW_DATA && !fs.existsSync(path.join(nu, 'data.json'))) {
+    for (const legacyName of ['Kobi', 'kobi', 'furana', 'DeskWidgets']) {
+      const old = path.join(app.getPath('appData'), legacyName);
+      if (old !== nu && fs.existsSync(path.join(old, 'data.json'))) {
+        fs.mkdirSync(nu, { recursive: true });
+        for (const f of ['data.json', 'data.json.bak', 'secrets.bin', 'spotify.json', 'device-id']) {
+          if (fs.existsSync(path.join(old, f))) fs.copyFileSync(path.join(old, f), path.join(nu, f));
+        }
+        break;
+      }
+    }
   }
 } catch { /* */ }
 
@@ -137,6 +153,25 @@ function load() {
   const first = !s;
   s = s || {};
   s.settings = deepDefaults(DEFAULT_SETTINGS, s.settings);
+  // Escolha gravada pelo instalador do Furana (modelos locais recomendados SIM vs NÃO -> só modos de API)
+  try {
+    const shareRoot = process.platform === 'win32'
+      ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Furana')
+      : path.join(os.homedir(), '.local', 'share', 'furana');
+    const choiceFile = path.join(shareRoot, 'installer-choice.json');
+    if (fs.existsSync(choiceFile)) {
+      const ch = JSON.parse(fs.readFileSync(choiceFile, 'utf8'));
+      const stamp = String(ch.installedAt || ch.version || '');
+      if (stamp && s.settings.installerAppliedAt !== stamp) {
+        if (ch.installLocalModels === false) {
+          s.settings.ai = { ...s.settings.ai, autoFree: true, provider: s.settings.ai.provider && s.settings.ai.provider !== 'ollama' ? s.settings.ai.provider : 'gemini' };
+        } else if (ch.installLocalModels === true) {
+          s.settings.ai = { ...s.settings.ai, autoFree: false, provider: 'ollama', model: 'qwen3.5:4b' };
+        }
+        s.settings.installerAppliedAt = stamp;
+      }
+    }
+  } catch { /* ignore */ }
   if (!s.settings.kobiMigrated) { s.settings.notch = true; if (!s.settings.notchName || s.settings.notchName === 'Bolt') s.settings.notchName = 'Furana'; s.settings.kobiMigrated = true; }
   // escuta nova (3.5.5): o detector do chamado é outro, então os "jeitos de chamar" e a sensibilidade guardados para o antigo
   // só atrapalham; e o "ditado preciso" (que era o recomendado) agora deixaria as respostas mais lentas. Uma vez só.
@@ -146,12 +181,19 @@ function load() {
   // 4.9.3: o jeito que entende melhor vira o padrão para todos (novos e quem já tem): melhor qualidade (nuvem), ditado preciso e
   // aprender com o uso. Voz e jeito "mordomo" para quem ainda está na voz padrão (quem escolheu outra voz continua com a dela).
   if (!s.settings.notchName) s.settings.notchName = 'Furana'; // nome liberado de novo (o chamado por voz gravada reconhece qualquer nome)
+  if (s.settings.ai.personality !== 'jarvis') s.settings.ai.personality = 'jarvis'; // apenas a personalidade original
   if (!s.settings.def493) {
     const v = s.settings.voice;
-    if (v.stt === 'offline') v.stt = 'auto';
+    if (v.stt === 'offline') v.stt = 'groq';
     v.dictation = true; v.learn = true;
     if (!v.neural && (!v.style || v.style === 'robo')) { if (process.platform === 'win32') { v.neural = 'faber'; v.style = 'mordomo'; } if (s.settings.ai.personality === 'divertido') s.settings.ai.personality = 'mordomo'; }
     s.settings.def493 = true;
+  }
+  // 5.2.0: transcrição de voz padrão passa a ser Groq API (Whisper large-v3-turbo)
+  if (!s.settings.sttGroq52) {
+    const v = s.settings.voice || (s.settings.voice = {});
+    if (!v.stt || v.stt === 'auto' || v.stt === 'local') v.stt = 'groq';
+    s.settings.sttGroq52 = true;
   }
   s.chat = s.chat || [];
   // rotina pronta "Bom dia, Furana" (uma vez para todos; dá para trocar a música ou apagar em Rotinas)
@@ -484,7 +526,11 @@ function apply(type, p = {}) {
         } else S.settings[k] = v;
       }
       if ('openKey' in p || 'talkKey' in p || 'frontKey' in p) registerKobiKeys();
+      if ('ai' in p || 'perf' in p) {
+        try { openmausbot.syncBrainMode().then(() => broadcast()).catch(() => {}); } catch { /* */ }
+      }
       if ('discord' in p) { try { if (S.settings.discord.enabled === false) discordbot.stop(false); else discordbot.ensure(); } catch { /* */ } }
+      if ('integr' in p || 'telegramBot' in p) { try { telegrambot.ensure().catch(() => {}); } catch { /* */ } }
       if ('showWidgets' in p) setTimeout(() => { if (S.settings.showWidgets) S.widgets.forEach((w) => { if (!wins.has(w.id)) openWidget(w); }); else for (const win of [...wins.values()]) if (!win.isDestroyed()) win.close(); }, 0);
       if ('alwaysOnTop' in p) for (const w of wins.values()) w.setAlwaysOnTop(!!p.alwaysOnTop);
       if ('alwaysOnTop' in p || 'pinDesktop' in p) applyPinning();
@@ -560,10 +606,10 @@ function apply(type, p = {}) {
     case 'note.remove': S.notes = (S.notes || []).filter((x) => x.id !== p.id); break;
     case 'contact.set': { const n = String(p.name || '').trim().slice(0, 60); if (!n || !p.phone) return; S.contacts = (S.contacts || []).filter((c) => c.name.toLowerCase() !== n.toLowerCase()); S.contacts.push({ id: uid(), name: n, phone: String(p.phone).replace(/\D/g, '') }); S.contacts = S.contacts.slice(-300); break; }
     case 'contact.remove': { const n = String(p.name || '').trim().toLowerCase(); S.contacts = (S.contacts || []).filter((c) => c.name.toLowerCase() !== n); break; }
-    case 'memory.add': { const t = String(p.text || '').trim().replace(/\s+/g, ' ').slice(0, 300); if (!t) return; S.memories = (S.memories || []).filter((x) => x.text.toLowerCase() !== t.toLowerCase()); S.memories.push({ id: uid(), text: t, at: Date.now() }); S.memories = S.memories.slice(-120); break; }
-    case 'memory.remove': S.memories = (S.memories || []).filter((x) => x.id !== p.id); break;
-    case 'memory.star': { const m = (S.memories || []).find((x) => x.id === p.id); if (m) m.star = !m.star; break; }
-    case 'memory.clear': S.memories = []; break;
+    case 'memory.add': { const t = String(p.text || '').trim().replace(/\s+/g, ' ').slice(0, 300); if (!t) return; S.memories = (S.memories || []).filter((x) => x.text.toLowerCase() !== t.toLowerCase()); S.memories.push({ id: uid(), text: t, at: Date.now() }); S.memories = S.memories.slice(-120); try { require('./obsidianmem').appendMemoryToVault(t, () => S); openmausbot.syncMemory(); } catch { /* */ } break; }
+    case 'memory.remove': S.memories = (S.memories || []).filter((x) => x.id !== p.id); try { openmausbot.syncMemory(); } catch { /* */ } break;
+    case 'memory.star': { const m = (S.memories || []).find((x) => x.id === p.id); if (m) m.star = !m.star; try { openmausbot.syncMemory(); } catch { /* */ } break; }
+    case 'memory.clear': S.memories = []; try { openmausbot.syncMemory(); } catch { /* */ } break;
     case 'snippet.save': { if (!p.name || !p.text) return; S.snippets = (S.snippets || []).filter((x) => x.name.toLowerCase() !== String(p.name).toLowerCase()); S.snippets.push({ id: uid(), name: String(p.name).trim(), text: String(p.text) }); break; }
     case 'snippet.remove': S.snippets = (S.snippets || []).filter((x) => x.id !== p.id); break;
     case 'task.update': {
@@ -733,6 +779,12 @@ function syncNotch() {
       // entalho no canto: o mouse encostou na lateral (logo abaixo da barra de título)? acorda — feito aqui porque o
       // Windows nem sempre entrega o movimento para a janela transparente quando tem outra janela embaixo
       { const cor = state.settings.notchCfg.corner; if ((cor === 'left' || cor === 'right') && !fsHidden) { const db = notchDisplay().bounds; const L = 70; const atSide = cor === 'left' ? c.x <= db.x + 3 : c.x >= db.x + db.width - 4; const atTop = c.y <= db.y + 2 && (cor === 'left' ? c.x <= db.x + L : c.x >= db.x + db.width - L); const hot = (atSide && c.y <= db.y + L) || atTop; /* o 'L' no cantinho */ if (!hot) { cornerHot = false; cornerSince = 0; } else if (!cornerHot) { if (!cornerSince) cornerSince = Date.now(); else if (Date.now() - cornerSince >= (cor === 'right' ? 320 : 320)) { cornerHot = true; notchWin.webContents.send('notch', { cornerWake: true }); } } } }
+      // Linux (Wayland/X11): Electron não encaminha mousemove quando setIgnoreMouseEvents(true, { forward: true }) está ativo.
+      // Liberamos o mouse automaticamente sempre que o cursor entra na faixa do entalho para os botões responderem a cliques.
+      if (process.platform === 'linux' && !notchDrag) {
+        const overTopBar = Math.abs(dx) < 310 && c.y >= nb.y && c.y < nb.y + 135;
+        if (overTopBar) notchWin.setIgnoreMouseEvents(false);
+      }
       const key = `${Math.round(dx / 8)},${Math.round(dy / 8)}`; if (key === lastEye) return; lastEye = key;
       notchWin.webContents.send('notch', { eye: { dx, dy } });
     }, 40);
@@ -755,7 +807,7 @@ function openPanel(tab) {
   panelWin = new BrowserWindow({
     width: 1140, height: 760, minWidth: 940, minHeight: 620, show: false, title: APP_NAME, icon: ICON,
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#0b0b0f', symbolColor: '#ffffff', height: 44 },
-    backgroundColor: '#0b0b0f', webPreferences: { preload: PRELOAD, contextIsolation: true },
+    backgroundColor: '#0b0b0f', webPreferences: { preload: PRELOAD, contextIsolation: true, webviewTag: true },
   });
   panelWin.setMenu(null);
   panelWin.loadFile(page('panel.html'), { query: { tab: tab || 'home' } });
@@ -1000,7 +1052,29 @@ async function kobiChat(text, from, rid) {
   state.chat.push({ role: 'user', text, at: Date.now(), from: from || 'pc' });
   notch({ thinking: true });
   let r = null;
-  try { r = await ai.chat(text); } catch (e) { r = await chatFallback(text, e); }
+  const ombOn = from !== 'openmausbot' && (state.settings.openmausbot || {}).enabled !== false && openmausbot.status().installed;
+  const readOnlyAsk = /\b(lista|listar|liste|mostra|mostrar|mostre|leia|ler|leia-me|verifica|verificar|confere|conferir|checa|checar|quais|qual|o que tem|abre|abrir)\b/i.test(text) && !/\b(cria|criar|crie|gera|gerar|gere|salva|salvar|escrev\w*|edita\w*|corrig\w*|faz|fazer|faça|monta\w*|apaga\w*|move\w*|renomeia\w*|instala\w*)\b/i.test(text);
+  const needsTeam = ombOn && !readOnlyAsk && /\b(cria|criar|crie|gera|gerar|gere|faz|fazer|faça|escrev|monta|montar|salva|salvar|pdf|html|gr[aá]fico|planilha|script|c[oó]digo|relat[oó]rio|arquivo|site|p[aá]gina|pentest|vulnerabilidade|seguran[cç]a)\b/i.test(text);
+  if (needsTeam) {
+    try {
+      const ombRes = await openmausbot.askAndWait(text, { from: from || 'notch', timeoutMs: 180000 });
+      if (ombRes && ombRes.ok && String(ombRes.text || '').trim()) {
+        r = { text: String(ombRes.text).trim(), mood: 'happy', actions: [] };
+      }
+    } catch { /* cai no fluxo normal */ }
+  }
+  if (!r) {
+    try { r = await ai.chat(text); } catch (e) { r = await chatFallback(text, e); }
+    const aiCant = r && /\b(n[aã]o consigo|n[aã]o posso|n[aã]o tenho acesso|n[aã]o disponho|no momento n[aã]o)\b/i.test(String(r.text || ''));
+    if (aiCant && ombOn) {
+      try {
+        const ombRes = await openmausbot.askAndWait(text, { from: from || 'notch', timeoutMs: 180000 });
+        if (ombRes && ombRes.ok && String(ombRes.text || '').trim()) {
+          r = { text: String(ombRes.text).trim(), mood: 'happy', actions: [] };
+        }
+      } catch { /* segue */ }
+    }
+  }
   const aiErr = r && (r.error || /^(n[aã]o consegui falar com a ia|cole a chave|escolha um modelo|todas as ias gr[aá]tis est[aã]o no limite|a chave da|a .{1,30} est[aá] no limite)/i.test(String(r.text || '')));
   if (aiErr) { const alt = await chatFallback(text, null); if (alt && alt.via) r = alt; }
   if (!r || !String(r.text || '').trim()) r = await chatFallback(text, null);
@@ -1101,11 +1175,11 @@ async function memLearn(text, reply) {
   const conv = `Usuário: ${text}${reply ? '\nAssistente: ' + reply.slice(0, 260) : ''}`;
   let extracted = [];
 
-  const s = loadSecrets(); const p = s.groq ? 'groq' : s.openai ? 'openai' : null;
-  if (p) {
-    const model = p === 'groq' ? 'openai/gpt-oss-20b' : 'gpt-4o-mini';
+  const hp = resolveHelperProvider();
+  if (hp) {
+    const model = hp.p === 'groq' ? 'openai/gpt-oss-20b' : hp.models[0];
     try {
-      const r = await fetch(FIX_MODELS[p].url, { method: 'POST', headers: { Authorization: 'Bearer ' + s[p], 'Content-Type': 'application/json' }, body: JSON.stringify({ model, temperature: 0, max_tokens: /gpt-oss/.test(model) ? 550 : 150, ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}), response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: conv }] }), signal: AbortSignal.timeout(7000) });
+      const r = await fetch(hp.url, { method: 'POST', headers: hp.headers, body: JSON.stringify({ model, temperature: 0, max_tokens: /gpt-oss/.test(model) ? 550 : 150, ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}), response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: conv }] }), signal: AbortSignal.timeout(7000) });
       if (r.ok) { const j = await r.json(); const out = JSON.parse((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '{}'); if (Array.isArray(out.fatos)) extracted = out.fatos; }
     } catch { /* tenta Ollama ou resumo local */ }
   }
@@ -1171,10 +1245,64 @@ function startVoiceServer() {
 }
 let kobiKeys = [];
 let evkeysMode = false;
+let winPollMode = false;
 let registeringKeys = false;
 let hotkeySeq = 0;
+const hotkeyLastAt = {};
 let kobiKeyState = { openKey: { acc: '', ok: true, modo: 'sistema' }, talkKey: { acc: '', ok: true, modo: 'sistema' }, frontKey: { acc: '', ok: true, modo: 'sistema' } };
 function setKeyState(nome, acc, ok, modo) { kobiKeyState[nome] = { acc: acc || '', ok: !!ok, modo: modo || 'sistema' }; }
+function toElectronAcc(acc) {
+  return String(acc || '').split('+').map((p) => {
+    const t = p.trim();
+    const low = t.toLowerCase();
+    if (low === 'ctrl' || low === 'control') return 'Control';
+    if (low === 'cmdorctrl' || low === 'commandorcontrol') return 'CommandOrControl';
+    if (low === 'win' || low === 'meta' || low === 'super') return 'Super';
+    if (low === 'space' || low === 'spacebar') return 'Space';
+    return t;
+  }).filter(Boolean).join('+');
+}
+function wakeNotchWindow(wantFocus) {
+  try {
+    if (!state.settings.notch) apply('settings', { notch: true });
+    if (notchWin && !notchWin.isDestroyed()) {
+      fsHidden = false;
+      notchWin.setAlwaysOnTop(true, 'screen-saver');
+      if (wantFocus) {
+        notchWin.setIgnoreMouseEvents(false);
+        notchWin.show();
+        notchWin.moveTop();
+        notchWin.focus();
+      } else {
+        notchWin.showInactive();
+        notchWin.moveTop();
+      }
+    }
+  } catch { /* ignore */ }
+}
+function parseWinCombo(acc) {
+  const parts = String(acc || '').split('+').map((s) => s.trim()).filter(Boolean);
+  const mods = { ctrl: false, alt: false, shift: false, win: false };
+  let keyVk = 0;
+  for (const p of parts) {
+    const l = p.toLowerCase();
+    if (l === 'ctrl' || l === 'control' || l === 'commandorcontrol' || l === 'cmdorctrl') mods.ctrl = true;
+    else if (l === 'alt' || l === 'option') mods.alt = true;
+    else if (l === 'shift') mods.shift = true;
+    else if (l === 'super' || l === 'meta' || l === 'win' || l === 'cmd' || l === 'command') mods.win = true;
+    else keyVk = vkOf(p);
+  }
+  return { mods, keyVk };
+}
+function winComboPressed(parsed) {
+  if (!parsed || !parsed.keyVk || !desk.available()) return false;
+  if (!desk.isDown(parsed.keyVk)) return false;
+  const ctrl = desk.isDown(0x11) || desk.isDown(0xA2) || desk.isDown(0xA3);
+  const alt = desk.isDown(0x12) || desk.isDown(0xA4) || desk.isDown(0xA5);
+  const shift = desk.isDown(0x10) || desk.isDown(0xA0) || desk.isDown(0xA1);
+  const win = desk.isDown(0x5B) || desk.isDown(0x5C);
+  return ctrl === parsed.mods.ctrl && alt === parsed.mods.alt && shift === parsed.mods.shift && win === parsed.mods.win;
+}
 async function registerKobiKeys() {
   const seq = ++hotkeySeq;
   registeringKeys = true;
@@ -1182,60 +1310,92 @@ async function registerKobiKeys() {
   const s = state.settings;
   mouseKeys = {};
   clearInterval(mouseKeyT); mouseKeyT = null;
+  winPollMode = false;
   kobiKeyState = {
     openKey: { acc: s.openKey || '', ok: true, modo: 'sistema' },
     talkKey: { acc: s.talkKey || '', ok: true, modo: 'sistema' },
     frontKey: { acc: s.frontKey || '', ok: true, modo: 'sistema' },
   };
+  const guarded = (nome, fn) => () => {
+    const now = Date.now();
+    if (now - (hotkeyLastAt[nome] || 0) < 350) return;
+    hotkeyLastAt[nome] = now;
+    fn();
+  };
   let talkHeld = false;
-  const openFn = () => { if (!state.settings.notch) apply('settings', { notch: true }); setTimeout(() => notch({ open: true }), 300); };
-  const talkFn = () => {
-    const hold = state.settings.talkMode === 'hold' && (evkeysMode || desk.available() || (MAC.IS_MAC && MAC.holdable()));
+  const openFn = guarded('openKey', () => {
+    const was = !!state.settings.notch && !!(notchWin && !notchWin.isDestroyed());
+    wakeNotchWindow(true);
+    setTimeout(() => { wakeNotchWindow(true); notch({ open: true }); }, was ? 20 : 320);
+  });
+  const talkFn = guarded('talkKey', () => {
+    const hold = state.settings.talkMode === 'hold' && (evkeysMode || winPollMode || desk.available() || (MAC.IS_MAC && MAC.holdable()));
     if (hold && talkHeld) return;
     talkHeld = hold;
-    const was = state.settings.notch; if (!was) apply('settings', { notch: true });
-    setTimeout(() => notch(hold ? { talk: true, hold: true } : { talk: true }), was ? 0 : 300);
-    if (hold && !evkeysMode) watchRelease(s.talkKey);
-  };
+    const was = !!state.settings.notch && !!(notchWin && !notchWin.isDestroyed());
+    wakeNotchWindow(false);
+    setTimeout(() => { wakeNotchWindow(false); notch(hold ? { talk: true, hold: true } : { talk: true }); }, was ? 20 : 320);
+    if (hold && !evkeysMode && !winPollMode) watchRelease(s.talkKey);
+  });
   const talkUp = () => { if (!talkHeld) return; talkHeld = false; try { notch({ talkRelease: true }); } catch { /* */ } };
+  const frontFn = guarded('frontKey', bringFront);
   const defs = [];
   if (s.openKey) defs.push({ nome: 'openKey', acc: s.openKey, fn: openFn });
   if (s.talkKey) defs.push({ nome: 'talkKey', acc: s.talkKey, fn: talkFn, fnUp: talkUp });
-  if (s.frontKey) defs.push({ nome: 'frontKey', acc: s.frontKey, fn: bringFront });
+  if (s.frontKey) defs.push({ nome: 'frontKey', acc: s.frontKey, fn: frontFn });
 
   let r = { ok: false, devices: 0, covered: [] };
-  try { r = await evkeys.setBindings(defs.map((d) => ({ name: d.nome, acc: d.acc, fn: d.fn, fnUp: d.fnUp }))); } catch { /* cai no modo normal */ }
-  if (seq !== hotkeySeq) return { ok: true, garantido: evkeysMode };
-  const cobertos = defs.every((d) => r.covered.includes(d.acc));
-  if (r.ok && cobertos) {
-    evkeysMode = true;
-    for (const d of defs) setKeyState(d.nome, d.acc, true, 'garantido');
-    registeringKeys = false;
-    return { ok: true, garantido: true, dispositivos: r.devices };
+  if (process.platform === 'linux') {
+    try { r = await evkeys.setBindings(defs.map((d) => ({ name: d.nome, acc: d.acc, fn: d.fn, fnUp: d.fnUp }))); } catch { /* cai no modo normal */ }
+    if (seq !== hotkeySeq) return { ok: true, garantido: evkeysMode };
   }
-  evkeysMode = false;
+  const coveredSet = new Set(r.ok ? (r.covered || []) : []);
+  evkeysMode = r.ok && coveredSet.size > 0;
 
+  const winPolled = [];
   for (const d of defs) {
-    let ok = false;
-    if (/^Mouse[45]$/.test(d.acc)) {
-      if (process.platform === 'win32' && desk.available()) { mouseKeys[d.acc] = d.fn; ok = true; }
-    } else {
-      try { ok = globalShortcut.register(d.acc, d.fn); if (ok) kobiKeys.push(d.acc); } catch { ok = false; }
+    if (coveredSet.has(d.acc)) {
+      setKeyState(d.nome, d.acc, true, 'garantido');
+      continue;
     }
-    setKeyState(d.nome, d.acc, ok, 'sistema');
-  }
-  if (Object.keys(mouseKeys).length) {
-    const was = {};
-    mouseKeyT = setInterval(() => {
-      for (const acc of Object.keys(mouseKeys)) {
-        let d = false; try { d = desk.isDown(acc === 'Mouse4' ? 0x05 : 0x06); } catch { d = false; }
-        if (d && !was[acc]) mouseKeys[acc]();
-        was[acc] = d;
+    let ok = false;
+    let modo = 'sistema';
+    if (/^Mouse[45]$/.test(d.acc)) {
+      if (process.platform === 'win32' && desk.available()) {
+        winPolled.push({ ...d, parsed: parseWinCombo(d.acc) });
+        ok = true; modo = 'garantido';
       }
-    }, 30);
+    } else {
+      const eAcc = toElectronAcc(d.acc);
+      try { ok = globalShortcut.register(eAcc, d.fn); if (ok) kobiKeys.push(eAcc); } catch { ok = false; }
+      // Windows: além do globalShortcut (ou quando outro app/AltGr/tela cheia bloqueia),
+      // liga o leitor de baixo nível GetAsyncKeyState como garantia real sem disparo duplo.
+      if (process.platform === 'win32' && desk.available()) {
+        const parsed = parseWinCombo(d.acc);
+        if (parsed.keyVk) {
+          winPolled.push({ ...d, parsed });
+          ok = true;
+          modo = 'garantido';
+        }
+      }
+    }
+    setKeyState(d.nome, d.acc, ok, modo);
+  }
+  if (winPolled.length) {
+    winPollMode = true;
+    const wasDown = {};
+    mouseKeyT = setInterval(() => {
+      for (const item of winPolled) {
+        let down = false;
+        try { down = winComboPressed(item.parsed); } catch { down = false; }
+        if (down && !wasDown[item.nome]) item.fn();
+        else if (!down && wasDown[item.nome] && item.fnUp) item.fnUp();
+        wasDown[item.nome] = down;
+      }
+    }, 25);
   }
   registeringKeys = false;
-  return { ok: true, garantido: false, frontKey: kobiKeyState.frontKey.ok };
+  return { ok: true, garantido: evkeysMode || winPollMode, dispositivos: r.devices || 0, frontKey: kobiKeyState.frontKey.ok };
 }
 evkeys.onDevices = (n) => {
   if (registeringKeys) return;
@@ -1246,8 +1406,9 @@ let mouseKeys = {}, mouseKeyT = null;
 // "segurar para falar": fica olhando as teclas do atalho; quando soltar qualquer uma, manda ele responder
 let pttT = null;
 function vkOf(k) {
-  const K = { ctrl: 0x11, control: 0x11, commandorcontrol: 0x11, cmdorctrl: 0x11, alt: 0x12, option: 0x12, shift: 0x10, super: 0x5B, meta: 0x5B, win: 0x5B, space: 0x20, enter: 0x0D, return: 0x0D, tab: 0x09, backspace: 0x08, insert: 0x2D, delete: 0x2E, home: 0x24, end: 0x23, pageup: 0x21, pagedown: 0x22, up: 0x26, down: 0x28, left: 0x25, right: 0x27, plus: 0xBB, '`': 0xC0, mouse4: 0x05, mouse5: 0x06 };
-  const l = k.toLowerCase(); if (K[l]) return K[l];
+  const K = { ctrl: 0x11, control: 0x11, commandorcontrol: 0x11, cmdorctrl: 0x11, alt: 0x12, option: 0x12, shift: 0x10, super: 0x5B, meta: 0x5B, win: 0x5B, space: 0x20, enter: 0x0D, return: 0x0D, tab: 0x09, backspace: 0x08, escape: 0x1B, esc: 0x1B, insert: 0x2D, delete: 0x2E, home: 0x24, end: 0x23, pageup: 0x21, pagedown: 0x22, up: 0x26, down: 0x28, left: 0x25, right: 0x27, plus: 0xBB, '=': 0xBB, '-': 0xBD, ',': 0xBC, '.': 0xBE, '/': 0xBF, ';': 0xBA, "'": 0xDE, '[': 0xDB, ']': 0xDD, '\\': 0xDC, '`': 0xC0, mouse4: 0x05, mouse5: 0x06 };
+  const l = String(k || '').toLowerCase(); if (K[l]) return K[l];
+  if (/^num([0-9])$/.test(l)) return 0x60 + Number(l.slice(3));
   if (/^f([1-9]|1[0-9]|2[0-4])$/.test(l)) return 0x6F + Number(l.slice(1));
   if (/^[a-z0-9]$/.test(l)) return l.toUpperCase().charCodeAt(0);
   return 0;
@@ -1812,18 +1973,85 @@ function initKobi() {
       } catch { /* */ }
     },
   };
+  // Provisionamento automático multiplataforma (OpenMausBot, repos, GPT-Researcher, yt-dlp, DeskDive, ADB)
+  try { bootstrap.ensureAll().catch(() => {}); } catch { /* */ }
   ctx.email = email; email.init(ctx);
   searxng.init(ctx);
   opencomputer.init(ctx);
+  deskdive.init(ctx);
   jasevision.init(ctx);
   ai.init(ctx); phone.init(ctx);
+  openmausbot.init({
+    getState: () => state,
+    apply: (type, p) => apply(type, p),
+    ai,
+    getKey: (p) => loadSecrets()[p] || '',
+    chat: (t, from) => kobiChat(t, from),
+    searxng,
+    opencomputer,
+    jasevision,
+    session: session.defaultSession,
+    notify: (t) => notch({ reply: { text: t, from: 'system' } }),
+  });
+  // Auto-inicia o OpenMausBot em segundo plano para a equipe multi-agente estar sempre pronta
+  if (state.settings.openmausbot && state.settings.openmausbot.enabled !== false && state.settings.openmausbot.autoStart !== false) {
+    setTimeout(() => { openmausbot.start().catch(() => {}); }, 2500);
+  }
+  telegrambot.init({
+    getState: () => state,
+    saveChatId: (chatId) => {
+      try {
+        state.settings.integr = state.settings.integr || {};
+        state.settings.integr.telegram = { ...(state.settings.integr.telegram || {}), chatId: String(chatId) };
+        save();
+        broadcast();
+      } catch { /* ignore */ }
+    },
+    ask: async (text) => {
+      // Pedidos que envolvem a tela/PC/apps abertos: a Furana executa direto com as ferramentas nativas
+      // (ver_tela, controlar_pc, abrir, rodar_comando...) e devolve o resultado REAL + print da tela.
+      // Antes isso era delegado ao Operador PC e a Furana respondia só "pedi a ele, te aviso" sem nunca avisar.
+      const pcIntent = /\b(tela|print|screenshot|captura|monitor|webcam|camera|c[aâ]mera|abr[ea]|abrir|abre|clica|clicar|digita|digitar|launcher|anydesk|porcentagem|progresso|janela|aplicativo|app|barra|hydra|steam|discord|jogo|aberto|o que (est[aá]|tem) (aberto|na))/i.test(text);
+      let screenShot = null;
+      if (pcIntent) {
+        try {
+          const wantsShot = /\b(tela|print|screenshot|captura|mostra|manda.*(foto|imagem))/i.test(text) || /launcher|anydesk|porcentagem|progresso|janela/i.test(text);
+          const r = await Promise.race([
+            ai.chat(text),
+            new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 240000)),
+          ]);
+          const out = String((r && r.text) || '').trim();
+          const promised = /\b(vou (abrir|verificar|ver|fazer|pedir)|ja (vou|volto)|pedi ao|te aviso|assim que)\b/i.test(out.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+          if (out && !promised) {
+            if (wantsShot) { try { const cap = await opencomputer.captureScreenBuffer(); screenShot = cap.buf; } catch { /* sem print */ } }
+            return { text: out, photo: screenShot };
+          }
+        } catch { /* cai para o fluxo da equipe */ }
+      }
+      const ombCfg = (state.settings && state.settings.openmausbot) || {};
+      if (ombCfg.enabled !== false && openmausbot.status().installed) {
+        const res = await openmausbot.askAndWait(text, { from: 'telegram', timeoutMs: 420000 });
+        if (res && res.ok && res.text) return { text: res.text };
+      }
+      return kobiChat(text, 'telegram');
+    },
+  });
+  telegrambot.ensure().catch(() => {});
+  app.on('web-contents-created', (_e, contents) => {
+    if (contents.getType() !== 'webview') return;
+    contents.setWindowOpenHandler(({ url }) => {
+      if (url && /^https?:\/\//i.test(url)) shell.openExternal(url);
+      return { action: 'deny' };
+    });
+  });
   ctx.onMcp = (st) => toPanel('mcp', st); require('./mcp').init(ctx); // conexões MCP
   setInterval(wellnessTick, 60e3); setInterval(alertsTick, 30e3);
-  if (updater.setEmail) updater.setEmail(() => (state.settings.license && state.settings.license.email) || ''); // canal de teste (só o dono)
-  setTimeout(() => Promise.resolve(), 20000); setInterval(() => Promise.resolve(), 6 * 3600e3);
+  if (updater.setEmail) updater.setEmail(() => (state.settings.license && state.settings.license.email) || '');
+  setTimeout(() => { updater.check(false).catch(() => {}); }, 15000);
+  setInterval(() => { updater.check(false).catch(() => {}); }, 4 * 3600e3);
   startVoiceServer();
   try { seedMemoriesFromChat(); } catch { /* */ }
-  try { localstt.init(app.getPath('userData')); if (localstt.available()) localstt.start().catch(() => {}); } catch { /* */ }
+  try { localstt.init(app.getPath('userData')); if (sttProvider() === 'local' && localstt.available()) localstt.start().catch(() => {}); } catch { /* */ }
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' || perm === 'notifications'));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'media' || perm === 'notifications');
   if (state.settings.phone.enabled) phone.start();
@@ -1840,7 +2068,7 @@ function kobiIpc() {
   /* instalado mas desligado (comum logo depois de atualizar o Furana/reiniciar): liga antes de mostrar, senão parece que sumiu */
   ipcMain.handle('ai:status', async () => { const s = await ai.ollamaStatus(); if (s.installed && !s.running && (state.settings.ai.provider || 'ollama') === 'ollama') { await ai.ensureRunning().catch(() => {}); return ai.ollamaStatus(); } return s; });
   ipcMain.handle('ai:keys', () => { const s = loadSecrets(); return Object.fromEntries(Object.keys(ai.CLOUD).map((k) => [k, s[k] ? '••••' + String(s[k]).slice(-4) : ''])); });
-  ipcMain.handle('ai:setKey', (e, p, k) => { if (!ai.CLOUD[p]) return false; loadSecrets(); if (k) secrets[p] = String(k).trim(); else delete secrets[p]; saveSecrets(); ai.resetChat(); return true; });
+  ipcMain.handle('ai:setKey', (e, p, k) => { if (!ai.CLOUD[p]) return false; loadSecrets(); if (k) secrets[p] = String(k).trim(); else delete secrets[p]; saveSecrets(); ai.resetChat(); if (['gemini', 'groq', 'venice', 'openrouter', 'cloudflare'].includes(p)) { try { openmausbot.syncBrainMode().then(() => broadcast()).catch(() => {}); } catch { /* */ } } return true; });
   ipcMain.handle('ai:models', (e, p) => ai.listModels(p));
   ipcMain.handle('ai:test', (e, p, m, t) => ai.testModel(p, m, String(t || '').slice(0, 500)));
   ipcMain.handle('ai:cloud', () => Object.fromEntries(Object.entries(ai.CLOUD).map(([k, v]) => [k, { name: v.name, models: v.models || null }])));
@@ -1859,12 +2087,37 @@ function kobiIpc() {
   ipcMain.handle('oc:approve', (_e, id, ok) => opencomputer.resolveApproval(id, ok));
   ipcMain.handle('oc:liveStart', (_e, ms) => opencomputer.startLive(ms));
   ipcMain.handle('oc:liveStop', () => opencomputer.stopLive());
+  ipcMain.handle('dd:status', () => deskdive.status());
+  ipcMain.handle('dd:doctor', () => deskdive.doctor());
+  ipcMain.handle('dd:capture', () => deskdive.captureFast());
+  ipcMain.handle('dd:start', (_e, opts) => deskdive.startSession(opts));
+  ipcMain.handle('dd:stop', () => deskdive.stopSession());
   ipcMain.handle('jv:status', () => jasevision.status());
   ipcMain.handle('jv:capture', (_e, camId) => jasevision.captureWebcamFrame(camId));
   ipcMain.handle('jv:analyze', (_e, q, camId) => jasevision.captureAndAnalyze(q, camId));
   ipcMain.handle('jv:analyzeDataUrl', (_e, dataUrl, q) => jasevision.analyzeDataUrl(dataUrl, q));
   ipcMain.handle('jv:startServer', () => { jasevision.startServer(); return jasevision.status(); });
   ipcMain.handle('jv:stopServer', () => { jasevision.stopServer(); return jasevision.status(); });
+  // OpenMausBot (chat multi-agente embutido na aba Conversar)
+  ipcMain.handle('omb:status', () => openmausbot.status());
+  ipcMain.handle('omb:start', () => openmausbot.start());
+  ipcMain.handle('omb:stop', () => { openmausbot.stop(); return openmausbot.status(); });
+  ipcMain.handle('omb:restart', () => openmausbot.restart());
+  ipcMain.handle('omb:seedTeam', (_e, force) => openmausbot.seedFuranaTeam(!!force));
+  ipcMain.handle('omb:syncBrain', (_e, opts) => openmausbot.syncBrainMode(opts));
+  ipcMain.handle('omb:brainStatus', () => openmausbot.brainSyncStatus());
+  ipcMain.handle('omb:testGemini', () => openmausbot.testGeminiAndModels());
+  ipcMain.handle('repos:status', () => require('./repotools').status());
+  ipcMain.handle('omb:send', (_e, text) => openmausbot.sendToFurana(text));
+  // Telegram (bot bidirecional para conversar com a Furana)
+  ipcMain.handle('tg:status', () => telegrambot.status());
+  ipcMain.handle('tg:start', () => telegrambot.start());
+  ipcMain.handle('tg:stop', () => { telegrambot.stop(); return telegrambot.status(); });
+  ipcMain.handle('tg:set', (_e, patch) => {
+    state.settings.telegramBot = { ...(state.settings.telegramBot || {}), ...(patch || {}) };
+    save(); broadcast();
+    return telegrambot.ensure();
+  });
   // Google Antigravity (CLI agy): tarefas pesadas com a conta que a pessoa já tem, sem chave de API
   ipcMain.handle('ag:status', async (e, force) => {
     const st = await antigravity.status(!!force);
@@ -1959,7 +2212,6 @@ function kobiIpc() {
   let vozPoll = null;
   function vozLigar() { // mesmo que tocar em "Selecionar" no Furana
     const v = state.settings.voice, a = state.settings.ai;
-    if (a.personality !== 'jarvis') v.prevPersona = a.personality || 'divertido';
     v.premiumProvider = ''; v.premium = true; v.tts = true; v.jarvisOwned = true; a.personality = 'jarvis'; save(); broadcast(); // jarvisOwned: libera o entalho Furana
   }
   ipcMain.handle('voz:conta', async () => { const r = await vozPost('/voz/conta'); if (r.j && r.j.ok && ((r.j.total || 0) > 0 || (r.j.falas || 0) > 0) && !state.settings.voice.jarvisOwned) { state.settings.voice.jarvisOwned = true; save(); broadcast(); } return r.j && r.j.ok ? r.j : { ok: false, error: r.status === 403 ? 'licenca' : 'offline' }; });
@@ -1984,7 +2236,7 @@ function kobiIpc() {
   ipcMain.handle('premium:log', (e, n) => premium.lastLog(n));
   ipcMain.handle('premium:clearCache', () => premium.clearCache());
   ipcMain.handle('upd:status', () => updater.status());
-  ipcMain.handle('upd:check', () => Promise.resolve());
+  ipcMain.handle('upd:check', () => updater.check(true));
   ipcMain.on('upd:install', () => updater.install());
   ipcMain.handle('clips:get', () => ai.features.clips());
   // gaveta do entalho (arrastar arquivos para guardar e depois arrastar para fora)
@@ -2228,6 +2480,7 @@ ipcMain.on('seq:done', () => {
 const STT = {
   local: { name: 'Parakeet TDT v3 (local)' },
   groq: { url: 'https://api.groq.com/openai/v1/audio/transcriptions', model: 'whisper-large-v3-turbo', fallback: 'whisper-large-v3', name: 'Groq Whisper', verbose: true },
+  venice: { url: 'https://api.venice.ai/api/v1/audio/transcriptions', model: 'openai/whisper-large-v3', fallback: 'nvidia/parakeet-tdt-0.6b-v3', name: 'Venice AI Whisper' },
   openai: { url: 'https://api.openai.com/v1/audio/transcriptions', model: 'gpt-4o-mini-transcribe', name: 'ChatGPT' },
   // Voz do Furana na nuvem (servidor do Furana: Deepgram Nova-3, reserva Whisper): grátis, sem configurar chave
   kobi: { url: license.API + '/stt', model: 'kobi', name: 'Furana nuvem' },
@@ -2235,13 +2488,17 @@ const STT = {
 // licença que pode usar a voz na nuvem do Furana (ativada pelo servidor, com id; a antiga sem servidor não)
 const kobiCloudOk = () => { const l = state.settings.license || {}; return !!(l.id && !l.legacy && !l.revoked && license.SERVER_ON); };
 function sttProvider() {
-  const want = (state.settings.voice && state.settings.voice.stt) || 'auto'; const s = loadSecrets();
+  const want = (state.settings.voice && state.settings.voice.stt) || 'groq'; const s = loadSecrets();
   const hasLocal = localstt.available();
   if (want === 'offline' || want === 'local') return hasLocal ? 'local' : null;
-  if (want === 'groq' || want === 'openai') return s[want] ? want : hasLocal ? 'local' : kobiCloudOk() ? 'kobi' : null;
-  if (want === 'kobi') return kobiCloudOk() ? 'kobi' : hasLocal ? 'local' : null;
-  if (hasLocal) return 'local';
-  return s.groq ? 'groq' : s.openai ? 'openai' : kobiCloudOk() ? 'kobi' : null;
+  if (want === 'groq') return s.groq ? 'groq' : s.venice ? 'venice' : s.openai ? 'openai' : hasLocal ? 'local' : kobiCloudOk() ? 'kobi' : null;
+  if (want === 'venice' || want === 'openai') return s[want] ? want : s.groq ? 'groq' : hasLocal ? 'local' : kobiCloudOk() ? 'kobi' : null;
+  if (want === 'kobi') return kobiCloudOk() ? 'kobi' : s.groq ? 'groq' : hasLocal ? 'local' : null;
+  // Modo automático: sempre prioriza Groq API (whisper-large-v3-turbo) primeiro
+  if (s.groq) return 'groq';
+  const curP = state.settings.ai && state.settings.ai.provider;
+  if (curP === 'venice' && s.venice) return 'venice';
+  return s.venice ? 'venice' : s.openai ? 'openai' : hasLocal ? 'local' : kobiCloudOk() ? 'kobi' : null;
 }
 // frases que o Whisper "inventa" quando só tem silêncio ou barulho (legendas de vídeo)
 const STT_GHOST = /^(legendas?\b.*|.*amara\.org.*|obrigad[oa] por assistir.*|inscreva-se.*|até a próxima|hum+|ah+|\.+|…)[.!?…]*$/i;
@@ -2252,7 +2509,7 @@ const sttBlock = {}; // serviço → até quando ele está no limite de uso (nã
 // um pedido ao reconhecedor → { text, lp, nsp } (lp = certeza média do texto; nsp = chance de ser só barulho)
 async function sttOne(p, model, bytes, prompt, ms, mode) {
   if (p === 'local') {
-    const r = await localstt.transcribe(bytes, { mode: mode || 'talk', timeoutMs: ms });
+    const r = await localstt.transcribe(bytes, { mode: mode || 'talk', timeoutMs: ms, prompt });
     if (!r || !r.ok) throw new Error((r && r.error) || 'local stt error');
     let t = String(r.text || '').trim();
     if (STT_GHOST.test(t)) t = '';
@@ -2300,8 +2557,8 @@ function sttWarm() {
 async function sttCloud(bytes, name, mode) {
   const want = sttProvider(); if (!want || !bytes || !bytes.length) return { text: '', engine: 'offline' };
   const s = loadSecrets(); const v = state.settings.voice || {}; const precise = !!v.dictation; // modo ditado preciso: sempre o Whisper completo
-  const fallbacks = (v.stt || 'auto') === 'auto' && !(want === 'local' && mode === 'wake')
-    ? ['groq', 'openai'].filter((x) => x !== want && s[x]).concat(want !== 'kobi' && kobiCloudOk() ? ['kobi'] : [])
+  const fallbacks = (v.stt || 'groq') !== 'offline' && !(want === 'local' && mode === 'wake')
+    ? ['groq', 'venice', 'openai'].filter((x) => x !== want && s[x]).concat(want !== 'local' && localstt.available() ? ['local'] : []).concat(want !== 'kobi' && kobiCloudOk() ? ['kobi'] : [])
     : [];
   const order = [want].concat(fallbacks);
   const prompt = sttPrompt(name); const t0 = Date.now(); const budget = precise ? 15000 : 9000; let lastErr = '';
@@ -2395,7 +2652,37 @@ function learnFrom(before, after) {
   const keys = Object.keys(V); if (keys.length > 300) keys.sort((p, q) => (V[p].n || 0) - (V[q].n || 0)).slice(0, keys.length - 300).forEach((k) => delete V[k]);
   state.settings.voice = { ...state.settings.voice, vocab: V }; save();
 }
-const FIX_MODELS = { groq: { url: 'https://api.groq.com/openai/v1/chat/completions', models: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'] }, openai: { url: 'https://api.openai.com/v1/chat/completions', models: ['gpt-4o-mini'] } };
+const FIX_MODELS = {
+  groq: { url: 'https://api.groq.com/openai/v1/chat/completions', models: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'] },
+  venice: { url: 'https://api.venice.ai/api/v1/chat/completions', models: ['deepseek-v4-1-flash-1017-uncensored', 'qwen-3-8-27b'] },
+  openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', models: ['google/gemini-2.5-flash', 'openrouter/auto'] },
+  openai: { url: 'https://api.openai.com/v1/chat/completions', models: ['gpt-4o-mini'] },
+};
+function resolveHelperProvider() {
+  const s = loadSecrets();
+  const aiCfg = state.settings.ai || {};
+  const curP = aiCfg.provider || '';
+  const build = (p) => {
+    if (!p || !s[p]) return null;
+    if (p === 'cloudflare') {
+      const raw = String(s.cloudflare || '').trim();
+      const m = raw.match(/^([a-f0-9]{32})\s*[:|\/]\s*(.+)$/i);
+      const acc = m ? m[1].trim() : String(aiCfg.cloudflareAccountId || '').trim();
+      const tok = m ? m[2].trim() : raw;
+      if (!acc || !tok) return null;
+      const cm = (curP === 'cloudflare' && aiCfg.cloudModel) || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+      return { p: 'cloudflare', url: `https://api.cloudflare.com/client/v4/accounts/${acc}/ai/v1/chat/completions`, key: tok, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, models: [cm, '@cf/meta/llama-3.3-70b-instruct-fp8-fast'] };
+    }
+    if (!FIX_MODELS[p]) return null;
+    const headers = { Authorization: 'Bearer ' + s[p], 'Content-Type': 'application/json' };
+    if (p === 'openrouter') { headers['HTTP-Referer'] = 'https://github.com/resenhadev123321/openfurana'; headers['X-Title'] = 'Furana'; }
+    const prefModel = (curP === p && aiCfg.cloudModel) ? [aiCfg.cloudModel] : [];
+    return { p, url: FIX_MODELS[p].url, key: s[p], headers, models: [...new Set([...prefModel, ...FIX_MODELS[p].models])] };
+  };
+  const order = [curP, 'groq', 'venice', 'openrouter', 'cloudflare', 'openai'].filter((v, i, a) => v && a.indexOf(v) === i);
+  for (const p of order) { const h = build(p); if (h) return h; }
+  return null;
+}
 let fixLearnAt = 0;
 // mode 'apply': só aplica o que já aprendeu (na hora, sem internet) · 'learn': a IA estuda a frase em segundo plano, para aprender ·
 // sem mode (ditado preciso): a IA corrige a frase antes de usar
@@ -2403,12 +2690,12 @@ async function sttFix(text, name, mode) {
   let t = applyVocab(String(text || '').trim()); if (!t || mode === 'apply') return t;
   const v = state.settings.voice || {}; if (v.learn === false || t.split(' ').length < 2) return t;
   if (mode === 'learn') { if (t.split(' ').length < 3 || Date.now() - fixLearnAt < 15000) return t; fixLearnAt = Date.now(); }
-  const s = loadSecrets(); const p = s.groq ? 'groq' : s.openai ? 'openai' : null; if (!p) return t;
+  const hp = resolveHelperProvider(); if (!hp) return t;
   const voc = sttVocabWords().slice(0, 60).join(', ');
   const sys = `Você corrige erros de reconhecimento de voz em português do Brasil. O usuário falou com o assistente "${name || 'Furana'}" no PC. Corrija SÓ palavras que claramente foram transcritas errado pelo som (ex.: "festa feira" → "Sexta-Feira", "cobi" → "Furana", nomes de contatos, apps e músicas). Não traduza, não responda ao pedido, não acrescente nem tire informação, não mude o sentido. Se já estiver certo, devolva igual. Responda só com a frase corrigida, sem aspas.${voc ? '\nVocabulário desta pessoa: ' + voc : ''}`;
-  for (const model of FIX_MODELS[p].models) {
+  for (const model of hp.models) {
     try {
-      const r = await fetch(FIX_MODELS[p].url, { method: 'POST', headers: { Authorization: 'Bearer ' + s[p], 'Content-Type': 'application/json' }, body: JSON.stringify({ model, temperature: 0, max_tokens: /gpt-oss/.test(model) ? 600 : 200, ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}), messages: [{ role: 'system', content: sys }, { role: 'user', content: t }] }), signal: AbortSignal.timeout(mode === 'learn' ? 8000 : 2500) });
+      const r = await fetch(hp.url, { method: 'POST', headers: hp.headers, body: JSON.stringify({ model, temperature: 0, max_tokens: /gpt-oss/.test(model) ? 600 : 200, ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}), messages: [{ role: 'system', content: sys }, { role: 'user', content: t }] }), signal: AbortSignal.timeout(mode === 'learn' ? 8000 : 2500) });
       if (r.status === 404 || r.status === 400) continue; if (!r.ok) return t;
       const j = await r.json(); let out = String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim().replace(/^["“']|["”']$/g, '');
       // segurança: se a "correção" mudou demais (respondeu, traduziu, inventou), fica com o original
@@ -2461,13 +2748,13 @@ function musicOther(app0, q) {
 function musicTaste() { return Object.entries(state.settings.musicHist || {}).sort((a, b) => b[1] - a[1]).slice(0, 40).map((x) => x[0]); }
 async function musicFix(q) {
   q = String(q || '').trim(); if (!q || q.length > 80) return q;
-  const s = loadSecrets(); const p = s.groq ? 'groq' : s.openai ? 'openai' : null; if (!p) return q;
+  const hp = resolveHelperProvider(); if (!hp) return q;
   const taste = musicTaste(); const mem = (state.memories || []).map((x) => x.text).filter((t) => /m[uú]sica|gosta|curte|ouve|banda|cantor|artista/i.test(t)).slice(-15);
   const sys = `Você corrige pedidos de música que vieram de reconhecimento de voz em português e podem ter o nome do artista ou da música escrito errado pelo som (ex.: "esse DC" ou "ei si di si" → "AC/DC", "metálica" → "Metallica", "latãozinho" → "Natanzinho Lima"). Devolva SÓ o texto de busca para o Spotify (artista e/ou música), com o nome escrito certo. Se o pedido já estiver certo ou for vago ("uma música animada"), devolva igual. Nunca invente uma música que a pessoa não pediu.${taste.length ? '\nArtistas que essa pessoa costuma ouvir: ' + taste.join(', ') : ''}${mem.length ? '\nO que ela já contou: ' + mem.join('; ') : ''}`;
   // nomes de bandas pedem um modelo que conhece música: o grande primeiro (na Groq leva ~0,3 s)
-  for (const model of (p === 'groq' ? ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'] : FIX_MODELS[p].models)) {
+  for (const model of (hp.p === 'groq' ? ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'] : hp.models)) {
     try {
-      const r = await fetch(FIX_MODELS[p].url, { method: 'POST', headers: { Authorization: 'Bearer ' + s[p], 'Content-Type': 'application/json' }, body: JSON.stringify({ model, temperature: 0, max_tokens: /gpt-oss/.test(model) ? 460 : 60, ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}), messages: [{ role: 'system', content: sys }, { role: 'user', content: q }] }), signal: AbortSignal.timeout(2500) });
+      const r = await fetch(hp.url, { method: 'POST', headers: hp.headers, body: JSON.stringify({ model, temperature: 0, max_tokens: /gpt-oss/.test(model) ? 460 : 60, ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}), messages: [{ role: 'system', content: sys }, { role: 'user', content: q }] }), signal: AbortSignal.timeout(2500) });
       if (r.status === 404 || r.status === 400) continue; if (!r.ok) return q;
       const j = await r.json(); const out = String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim().replace(/^["“']|["”']$/g, '');
       if (!out || out.includes('\n') || out.length > 80) return q;
@@ -3119,9 +3406,9 @@ function extCmd(cmd, ms = 20000) {
 }
 async function browserTask(tarefa) {
   if (!extConnected()) return 'A extensão Furana no Chrome não está conectada. Instale em chrome://extensions (modo desenvolvedor → Carregar sem compactação) e deixe o Chrome aberto.';
-  const s = loadSecrets(); const p = s.groq ? 'groq' : s.openai ? 'openai' : null;
-  if (!p) return 'Para pilotar o navegador, conecte a chave grátis da Groq em Cérebro.';
-  const model = p === 'groq' ? 'openai/gpt-oss-120b' : 'gpt-4o-mini';
+  const hp = resolveHelperProvider();
+  if (!hp) return 'Para pilotar o navegador, conecte uma chave de API (Groq, Venice AI, OpenRouter, Cloudflare AI ou OpenAI) em Cérebro.';
+  const model = hp.p === 'groq' ? 'openai/gpt-oss-120b' : hp.models[0];
   const sys = `Você pilota o Google Chrome do usuário para cumprir uma tarefa. A cada passo você recebe a página atual (endereço, título, texto resumido e uma lista numerada de elementos clicáveis e campos) e responde SÓ um JSON com UMA ação:
 {"acao":"abrir","url":"https://..."} | {"acao":"clicar","id":N} | {"acao":"digitar","id":N,"texto":"...","enter":true|false} | {"acao":"rolar"} | {"acao":"voltar"} | {"acao":"fim","resposta":"o que foi feito ou o que achou, curto, em português"} | {"acao":"perguntar","resposta":"o que precisa confirmar com o usuário"}
 Regras: prefira sites oficiais (para baixar programa, use o site do próprio fabricante). NUNCA digite senha, número de cartão, CPF, códigos ou dados pessoais. ANTES de comprar, pagar, enviar mensagem/e-mail, publicar, apagar ou aceitar termos, use "perguntar". Se a página pedir login, use "perguntar". Seja direto: no máximo 10 passos.`;
@@ -3132,7 +3419,7 @@ Regras: prefira sites oficiais (para baixar programa, use o site do próprio fab
     hist.push({ role: 'user', content: `Página: ${snap.url}\nTítulo: ${snap.title}\nTexto: ${String(snap.text || '').slice(0, 1800)}\nElementos:\n${(snap.els || []).slice(0, 80).map((e) => `[${e.i}] ${e.t}${e.v ? ' = ' + e.v : ''}`).join('\n')}` });
     let act;
     try {
-      const r = await fetch(FIX_MODELS[p].url, { method: 'POST', headers: { Authorization: 'Bearer ' + s[p], 'Content-Type': 'application/json' }, body: JSON.stringify({ model, temperature: 0, max_tokens: /gpt-oss/.test(model) ? 800 : 400, ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}), response_format: { type: 'json_object' }, messages: hist.slice(0, 2).concat(hist.slice(-6)) }), signal: AbortSignal.timeout(30000) });
+      const r = await fetch(hp.url, { method: 'POST', headers: hp.headers, body: JSON.stringify({ model, temperature: 0, max_tokens: /gpt-oss/.test(model) ? 800 : 400, ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}), response_format: { type: 'json_object' }, messages: hist.slice(0, 2).concat(hist.slice(-6)) }), signal: AbortSignal.timeout(30000) });
       const j = await r.json(); act = JSON.parse((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '{}');
     } catch (e) { return 'O piloto do navegador travou: ' + ((e && e.message) || e); }
     hist.push({ role: 'assistant', content: JSON.stringify(act) });
@@ -3622,7 +3909,7 @@ function ipc() {
   }); // e-mail, data da compra e grupo (Minha conta) // a compra inclui o grupo do WhatsApp?
   ipcMain.handle('sup:send', (e, text) => kobiApi('/suporte/enviar', { ...supAuth(), text: String(text || '').slice(0, 2000) }));
   ipcMain.on('news:open', (e, u) => { if (/^https:\/\/[^\s"'<>]+$/.test(String(u))) shell.openExternal(String(u)); });
-  ipcMain.on('open:external', (e, u) => { if (/^https:\/\/((developer|open)\.spotify\.com|platform\.claude\.com|platform\.openai\.com|aistudio\.google\.com|console\.groq\.com|www\.perplexity\.ai)\//.test(String(u))) shell.openExternal(u); });
+  ipcMain.on('open:external', (e, u) => { if (/^https:\/\/((developer|open)\.spotify\.com|platform\.claude\.com|platform\.openai\.com|aistudio\.google\.com|console\.groq\.com|www\.perplexity\.ai|venice\.ai|openrouter\.ai|dash\.cloudflare\.com|github\.com)\//.test(String(u))) shell.openExternal(u); });
   ipcMain.handle('pick:folder', async (e) => { const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { properties: ['openDirectory'] }); return r.canceled ? null : r.filePaths[0]; });
   ipcMain.handle('hotkey:set', async (e, acc) => {
     acc = String(acc || '');
@@ -3661,8 +3948,8 @@ function ipc() {
   });
   ipcMain.handle('keys:status', () => ({
     openKey: kobiKeyState.openKey, talkKey: kobiKeyState.talkKey, frontKey: kobiKeyState.frontKey,
-    modo: evkeysMode ? 'garantido' : 'sistema',
-    garantido: evkeysMode,
+    modo: (evkeysMode || winPollMode) ? 'garantido' : 'sistema',
+    garantido: evkeysMode || winPollMode,
     dispositivos: evkeys.count(),
     linux: process.platform === 'linux',
     wayland: process.platform === 'linux' && (process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY),
@@ -3765,5 +4052,5 @@ function boot() {
 }
 
 app.on('window-all-closed', (e) => { if (!quitting) e.preventDefault(); });
-app.on('before-quit', () => { quitting = true; try { antigravity.stop(); } catch { /* */ } try { discordbot.stop(true); } catch { /* */ } if (duck.active && duck.paused) { try { music.send('play'); } catch { /* */ } } if (duck.active && duck.prev > 0) { try { volume.set(duck.prev); } catch { /* */ } } clearTimeout(saveTimer); if (state) writeNow(); });
-app.on('will-quit', () => { globalShortcut.unregisterAll(); try { evkeys.close(); } catch { /* */ } try { localstt.stop(); } catch { /* */ } try { searxng.stop(); } catch { /* */ } try { opencomputer.shutdown(); } catch { /* */ } try { jasevision.stopServer(); } catch { /* */ } try { require('./mcp').closeAll(); } catch { /* */ } if (notifProc) notifProc.kill(); music.stop(); });
+app.on('before-quit', () => { quitting = true; try { antigravity.stop(); } catch { /* */ } try { discordbot.stop(true); } catch { /* */ } try { telegrambot.stop(); } catch { /* */ } if (duck.active && duck.paused) { try { music.send('play'); } catch { /* */ } } if (duck.active && duck.prev > 0) { try { volume.set(duck.prev); } catch { /* */ } } clearTimeout(saveTimer); if (state) writeNow(); });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); try { evkeys.close(); } catch { /* */ } try { localstt.stop(); } catch { /* */ } try { searxng.stop(); } catch { /* */ } try { opencomputer.shutdown(); } catch { /* */ } try { deskdive.stopSession(); } catch { /* */ } try { jasevision.stopServer(); } catch { /* */ } try { openmausbot.stop(); } catch { /* */ } try { require('./mcp').closeAll(); } catch { /* */ } if (notifProc) notifProc.kill(); music.stop(); });

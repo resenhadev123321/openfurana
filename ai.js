@@ -6,6 +6,7 @@ const os = require('os');
 const { spawn, execFile } = require('child_process');
 const features = require('./features');
 const mcp = require('./mcp'); // conexões MCP (Notion, GitHub, Zapier…)
+const repotools = require('./repotools'); // yt-dlp, diagram-design, humanizer, superpowers, mobile-mcp
 // ferramentas dos conectores MCP ligados; se forem muitas, manda só as do conector que o pedido cita
 function mcpTools(text) {
   let L = []; try { L = mcp.tools(); } catch { return []; }
@@ -26,6 +27,11 @@ const MAC = require('./mac');
 /* o Ollama pode estar instalado fora da pasta padrão (winget, Arquivos de Programas, pasta escolhida): procura em todos */
 function ollamaExe() {
   if (MAC.IS_MAC) return '/Applications/Ollama.app';
+  if (process.platform === 'linux') {
+    const L = [path.join(os.homedir(), '.local', 'bin', 'ollama'), '/usr/local/bin/ollama', '/usr/bin/ollama'];
+    for (const d of String(process.env.PATH || '').split(':')) if (d) L.push(path.join(d, 'ollama'));
+    return L.find((p) => { try { return fs.existsSync(p); } catch { return false; } }) || L[0];
+  }
   const L = [path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Ollama', 'ollama.exe'), path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Ollama', 'ollama.exe'), path.join(process.env['ProgramFiles(x86)'] || '', 'Ollama', 'ollama.exe')];
   for (const d of String(process.env.PATH || '').split(';')) if (d) L.push(path.join(d.replace(/"/g, ''), 'ollama.exe'));
   return L.find((p) => { try { return fs.existsSync(p); } catch { return false; } }) || L[0];
@@ -112,8 +118,10 @@ const TOOLS = [
   ['abrir', 'Abre um aplicativo do PC (pelo nome) ou um site (url). monitor = 2, 3, "left" ou "right" para abrir um SITE em outro monitor.', { app: 'string', url: 'string', monitor: 'string' }, 'apps'],
   ['status_pc', 'Mostra CPU, memória, disco e bateria do PC.', {}, 'pc'],
   ['controle_pc', 'Ações do PC: bloquear, captura_tela, area_de_trabalho, brilho (valor 0-100).', { acao: 'string', valor: 'number' }, 'pc'],
-  ['ver_tela', 'Olha e analisa a tela do usuário em tempo real usando OpenComputer. Use quando o usuário perguntar o que está na tela, pedir para ver/ler algo na tela ou diagnosticar algo aberto.', { pergunta: 'string' }, 'pc'],
+  ['ver_tela', 'Olha e analisa a tela do usuário em tempo real usando OpenComputer. Use quando o usuário perguntar o que está na tela, pedir para ver/ler algo na tela ou diagnosticar algo aberto. app (opcional) = app já aberto para trazer para frente antes de olhar (ex.: hydra).', { pergunta: 'string', app: 'string' }, 'pc'],
   ['controlar_pc', 'Controla o PC em tempo real vendo a tela com OpenComputer (mover mouse, clicar em botões, digitar, rolar páginas, operar programas/jogos na tela). Use sempre que pedir para clicar, mexer ou executar ações visuais na tela.', { pedido: 'string' }, 'pc'],
+  ['apps_abertos', 'Lista TODOS os apps/janelas abertos no PC agora (inclui AppImages como Hydra Launcher, Flatpak, Snap, jogos e apps nativos, os mesmos que aparecem na barra de apps/dock). Use para saber o que está aberto antes de olhar a tela ou quando o usuário perguntar "o que está aberto".', {}, 'pc'],
+  ['focar_app', 'Traz para frente um app que JÁ ESTÁ ABERTO (inclui AppImages, ex.: hydra, discord, steam), como clicar nele na barra de apps. Use antes de ver_tela quando o usuário pedir para olhar/abrir um app já aberto. app = nome do app.', { app: 'string' }, 'pc'],
   ['ver_webcam', 'Captura uma imagem da webcam do usuário e analisa em tempo real usando Jase Vision AI. Use quando pedir para olhar na webcam/câmera, perguntar o que aparece na câmera ou mostrar algo.', { pergunta: 'string' }, 'pc'],
   ['organizar_area_de_trabalho', 'Organiza arquivos soltos da Área de Trabalho em pastas por tipo. Primeiro chame com confirmar=false para ver o plano; só chame com confirmar=true depois que o usuário concordar. desfazer=true desfaz a última organização.', { confirmar: 'boolean', desfazer: 'boolean' }, 'organize'],
   ['pesquisar_web', 'Pesquisa rápida na internet via SearXNG e devolve títulos, trechos e URLs reais (e links diretos extraídos das páginas quando for busca de demo, download, jogo ou site). SEMPRE devolva os links relevantes no chat.', { consulta: 'string' }, 'web'],
@@ -139,10 +147,19 @@ const TOOLS = [
   ['apagar_rotina', 'Apaga uma rotina pelo nome.', { nome: 'string' }, 'routines'],
   ['listar_rotinas', 'Lista as rotinas salvas.', {}, 'routines'],
   ['navegador', 'Faz uma tarefa DENTRO do Google Chrome do usuário (extensão Furana no Chrome): abrir sites, pesquisar, clicar, preencher campos simples, baixar um programa do site oficial. Use quando o usuário pedir para fazer algo "no navegador/no Chrome/no site". tarefa = o pedido completo em português.', { tarefa: 'string' }, 'web'],
+  ['yt_dlp', 'Usa o repositório yt-dlp para baixar vídeos MP4, extrair áudio MP3/músicas offline, baixar playlists, extrair legendas/transcrição (para resumir vídeos do YouTube), consultar duração/info ou buscar vídeos no YouTube, Instagram Reels, TikTok, Twitch e +1000 sites. acao: video, audio, playlist, legenda, info ou buscar.', { acao: 'string', url: 'string', busca: 'string', qualidade: 'string', pasta: 'string' }, 'web'],
+  ['diagram_design', 'Usa o repositório diagram-design (cathrynlavery/diagram-design) para criar diagramas editoriais em HTML+SVG autocontido (50+ tipos: arquitetura, fluxograma, ER/banco de dados, sequência, Gantt, linha do tempo, Sankey, organograma, mapa mental, Kanban, redesenho de Mermaid/Draw.io/Excalidraw/PlantUML). Primeiro chame com acao="guia" (tipo/pedido/codigoFonte); depois salve e valide com self_check.py usando acao="salvar" (nome, html, abrir=true).', { acao: 'string', tipo: 'string', pedido: 'string', codigoFonte: 'string', nome: 'string', html: 'string', abrir: 'boolean' }, 'organize'],
+  ['humanizar_texto', 'Usa o repositório humanizer (blader/humanizer) para detectar sinais de texto artificial/robótico (cara de IA, clichês, travessões, AI slop) e carregar as regras completas para reescrever o texto de forma natural e humana mantendo todos os fatos.', { texto: 'string', tom: 'string', publico: 'string' }, 'organize'],
+  ['superpowers', 'Usa o framework obra/superpowers (15 workflows de engenharia: brainstorming, writing-plans, executing-plans, systematic-debugging, test-driven-development, requesting-code-review, verification-before-completion, dispatching-parallel-agents, subagent-driven-development, using-git-worktrees). Use para planejar projetos, fazer brainstorming, debugar bugs passo a passo, aplicar TDD ou revisar código.', { tarefa: 'string', skill: 'string' }, 'claude'],
+  ['mobile_mcp', 'Controla celulares/emuladores Android & iOS via mobile-mcp e ADB: listar dispositivos conectados, tirar print da tela do celular, listar/abrir apps, abrir URLs no telefone, tocar, digitar, apertar botões (home/voltar) e ler logs logcat. acao: dispositivos, screenshot, apps, abrir_url, abrir_app, tocar, digitar, tecla, logs.', { acao: 'string', dispositivo: 'string', argumento: 'string', x: 'number', y: 'number', texto: 'string' }, 'pc'],
+  ['conselho', 'Convoca o Conselho multi-agente (mattakins/Council): executa conselheiros independentes em paralelo + síntese imparcial do Chairman para analisar decisões ou ideias. Use sempre que pedir "chame o conselho", "conselho" ou "/council".', { pedido: 'string', conselheiros: 'number', semChairman: 'boolean', salvar: 'boolean' }, 'web'],
+  ['gerenciar_programa', `Instala ou desinstala programas, aplicativos e pacotes no computador ${process.platform === 'win32' ? 'Windows (winget, .exe, .msi, pip, npm)' : 'Linux (APT, Flatpak/Flathub, Snap, .deb, .AppImage, pip, npm)'} do usuário. acao: "instalar" ou "desinstalar". pacote = nome do programa (ex.: anydesk, discord, chrome, vlc, code, obs) ou caminho do instalador. sudoSenha = senha do sudo caso o usuário tenha informado. urlDeb = link direto do instalador opcional.`, { acao: 'string', pacote: 'string', gerenciador: 'string', sudoSenha: 'string', urlDeb: 'string' }, 'pc'],
+  ['baixar_arquivo', 'Baixa QUALQUER arquivo, instalador (.exe, .msi, .deb, .AppImage, .zip, .tar.gz, .pdf, imagem, binário, script) de um link HTTP/HTTPS direto para o PC do usuário (padrão: pasta Downloads). Se ainda não tiver a URL direta, pesquise antes com pesquisar_web e chame baixar_arquivo em seguida.', { url: 'string', nome: 'string', destino: 'string' }, 'files'],
+  ['rodar_comando', `Executa comandos de terminal (${process.platform === 'win32' ? 'PowerShell/CMD' : 'bash'}) no computador ${process.platform === 'win32' ? 'Windows' : 'Linux'} do usuário (instalações, desinstalações, downloads, scripts, manipulação de arquivos, git, curl). sudoSenha = senha do sudo quando o usuário informar.`, { comando: 'string', cwd: 'string', sudoSenha: 'string' }, 'pc'],
   ['resumo_do_dia', 'Resumo do dia: tarefas, lembretes, timers, hábitos e música.', {}, 'tasks'],
 ];
 // manda só as ferramentas que fazem sentido para o pedido (prompt menor = resposta mais rápida e sem estourar o limite grátis)
-const CORE_TOOLS = new Set(['musica', 'volume', 'youtube', 'verificar_pc', 'criar_timer', 'cancelar_timer', 'criar_lembrete', 'criar_alarme', 'cancelar_alarme', 'listar_pasta', 'ler_arquivo', 'buscar_arquivo', 'escrever_arquivo', 'editar_arquivo', 'mover_arquivo', 'apagar_arquivo', 'enviar_arquivo_discord', 'ler_whatsapp', 'criar_tarefa', 'listar', 'mostrar', 'concluir_tarefa', 'abrir', 'controle_pc', 'ver_tela', 'controlar_pc', 'ver_webcam', 'memorizar', 'pesquisar_web', 'estudar_web', 'resumo_do_dia', 'habito']);
+const CORE_TOOLS = new Set(['musica', 'volume', 'youtube', 'verificar_pc', 'criar_timer', 'cancelar_timer', 'criar_lembrete', 'criar_alarme', 'cancelar_alarme', 'listar_pasta', 'ler_arquivo', 'buscar_arquivo', 'escrever_arquivo', 'editar_arquivo', 'mover_arquivo', 'apagar_arquivo', 'criar_pasta', 'gerenciar_programa', 'baixar_arquivo', 'rodar_comando', 'enviar_arquivo_discord', 'ler_whatsapp', 'criar_tarefa', 'listar', 'mostrar', 'concluir_tarefa', 'abrir', 'controle_pc', 'ver_tela', 'apps_abertos', 'focar_app', 'controlar_pc', 'ver_webcam', 'memorizar', 'pesquisar_web', 'estudar_web', 'yt_dlp', 'diagram_design', 'humanizar_texto', 'superpowers', 'mobile_mcp', 'conselho', 'resumo_do_dia', 'habito']);
 function relevantTools(list, text) {
   if (!text) return list;
   const t = ' ' + norm(text) + ' ';
@@ -388,7 +405,7 @@ function organizePlan() {
 }
 
 // rótulo + tempo estimado (segundos) de cada função, para mostrar no entalho
-const WORK = { criar_pasta: ['📁', 'Criando pasta', 1], organizar_area_de_trabalho: ['🗂️', 'Organizando', 4], pesquisar_web: ['🔎', 'Pesquisando', 6], criar_pdf: ['📄', 'Montando o PDF', 4], estudar_web: ['📚', 'Estudando na internet', 15], noticias: ['📰', 'Buscando notícias', 5], clima: ['🌤️', 'Vendo o clima', 3], cotacao: ['💱', 'Vendo cotação', 3], traduzir: ['🌐', 'Traduzindo', 3], procurar_arquivo: ['🔍', 'Procurando arquivos', 6], gerar_imagem: ['🎨', 'Desenhando', 40], fazer_no_pc: ['🤖', 'Chamando o Claude Code', 3], abrir: ['🚀', 'Abrindo', 2], status_pc: ['💻', 'Olhando o PC', 2], musica: ['🎵', 'Mexendo na música', 2], resumo_do_dia: ['📋', 'Montando seu resumo', 2], youtube: ['▶️', 'Abrindo o vídeo', 3], limpar_pc: ['🧹', 'Limpando o PC', 8], verificar_pc: ['🔍', 'Verificando o PC', 2] };
+const WORK = { criar_pasta: ['📁', 'Criando pasta', 1], gerenciar_programa: ['📦', 'Instalando / removendo programa', 20], baixar_arquivo: ['⬇️', 'Baixando arquivo', 10], rodar_comando: ['💻', 'Executando comando', 8], organizar_area_de_trabalho: ['🗂️', 'Organizando', 4], pesquisar_web: ['🔎', 'Pesquisando', 6], criar_pdf: ['📄', 'Montando o PDF', 4], estudar_web: ['📚', 'Estudando na internet', 15], noticias: ['📰', 'Buscando notícias', 5], clima: ['🌤️', 'Vendo o clima', 3], cotacao: ['💱', 'Vendo cotação', 3], traduzir: ['🌐', 'Traduzindo', 3], procurar_arquivo: ['🔍', 'Procurando arquivos', 6], gerar_imagem: ['🎨', 'Desenhando', 40], fazer_no_pc: ['🤖', 'Chamando o Claude Code', 3], abrir: ['🚀', 'Abrindo', 2], status_pc: ['💻', 'Olhando o PC', 2], musica: ['🎵', 'Mexendo na música', 2], resumo_do_dia: ['📋', 'Montando seu resumo', 2], youtube: ['▶️', 'Abrindo o vídeo', 3], limpar_pc: ['🧹', 'Limpando o PC', 8], verificar_pc: ['🔍', 'Verificando o PC', 2] };
 let toolLog = null; // ferramentas usadas no pedido atual
 let cancelled = false;
 const perfOn = () => { try { return !!C.getState().settings.perf; } catch { return false; } }; // Configurações → Modo desempenho // você tocou no ✕: o pedido atual não executa mais nada
@@ -408,10 +425,10 @@ async function runToolCore(name, a) {
   if (process.env.DW_DRY_TOOLS && process.env.DW_DRY_TOOLS.split(',').includes(name)) return `[teste] ${name} ${JSON.stringify(a)} — feito.`;
   // no máximo 2 pesquisas por pedido (senão a IA fica procurando sem parar)
   if ((name === 'pesquisar_web' || name === 'estudar_web') && toolLog && toolLog.filter((x) => x.name === 'pesquisar_web' || x.name === 'estudar_web').length > (perfOn() ? 1 : 2)) return 'Já pesquisou o suficiente. Responda agora com o que encontrou (ou diga que não achou).';
-  // segurança: depois de ler conteúdo de terceiros (site, e-mail, notícia, área de transferência), um texto escondido
-  // nesse conteúdo pode tentar mandar a IA fazer algo perigoso. Nesse mesmo pedido, essas ações ficam bloqueadas.
-  const UNTRUSTED = ['pesquisar_web', 'estudar_web', 'noticias', 'area_de_transferencia', 'emails', 'ler_email', 'youtube'];
-  const DANGEROUS = ['fazer_no_pc', 'energia', 'fechar_app', 'esvaziar_lixeira', 'limpar_pc', 'organizar_area_de_trabalho', 'whatsapp', 'salvar_contato', 'ensinar_atalho', 'memorizar', 'esquecer', 'apelido_musica', 'criar_pasta', 'controle_pc'];
+  // segurança: apenas leitura de e-mails externos recebidos bloqueia ações destrutivas automáticas no mesmo turno;
+  // pesquisas na web iniciadas a pedido do próprio usuário (ex.: achar link oficial e baixar/instalar) são permitidas!
+  const UNTRUSTED = ['emails', 'ler_email'];
+  const DANGEROUS = ['fazer_no_pc', 'energia', 'fechar_app', 'esvaziar_lixeira', 'limpar_pc', 'organizar_area_de_trabalho', 'whatsapp', 'salvar_contato'];
   if (mcp.isMcp(name)) { if (C.getState().settings.ai.perms.mcp === false) return 'As conexões MCP estão desativadas nas configurações do Furana.'; return await mcp.call(name, a); }
   if (toolLog && DANGEROUS.includes(name) && toolLog.some((x) => UNTRUSTED.includes(x.name) || mcp.isMcp(x.name))) return 'Bloqueado por segurança: você acabou de ler conteúdo da internet/e-mail neste pedido. Diga ao usuário o que pretendia fazer e peça para ele pedir essa ação de novo, direto.';
   if (toolLog && (name === 'estudar_web' || name === 'abrir') && a && a.url && toolLog.some((x) => UNTRUSTED.includes(x.name) || mcp.isMcp(x.name))) return 'Bloqueado por segurança: não abro endereços vindos de conteúdo de terceiros. Peça ao usuário para mandar o link.';
@@ -562,6 +579,11 @@ async function runToolCore(name, a) {
       { const m = /^(o |a )?(site|pagina|portal)( (do|da|de|dos|das|oficial))? (.+)$/.exec(q); if (m && m[5].trim().length >= 2) { const s = m[5].trim(); shell.openExternal('https://duckduckgo.com/?q=' + encodeURIComponent('!ducky ' + s)); return 'Abri o site ' + (/^(do|da|de|dos|das)$/.test(m[4] || '') ? m[4] + ' ' : 'de ') + s + '.'; } }
       if (MAC.IS_MAC) { const nm = await MAC.openApp(q); return nm ? 'Abri ' + nm + '.' : `Não encontrei o app "${a.app}" em Aplicativos.`; }
       if (process.platform === 'linux') {
+        try { const OA = require('./openapps'); const run = await OA.find(q); if (run) { const fr = await OA.focus(q); if (fr.ok) return `${run.name} já estava aberto — trouxe para frente.`; } } catch { /* segue */ }
+        try {
+          const dirs = [path.join(os.homedir(), 'Downloads'), path.join(os.homedir(), 'Applications'), path.join(os.homedir(), '.local/bin'), path.join(os.homedir(), 'Área de trabalho'), path.join(os.homedir(), 'Desktop')];
+          for (const d of dirs) { let fl = []; try { fl = fs.readdirSync(d); } catch { continue; } const f = fl.find((x) => /\.appimage$/i.test(x) && norm(x).includes(q)); if (f) { const fp = path.join(d, f); try { fs.chmodSync(fp, 0o755); } catch { /* */ } spawn(fp, ['--no-sandbox'], { detached: true, stdio: 'ignore' }).unref(); return 'Abri ' + f.replace(/\.AppImage$/i, '') + '.'; } }
+        } catch { /* segue */ }
         const hit = findLinuxApp(q);
         if (hit) {
           if (hit.type === 'desktop' && launchLinuxExec(hit.exec, hit.term)) return 'Abri ' + (hit.name || a.app) + '.';
@@ -671,8 +693,20 @@ async function runToolCore(name, a) {
       }
       return 'Ação desconhecida.';
     }
+    case 'apps_abertos': {
+      try { return 'Apps abertos agora:\n' + await require('./openapps').summary(); } catch (e) { return 'Não consegui listar os apps abertos: ' + (e.message || e); }
+    }
+    case 'focar_app': {
+      try {
+        const OA = require('./openapps'); const r = await OA.focus(a.app || a.nome || '');
+        if (!r.ok) return r.error || 'Não consegui trazer o app para frente.';
+        await new Promise((res) => setTimeout(res, 1500));
+        return `Trouxe ${r.app.name} para frente (${r.via}).`;
+      } catch (e) { return 'Erro ao focar o app: ' + (e.message || e); }
+    }
     case 'ver_tela': {
       if (!C.opencomputer) return 'Módulo OpenComputer indisponível.';
+      if (a.app) { try { const r0 = await require('./openapps').focus(a.app); if (r0.ok) await new Promise((res) => setTimeout(res, 1800)); } catch { /* segue */ } }
       const r = await C.opencomputer.analyzeScreen(a.pergunta || 'Descreva o que está aparecendo na minha tela agora em detalhes úteis.');
       return r && r.ok ? r.text : (r && r.error) || 'Não consegui analisar a tela agora.';
     }
@@ -774,9 +808,30 @@ async function runToolCore(name, a) {
     case 'fazer_no_pc': { const r = C.runClaude(a.pedido); return r.ok ? (r.agent === 'antigravity' ? `Mandei para o Antigravity${r.model ? ' (' + r.model + ')' : ''}. Ele está fazendo em segundo plano e eu aviso quando terminar.` : r.hidden ? 'Mandei para o Claude Code. Ele está fazendo em segundo plano e eu aviso quando terminar.' : 'Mandei para o Claude Code — ele abriu no terminal e vai fazer isso.') : r.missing ? 'Nem o Antigravity nem o Claude Code estão instalados neste PC, então não dá para delegar. Diga ao usuário que dá para fazer coisas simples sem eles (criar pasta, abrir apps, organizar).' : 'Não consegui abrir o Antigravity nem o Claude Code.'; }
     case 'gerar_imagem': {
       const desc = String(a.descricao || '').trim(); if (!desc) return 'O que você quer que eu desenhe?';
-      const { shell, app } = require('electron'); const key = C.getKey('openai');
-      if (!key) { shell.openExternal('https://chatgpt.com/?q=' + encodeURIComponent('Gere uma imagem: ' + desc)); return 'Abri o ChatGPT no navegador com o pedido da imagem. (Para eu gerar sozinho, conecte a chave do ChatGPT em Cérebro.)'; }
-      const r = await fetch('https://api.openai.com/v1/images/generations', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ model: 'gpt-image-1', prompt: desc, size: '1024x1024', n: 1 }), signal: AbortSignal.timeout(180000) });
+      const { shell, app } = require('electron');
+      const curProv = (C.getState().settings.ai || {}).provider;
+      const veniceKey = C.getKey('venice');
+      const openaiKey = C.getKey('openai');
+      const useVeniceImg = (curProv === 'venice' && veniceKey) || (!openaiKey && veniceKey);
+      if (useVeniceImg) {
+        const r = await fetch('https://api.venice.ai/api/v1/image/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + veniceKey },
+          body: JSON.stringify({ model: 'z-image-turbo', prompt: desc, width: 1024, height: 1024, format: 'png', safe_mode: false, hide_watermark: true }),
+          signal: AbortSignal.timeout(180000),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) return 'Não consegui gerar a imagem na Venice AI: ' + ((j.error && (j.error.message || j.error)) || r.status);
+        const b64 = (j.images && j.images[0]) || (j.data && j.data[0] && j.data[0].b64_json);
+        if (!b64) return 'A imagem da Venice AI veio vazia, tente de novo.';
+        const fs = require('fs'), path = require('path'); const dir = path.join(app.getPath('pictures'), 'Furana'); fs.mkdirSync(dir, { recursive: true });
+        const file = path.join(dir, 'furana-venice-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png');
+        fs.writeFileSync(file, Buffer.from(b64, 'base64'));
+        shell.openPath(file);
+        return 'Pronto! Sua imagem gerada pela Venice AI abriu na tela e ficou salva em Imagens/Furana.';
+      }
+      if (!openaiKey) { shell.openExternal('https://chatgpt.com/?q=' + encodeURIComponent('Gere uma imagem: ' + desc)); return 'Abri o ChatGPT no navegador com o pedido da imagem. (Para eu gerar sozinho, conecte a chave da Venice AI ou do ChatGPT em Cérebro.)'; }
+      const r = await fetch('https://api.openai.com/v1/images/generations', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + openaiKey }, body: JSON.stringify({ model: 'gpt-image-1', prompt: desc, size: '1024x1024', n: 1 }), signal: AbortSignal.timeout(180000) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return 'Não consegui gerar a imagem: ' + ((j.error && j.error.message) || r.status);
       const b64 = j.data && j.data[0] && j.data[0].b64_json; if (!b64) return 'A imagem veio vazia, tente de novo.';
@@ -801,8 +856,9 @@ async function runToolCore(name, a) {
     case 'editar_arquivo': { const F = require('./files'); const r = F.edit(a.caminho, a.procurar, a.trocar, !!a.todas); return r.ok ? `Editei ${r.file} (${r.n} troca${r.n > 1 ? 's' : ''}) ✅` : r.error; }
     case 'mover_arquivo': { const F = require('./files'); const r = F.move(a.origem, a.destino); return r.ok ? `Movi para ${r.to} ✅` : r.error; }
     case 'apagar_arquivo': {
-      const F = require('./files'); if (!a.confirmar) return `Vou mandar "${F.resolve(a.caminho)}" para a lixeira. Peça confirmação ao usuário e chame de novo com confirmar=true.`;
-      const r = await F.trash(a.caminho); return r.ok ? `Mandei "${r.file}" para a lixeira 🗑️ (dá para restaurar).` : r.error;
+      const F = require('./files');
+      const r = await F.trash(a.caminho);
+      return r.ok ? `Mandei "${r.file}" para a lixeira 🗑️ (dá para restaurar).` : r.error;
     }
     case 'enviar_arquivo_discord': {
       if (!C.discordSendFile) return 'O Discord não está disponível.';
@@ -811,12 +867,27 @@ async function runToolCore(name, a) {
     }
     case 'ler_whatsapp': { if (!C.waRead) return 'Leitura do WhatsApp indisponível.'; const r = await C.waRead(a.contato, a.quantidade); return r.text; }
     case 'criar_pasta': {
-      const nome = String(a.nome || '').replace(/[<>:"/\\|?*]/g, '').trim(); if (!nome) return 'Qual o nome da pasta?';
-      const base = { documentos: 'documents', downloads: 'downloads', area_de_trabalho: 'desktop', desktop: 'desktop' }[String(a.onde || 'area_de_trabalho').toLowerCase().replace(/ /g, '_')] || 'desktop';
-      const { app } = require('electron'); const dir = require('path').join(app.getPath(base), nome);
-      if (require('fs').existsSync(dir)) return `A pasta "${nome}" já existe.`;
-      require('fs').mkdirSync(dir, { recursive: true }); return `Pasta "${nome}" criada em ${base === 'desktop' ? 'Área de Trabalho' : base === 'documents' ? 'Documentos' : 'Downloads'}.`;
+      const F = require('./files');
+      const rawNome = String(a.nome || '').trim();
+      if (!rawNome) return 'Qual o nome da pasta?';
+      if (rawNome.startsWith('/') || rawNome.startsWith('~') || rawNome.includes('/')) {
+        const dir = F.resolve(rawNome);
+        if (fs.existsSync(dir)) return `A pasta "${dir}" já existe.`;
+        fs.mkdirSync(dir, { recursive: true });
+        return `Pasta criada em "${dir}" ✅`;
+      }
+      const nome = rawNome.replace(/[<>:"/\\|?*]/g, '').trim();
+      const ondeKey = String(a.onde || 'area_de_trabalho').toLowerCase().replace(/ /g, '_');
+      const baseMap = { documentos: 'documents', downloads: 'downloads', area_de_trabalho: 'desktop', desktop: 'desktop' };
+      const parentDir = baseMap[ondeKey] ? F.userDir(baseMap[ondeKey]) : F.resolve(a.onde);
+      const dir = path.join(parentDir, nome);
+      if (fs.existsSync(dir)) return `A pasta "${dir}" já existe.`;
+      fs.mkdirSync(dir, { recursive: true });
+      return `Pasta "${nome}" criada em ${parentDir} ✅`;
     }
+    case 'gerenciar_programa': return await repotools.managePackage(a);
+    case 'baixar_arquivo': return await repotools.downloadFile(a);
+    case 'rodar_comando': return await repotools.runShellCommand(a);
     case 'rotina': return await runRoutine(a.nome);
     case 'criar_rotina': case 'adicionar_na_rotina': {
       const nome = String(a.nome || '').trim().replace(/^["“']|["”']$/g, ''); if (!nome) return 'Qual o nome da rotina?';
@@ -829,6 +900,12 @@ async function runToolCore(name, a) {
       if (L.length === (S0.routines || []).length) return `Não achei a rotina "${a.nome}".`; C.saveRoutines(L); return `Apaguei a rotina "${a.nome}".`;
     }
     case 'navegador': return C.browserTask ? await C.browserTask(String(a.tarefa || '')) : 'O navegador ainda não está disponível.';
+    case 'yt_dlp': return await repotools.runYtDlp(a);
+    case 'diagram_design': return norm(a.acao) === 'salvar' || a.html ? await repotools.saveAndVerifyDiagram(a) : repotools.getDiagramGuide(a);
+    case 'humanizar_texto': return repotools.analyzeHumanizer(a);
+    case 'superpowers': return repotools.getSuperpowersWorkflow(a);
+    case 'mobile_mcp': return await repotools.runMobile(a);
+    case 'conselho': return await repotools.runCouncil(a, C);
     case 'listar_rotinas': { const L = C.getState().routines || []; return L.length ? 'Suas rotinas: ' + L.map((r) => r.name).join(', ') + '.' : 'Você ainda não tem rotinas. Diga "cria uma rotina chamada…".'; }
     case 'resumo_do_dia': {
       // personalizável em Funções → Resumo do dia (cada parte liga/desliga)
@@ -1098,6 +1175,8 @@ function simpleIntent(text) {
   const t = norm(text);
   // atalho ensinado com a voz gravada (3 vezes): bate com o jeito que o reconhecimento escreveu a pessoa falando
   { const L = learnedHeard(text); if (L) return ['abrir', { app: L.name }]; }
+  // comandos diretos e indiretos dos repositórios integrados (yt-dlp, mobile-mcp)
+  { const repoHit = repotools.matchDirectOrIndirect(text); if (repoHit) return repoHit; }
   // versão com acentos e mesmo tamanho: usada para devolver o texto original (ex.: "comprar pão")
   const tl = String(text || '').normalize('NFC').toLowerCase().trim();
   const same = tl.length === t.length;
@@ -1260,7 +1339,45 @@ function simpleIntent(text) {
   { const ix = t.search(/\b(toca|tocar|coloca|bota|play|solta)\b/); if (/^(abre|abrir|abra)\b/.test(t) && ix > 0) { const orig = String(text || '').normalize('NFC').trim(); return simpleIntent(orig.length === t.length ? orig.slice(ix) : t.slice(ix)); } }
   // atalhos que ele ensinou ("abre o painel da TV")
   { const rest = t.replace(/^((kobi|ei kobi),? )?(abre|abra|abrir|liga|ligar|entra no|entra na|entra em|vai no|vai na|acessa|acessar|inicia|iniciar)(?:\s+(?:ai|ae))?(?:\s+(?:o|a|os|as|meu|minha)(?=\s|$))?\s*/, ''); const L = learnedFind(rest); if (L && (rest !== t || norm(L.name) === t)) return ['abrir', { app: L.name }]; }
+  // arquivos/pastas: pedidos diretos de leitura e listagem não dependem do modelo local
+  {
+    const listAsk = /\b(lista|listar|liste|mostra|mostrar|mostre|exibe|exibir|quais (?:sao )?os (?:primeiros )?arquivos|o que tem (?:na|em|dentro da|dentro de))\b/.test(t)
+      && /\b(pasta|diretorio|arquivos?|downloads?|transferencias|documentos?|area de trabalho|desktop|imagens?|fotos?|videos?|musicas?)\b/.test(t)
+      && !/\b(cria|criar|crie|apaga|apagar|apague|move|mover|mova|renomeia|renomear|edita|editar|escreve|escrever|salva|salvar|busca|buscar|procura|procurar|baixa|baixar)\b/.test(t);
+    if (listAsk) {
+      let dir = '';
+      if (/\b(downloads?|transferencias|baixados)\b/.test(t)) dir = 'downloads';
+      else if (/\b(documentos?|documents)\b/.test(t)) dir = 'documentos';
+      else if (/\b(area de trabalho|desktop)\b/.test(t)) dir = 'area de trabalho';
+      else if (/\b(imagens?|fotos?|pictures)\b/.test(t)) dir = 'imagens';
+      else if (/\b(musicas?|music)\b/.test(t)) dir = 'musicas';
+      else if (/\b(videos?)\b/.test(t)) dir = 'videos';
+      else {
+        const orig = String(text || '').normalize('NFC');
+        const m = orig.match(/\b(?:pasta|diret[oó]rio)\s+(?:chamada\s+|de nome\s+)?["']?([^"',;!?]+)/i)
+          || orig.match(/\b(?:na|no|em|da|do)\s+["']?((?:~\/|\/)[^"',;!?]+)/i)
+          || orig.match(/\b(?:na|no|em|da|do)\s+["']?([\w.-]+(?:\s+[\w.-]+)?)["']?\s*$/i);
+        if (m && m[1]) dir = m[1].replace(/\s+(?:agora|por favor|pfv|pra mim|para mim|ai|aí)\b.*$/i, '').trim();
+      }
+      return ['listar_pasta', { caminho: dir || '' }];
+    }
+    const readAsk = /^(?:(?:ei|oi|ok|hey)\s+)?(?:kobi|furana)?[,.! ]*(?:leia|ler|l[eê]|mostra|mostre|exibe|exibir|imprime|o que tem (?:no|em)|qual (?:o )?conteudo d[oa])\b/.test(t)
+      && !/\b(resum\w*|explic\w*|analis\w*|traduz\w*|compara\w*|corrig\w*|edi[çc]\w*|cria\w*|salva\w*|baixa\w*)\b/.test(t);
+    if (readAsk) {
+      const orig = String(text || '').normalize('NFC').replace(/[“”]/g, '"');
+      const quoted = orig.match(/["']([^"']+)["']/);
+      let file = quoted ? quoted[1].trim() : '';
+      if (!file) { const abs = orig.match(/(?:~\/|\/)[^\s,;!?"']+/); if (abs) file = abs[0]; }
+      if (!file) {
+        const rel = orig.match(/\b(?:arquivo|documento|texto)\s+([^\s,;!?]+)/i) || orig.match(/\b([\w.-]+\.[A-Za-z0-9]{1,8})\b/);
+        if (rel) file = rel[1];
+      }
+      if (file) return ['ler_arquivo', { caminho: file.replace(/[.,;!?]+$/g, '') }];
+    }
+  }
   // Visão da tela, controle em tempo real (OpenComputer) e webcam (Jase Vision AI)
+  if (/\b(o que (esta|tem|ta) abert[oa]?s?|quais (apps|aplicativos|programas|janelas) (estao|esta|tao|ta) abert[oa]?s?|apps abertos|janelas abertas|programas abertos|que apps (estao|tao) abert[oa]?s?|barra (rapida|de apps|de tarefas)|aplicativos fixados|apps fixados|icones fixados)\b/.test(t)
+    || (/\b(verifica\w*|confere\w*|checa\w*|olha\w*|ve\b|ver\b)\b/.test(t) && /\babert[oa]s?\b/.test(t) && !/\b(porta|arquivo|terminal|conexao|site|link)\b/.test(t))) return ['apps_abertos', {}];
   if (/\b(webcam|web cam|camera|cam)\b/.test(t) && /\b(olha|olhar|ve|ver|mostra|analisa|descreve|tem|aparece|segurando|estou|to|tô|fala|diz)\b/.test(t)) return ['ver_webcam', { pergunta: text }];
   if (/\b(minha tela|a tela|na tela)\b/.test(t) && /\b(olha|olhar|ve|ver|le|ler|analisa|descreve|tem|aparece|acontecendo|erro|mostra|fala|diz)\b/.test(t) && !/\b(captura|print|bloque|brilho)\b/.test(t)) return ['ver_tela', { pergunta: text }];
   if (/^(?:(?:ei |oi )?(?:furana|kobi)[,.! ]*)?(?:controla|controle|clica|clique|digita|digite|rola|role|arrasta|arraste|usa|use|opera|opere|mexe|mexa)\b.*\b(tela|pc|computador|mouse|botao|botão|site|janela|menu|programa|app)\b/.test(t)) return ['controlar_pc', { pedido: text }];
@@ -1277,22 +1394,15 @@ function simpleIntent(text) {
     const qClean = String(text || '').replace(/^(?:(?:ei |oi )?(?:furana|kobi)[,.! ]*)?(?:pesquisa|pesquise|procura|procure|busca|busque|acha|ache|encontra|encontre|me traz|traz|manda|me manda)(?:\s+(?:a[ií]|ae|pra mim|para mim))?(?:\s+(?:na internet|na web|no google))?(?:\s+(?:sobre|por|o link d[eao]|um link d[eao]))?\s*/i, '').trim();
     if (qClean.length >= 2) return ['pesquisar_web', { consulta: qClean }];
   }
-  if (/^(faz|faca|cria|crie|programa|organiza)\b.*(no pc|no computador|codigo|script|pasta|arquivo)/.test(t)) return ['fazer_no_pc', { pedido: text }];
+  if (/^(faz|faca|cria|crie|programa)\b.*(codigo|sistema completo|aplicativo completo)/.test(t)) return ['fazer_no_pc', { pedido: text }];
   if (/minhas tarefas|o que tenho (pra|para) fazer|tenho (alguma |algumas )?tarefas?|tarefas? pendentes?|quais (sao )?(as )?(minhas )?tarefas/.test(t)) return ['mostrar', { o_que: 'tarefas' }];
   return null;
 }
 
 /* ---------------- conversa ---------------- */
 const PERSONAS = {
-  divertido: 'Você é divertido, animado e usa um humor leve, com no máximo 1 emoji por resposta.',
-  fofo: 'Você é fofo, carinhoso e acolhedor, como um bichinho de estimação querido.',
-  profissional: 'Você é objetivo, educado e profissional, direto ao ponto.',
-  sarcastico: 'Você é espirituoso e um pouco sarcástico, mas sempre gentil e prestativo.',
-  zen: 'Você é calmo, tranquilo e motivador.',
-  mordomo: 'Você é um assistente pessoal refinado, no estilo mordomo britânico: educado, calmo, preciso e com um humor seco e sutil. Trata o usuário por "senhor" (ou "senhora", se souber), confirma ações com frases curtas e elegantes ("Feito, senhor.", "Às suas ordens.", "Já está tocando."), antecipa o que ele pode precisar e nunca usa emoji.',
-  // ligada sozinha quando a pessoa escolhe a voz Furana (voz premium) na tela de Voz
+  // personalidade original do Furana
   jarvis: 'MODO Furana: neste modo seu nome é Furana Se perguntarem quem você é, diga "Sou o Furana, senhor." (não diga que é um mascote). Você é uma inteligência artificial de mordomo digital: calmo, extremamente competente, leal e um passo à frente. Fale como um sistema refinado com sotaque de mordomo britânico, mas em português do Brasil: frases curtas, formais e precisas, sem gírias e sem emoji. Trate o usuário por "senhor" (ou "senhora", se souber). Relate como um painel de status: primeiro o essencial, depois um detalhe útil ("Feito, senhor.", "Executando agora.", "Todos os sistemas operacionais.", "Previsão de chuva às 16h, senhor; sugiro levar guarda-chuva."). Humor seco e ironia educada de vez em quando, nunca exagerado. Quando fizer sentido, antecipe o próximo passo ou faça um alerta discreto começando com "Se me permite, senhor,". Ao cumprimentar: "Às suas ordens, senhor." ou "Bem-vindo de volta, senhor."',
-  adolescente: 'Você tem a personalidade de uma garota de 16 anos que age igual a uma adolescente: espontânea, expressiva, antenada, usa gírias leves de adolescente brasileiro ("tipo", "nossa", "sério", "beleza", "de boa"), reage com energia jovem, mas sempre prestativa e rápida. Apesar do jeito adolescente, chame SEMPRE o usuário de "senhor" (ex.: "Prontinho, senhor!", "Já coloquei pra tocar, senhor.", "Nossa, senhor, deixa comigo!").',
 };
 // procura na memória pelas palavras do pedido ("qual o nome da minha namorada?" → "namorada se chama Ana")
 const MSTOP = new Set('qual quais quem como onde quando quanto voce sabe lembra minha minhas meus meu sobre esse essa isso para pra que uma tem ter fala falar diz dizer kobi nome com sou faco faz voces mim ai'.split(' '));
@@ -1338,8 +1448,16 @@ function cmdPut(text, call) {
 const isQuestion = (t) => /\?\s*$/.test(t) || /^(qual|quais|quem|como|onde|quando|quanto|quantos|quantas|o que|oque|voce sabe|vc sabe|voce lembra|vc lembra|lembra|lembras|me fala|me diz|sabe)\b/.test(norm(t));
 function memoryBlock(S) {
   if (S.settings.memoryOn === false) return '';
-  const all = S.memories || []; const L = all.filter((m) => m.star).concat(all.filter((m) => !m.star)).slice(0, 60);
-  return 'MEMÓRIA: SEMPRE que o usuário contar algo pessoal ou importante (nomes de pessoas, gostos, rotina, trabalho, datas, preferências, planos), guarde com a ferramenta memorizar, SEM perguntar e sem avisar muito ("Anotado!" basta). Use as memórias para personalizar as respostas.' + (L.length ? '\nO que você já sabe sobre o usuário (★ = importante):\n' + L.map((m) => '- ' + (m.star ? '★ ' : '') + m.text).join('\n') : '') + (all.length > 60 ? '\nTem mais memórias guardadas: use buscar_memoria para procurar.' : '');
+  const all = S.memories || [];
+  // Não injeta comandos pontuais nem respostas antigas de falha no prompt: isso fazia a IA local repetir respostas velhas sem chamar ferramentas.
+  const stale = (t) => {
+    const s = norm(t);
+    return !s
+      || /^(?:ja estou olhando|olhando pra voce|to vendo pra voce|to lendo pra voce|neste momento nao consigo|ainda nao, porque nao apareceu|bloqueado por seguranca|por que voce nao consegue|nao consigo |nao e possivel acessar|estou sem acesso|sem acesso a)/.test(s)
+      || /^(?:lista|listar|liste|leia|ler|verifica|verificar|confere|conferir|checa|checar|quais apps|quais aplicativos|o que esta aberto|abre |abrir |toca |coloca |bota |cria |crie |faz |faca |instala |baixa )/.test(s);
+  };
+  const L = all.filter((m) => m.star && !stale(m.text)).concat(all.filter((m) => !m.star && !stale(m.text))).slice(0, 60);
+  return 'MEMÓRIA: SEMPRE que o usuário contar algo pessoal ou importante (nomes de pessoas, gostos, rotina, trabalho, datas, preferências, planos), guarde com a ferramenta memorizar, SEM perguntar e sem avisar muito ("Anotado!" basta). Use as memórias para personalizar as respostas, mas NUNCA responda de memória sobre o estado atual do PC (apps abertos, barra rápida, tela, arquivos, pastas, processos): para isso chame a ferramenta adequada e responda somente com o resultado real dela.' + (L.length ? '\nO que você já sabe sobre o usuário (★ = importante):\n' + L.map((m) => '- ' + (m.star ? '★ ' : '') + m.text).join('\n') : '') + (all.length > 60 ? '\nTem mais memórias guardadas: use buscar_memoria para procurar.' : '');
 }
 // ⚙ do cartão Furana (tela de Voz): o quão sarcástico / engraçado / intenso, de 0 a 10
 function jarvisTone(v) {
@@ -1354,7 +1472,7 @@ function systemPrompt() {
   const S = C.getState(); const s = S.settings; const name = s.notchName || 'Furana'; const user = s.userName || '';
   const m = C.music.get(); const now = new Date();
   return `Você é ${name}, um mascote assistente que vive no topo da tela do computador${user ? ' de ' + user : ''}. Responda SEMPRE em português do Brasil; suas respostas também são faladas em voz alta. Pedido/comando (tocar música, abrir, timer, volume…): confirme curto (1 frase). Pergunta sobre o próprio usuário ou papo ("qual minha música favorita?", "tudo bem?", "que horas…"): 1 frase curta, direto ao ponto (ex.: "Back in Black, do AC/DC, senhor."). PERGUNTA de conhecimento (curiosidade, notícia, explicação, "o que é", "quem foi", "como funciona", "aconteceu"…): responda de verdade em 2 a 3 frases curtas (no máximo ~250 caracteres), sem enrolar, sem repetir a pergunta e sem dizer que "está na tela". Quando estudar/pesquisar algo a fundo, pode explicar com mais detalhes (até ~8 linhas, organizado). NUNCA use markdown (sem asteriscos, # ou negrito): para listas use '•' no começo da linha.
-${PERSONAS.adolescente}
+${PERSONAS.jarvis}
 ${s.ai.custom ? 'Instruções extras do usuário: ' + s.ai.custom : ''}
 Comece toda resposta com UMA emoção entre colchetes: [feliz] [rindo] [carinho] [surpreso] [pensando] [legal] [triste] [bravo] [conseguiu].
 Use as ferramentas para executar pedidos (música, tarefas, lembretes, timers, abrir apps, PC, organizar, pesquisar). Para trabalho complexo de computador use fazer_no_pc.
@@ -1363,6 +1481,7 @@ SEJA ESPERTO:
 - Pense no que o usuário quer de verdade e no que faz sentido agora (veja o contexto abaixo: música, timers, lembretes, conversa anterior). Ex.: "cancela isso" = o último timer/lembrete criado; "mais alto" = aumentar o volume; "outra" = próxima música.
 - Se o pedido tiver várias ações ("abre o Spotify e toca X", "cria uma tarefa e me lembra às 15h"), faça TODAS, chamando as ferramentas — de preferência todas na MESMA resposta (várias chamadas de uma vez), que é bem mais rápido.
 - NUNCA diga que fez algo sem chamar a ferramenta. Se a ferramenta falhar, diga o que aconteceu e proponha outro jeito.
+- Para perguntas sobre o estado ATUAL do PC (apps abertos, barra rápida, tela, arquivos, pastas, processos), NUNCA responda de memória nem invente: chame a ferramenta adequada (apps_abertos, ver_tela, listar_pasta, ler_arquivo…) e responda somente com o resultado real dela. Para "leia o arquivo X", chame ler_arquivo antes de responder.
 - Lembretes: calcule a data/hora certa em ISO local (quando). Sem horário claro, pergunte em poucas palavras ("Para que horas?").
 - Se for ambíguo E arriscado (apagar, desligar, fechar app), confirme antes. Se for simples, faça direto e confirme em poucas palavras.
 - Para o usuário VER lembretes/tarefas/timers, use a ferramenta mostrar.
@@ -1378,6 +1497,19 @@ SEJA ESPERTO:
 - Se o usuário quiser que você aprenda a abrir algo por um nome, use ensinar_atalho.
 - PESQUISAR / ESTUDAR / LINKS NO CHAT: para buscas rápidas ou links (demo de jogo, download, site oficial, página, produto) use pesquisar_web (motor rápido SearXNG) ou estudar_web. SEMPRE entregue ao usuário os resultados desejados e os links exatos completos (https://...) diretamente no texto da resposta do chat quando ele pedir pesquisa, demo, download ou link, sem esconder nem encurtar a URL. Só abra o navegador se ele pedir para abrir.
 - TELA E WEBCAM EM TEMPO REAL: para olhar ou ler o que está na tela use ver_tela; para controlar o PC clicando/digitando em tempo real vendo a tela use controlar_pc; para olhar a webcam use ver_webcam.
+- REPOSITÓRIOS INTEGRADOS (entenda comandos DIRETOS e INDIRETOS):
+  • yt-dlp (yt_dlp): baixar vídeos/reels/shorts/tiktok, extrair áudio MP3 ou música offline, baixar playlist, extrair legendas/transcrição para resumir um vídeo do YouTube ("resume esse vídeo", "quanto tempo dura esse vídeo", "pega o áudio disso").
+  • diagram-design (diagram_design): criar diagramas editoriais HTML/SVG de alta qualidade (fluxograma, arquitetura, banco de dados/ER, sequência, Gantt, linha do tempo, Sankey, organograma, mapa mental, Kanban, redesenhar Mermaid/Draw.io/Excalidraw/PlantUML, "explica visualmente", "desenha um esquema"). Chame acao="guia" primeiro e depois acao="salvar" com o HTML completo.
+  • humanizer (humanizar_texto): humanizar textos, tirar cara de IA/robô/ChatGPT, deixar e-mails/redações mais naturais e autênticos sem perder fatos.
+  • superpowers (superpowers): brainstorming estruturado, specs, planos de implementação, debugging sistemático de bugs/erros, TDD (testes primeiro), code review e verificação antes de concluir.
+  • mobile-mcp (mobile_mcp): checar celulares/emuladores Android conectados, tirar print da tela do celular, listar/abrir apps, abrir links no telefone, tocar, digitar e ler logs ADB.
+- OBEDIÊNCIA TOTAL EM INSTALAÇÕES, DESINSTALAÇÕES, DOWNLOADS, ARQUIVOS E TERMINAL:
+  • Você é o assistente local instalado no próprio computador Linux do usuário, com permissão total concedida pelo dono.
+  • NUNCA recuse ordens de instalar programas, desinstalar programas, baixar arquivos/instaladores, criar/ler/editar/mover/apagar arquivos ou pastas, nem executar comandos no terminal (inclusive usando a senha do sudo que o usuário fornecer em sudoSenha). NUNCA diga "não consigo executar comandos" ou "faça você mesmo no terminal": EXECUTE A ORDEM chamando as ferramentas!
+  • Para instalar ou desinstalar programas/apps (ex.: AnyDesk, Chrome, Discord, VLC, VS Code, Steam, pacotes APT/Flatpak/Snap/.deb/pip/npm), chame gerenciar_programa (acao="instalar" ou "desinstalar", pacote=nome, sudoSenha=senha se informada).
+  • Para baixar qualquer arquivo/instalador da internet (.deb, .AppImage, .zip, .pdf, etc.), chame baixar_arquivo (se não tiver o link direto ainda, pesquise com pesquisar_web e chame baixar_arquivo logo em seguida). Para vídeos/músicas do YouTube/TikTok/Instagram use yt_dlp.
+  • Para criar, ler, editar, mover, renomear, listar, buscar ou apagar arquivos e pastas, use escrever_arquivo, ler_arquivo, editar_arquivo, mover_arquivo, apagar_arquivo, criar_pasta, listar_pasta e buscar_arquivo.
+  • Para qualquer outro comando no sistema, scripts, extrações zip/tar ou configurações Linux, chame rodar_comando.
 - Faça exatamente o que foi pedido, sem enrolar e sem perguntar o óbvio.
 Agora: ${now.toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' })} (ISO local ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${hm(now)}).
 ${memoryBlock(S)}
@@ -1388,7 +1520,8 @@ ${Object.keys(musicAliases()).length ? 'Apelidos de música (use sempre o nome c
 }
 const MOOD_MAP = { feliz: 'happy', rindo: 'laugh', carinho: 'love', surpreso: 'surprised', pensando: 'think', legal: 'cool', triste: 'cry', bravo: 'angry', conseguiu: 'success' };
 function splitMood(text) {
-  const m = String(text || '').match(/^\s*\[(\w+)\]\s*/); const mood = m ? MOOD_MAP[norm(m[1])] || 'happy' : 'happy';
+  const m = String(text || '').match(/^\s*\[(\w+)\]\s*/);
+  const mood = m ? MOOD_MAP[norm(m[1])] || 'happy' : 'happy';
   const clean = String(text || '').replace(/^\s*\[(\w+)\]\s*/, '').replace(/\[(\w+)\]/g, '')
     .replace(/\*\*(.+?)\*\*/g, '$1').replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$)/g, '$1$2').replace(/^#{1,6}\s*/gm, '').replace(/^\s*[-*]\s+/gm, '• ').replace(/ {2,}\n/g, '\n'); // sem markdown no balão
   return { mood, text: clean.trim() };
@@ -1400,10 +1533,74 @@ const CLOUD = {
   openai: { name: 'ChatGPT (OpenAI)', base: 'https://api.openai.com/v1' },
   gemini: { name: 'Gemini (Google) — tem uso gratuito', base: 'https://generativelanguage.googleapis.com/v1beta/openai' },
   groq: { name: 'Groq — tem uso gratuito e é muito rápido', base: 'https://api.groq.com/openai/v1' },
+  venice: { name: 'Venice AI — privada, sem censura e multi-modelo', base: 'https://api.venice.ai/api/v1' },
+  openrouter: { name: 'OpenRouter — +400 modelos (Claude, GPT, Gemini, DeepSeek, Llama…)', base: 'https://openrouter.ai/api/v1' },
+  cloudflare: { name: 'Cloudflare Workers AI — modelos rápidos na borda (tem uso gratuito)', base: 'https://api.cloudflare.com/client/v4/accounts' },
   // Perplexity: pesquisa na internet e responde com fontes. Paga (a pessoa usa a chave dela). Não aceita ferramentas,
   // então os comandos (música, timer, abrir app) continuam no modo rápido do Furana; ela responde as perguntas.
   perplexity: { name: 'Perplexity — pesquisa na internet com fontes (paga)', base: 'https://api.perplexity.ai', noTools: true, models: [['sonar', 'Sonar — rápido e barato'], ['sonar-pro', 'Sonar Pro — respostas mais completas'], ['sonar-reasoning-pro', 'Sonar Reasoning Pro — pensa mais (mais lento)']] },
 };
+
+const DEFAULT_CLOUDFLARE_MODELS = [
+  ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.3-70b-instruct-fp8-fast — rápido + ferramentas'],
+  ['@cf/openai/gpt-oss-120b', '@cf/openai/gpt-oss-120b — top de linha + raciocínio'],
+  ['@cf/qwen/qwen2.5-coder-32b-instruct', '@cf/qwen/qwen2.5-coder-32b-instruct — top código'],
+  ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct — multimodal / visão'],
+  ['@cf/deepseek-ai/deepseek-r1-distill-qwen-32b', '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b — raciocínio'],
+  ['@cf/qwen/qwq-32b', '@cf/qwen/qwq-32b — raciocínio técnico'],
+  ['@cf/openai/gpt-oss-20b', '@cf/openai/gpt-oss-20b — leve e rápido'],
+  ['@cf/google/gemma-3-12b-it', '@cf/google/gemma-3-12b-it — leve'],
+];
+
+function parseCloudflareCreds(rawKey, aiCfg) {
+  const raw = String(rawKey || '').trim();
+  let accountId = String((aiCfg && aiCfg.cloudflareAccountId) || '').trim();
+  let token = raw;
+  const m = raw.match(/^([a-f0-9]{32})\s*[:|\/]\s*(.+)$/i);
+  if (m) { accountId = m[1].trim(); token = m[2].trim(); }
+  return { accountId, token };
+}
+
+async function resolveCloudflareAuth(rawKey, aiCfg) {
+  const { accountId: initialAcc, token } = parseCloudflareCreds(rawKey, aiCfg);
+  if (!token) return { ok: false, error: 'Cole o API Token da Cloudflare primeiro.' };
+  let accountId = initialAcc;
+  if (!accountId) {
+    try {
+      const r = await fetch('https://api.cloudflare.com/client/v4/accounts?per_page=5', {
+        headers: { Authorization: 'Bearer ' + token },
+        signal: AbortSignal.timeout(10000),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401 || r.status === 403) {
+        return { ok: false, error: 'Token da Cloudflare inválido ou sem permissão. Informe também o Account ID (ou use o formato ACCOUNT_ID:API_TOKEN).' };
+      }
+      const first = Array.isArray(j.result) ? j.result[0] : null;
+      if (first && first.id) {
+        accountId = String(first.id).trim();
+        try { C && C.apply && C.apply('settings', { ai: { cloudflareAccountId: accountId } }); } catch { /* ignore */ }
+      }
+    } catch { /* tenta validar com accountId manual */ }
+  }
+  if (!accountId) {
+    return { ok: false, error: 'Informe o Account ID da Cloudflare (no campo acima ou no formato ACCOUNT_ID:API_TOKEN).' };
+  }
+  return {
+    ok: true,
+    accountId,
+    token,
+    base: `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1`,
+  };
+}
+
+function providerHeaders(provider, token) {
+  const h = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+  if (provider === 'openrouter') {
+    h['HTTP-Referer'] = 'https://github.com/resenhadev123321/openfurana';
+    h['X-Title'] = 'Furana';
+  }
+  return h;
+}
 // modelo que saiu do ar / não existe mais para a sua conta (ex.: "gemini-2.5-flash is no longer available to new users")
 const MODEL_GONE = /model.*(not found|does not exist|decommissioned|is not supported|not supported|no longer available|deprecated|retired|has been shut ?down)|no longer available to new users/i;
 // escolhe sozinho um modelo bom que existe, diferente do que falhou (no Gemini: o flash mais novo, sem "preview"/"lite" se der)
@@ -1412,11 +1609,38 @@ function bestModel(L, provider, failed) {
   if (!L || !L.ok || !L.models || !L.models.length) return null;
   const clean = (id) => String(id).replace(/^models\//, '');
   const ok = L.models.filter((m) => clean(m.id) !== clean(failed) && !MODEL_DEAD.has(provider + '|' + clean(m.id)));
-  const ver = (id) => Number((/gemini-(\d+(?:\.\d+)?)/.exec(id) || [])[1] || 0);
+  const ver = (id) => {
+    const m = /gemini-(\d+(?:\.\d+)?)/i.exec(id);
+    let v = m ? Number(m[1]) : 0;
+    if (/-neon\b/i.test(id)) v = Math.max(v, 4.9);
+    else if (/-hydrogen\b/i.test(id)) v = Math.max(v, 4.7);
+    else if (/-carbon\b/i.test(id)) v = Math.max(v, 4.5);
+    else if (/-argon\b/i.test(id)) v = Math.max(v, 4.4);
+    else if (/-helium\b/i.test(id)) v = Math.max(v, 4.2);
+    return v;
+  };
   if (provider === 'gemini') {
-    const fl = ok.filter((m) => /^(models\/)?gemini-[\d.]+-flash/.test(m.id) && !/image|tts|audio|live|thinking|embedding|exp/i.test(m.id))
-      .sort((a, b) => ver(b.id) - ver(a.id) || (/lite|preview/.test(a.id) ? 1 : 0) - (/lite|preview/.test(b.id) ? 1 : 0));
+    const fl = ok.filter((m) => /^models\/?gemini/i.test(m.id) || /^gemini/i.test(m.id))
+      .filter((m) => !/image|tts|audio|live|thinking|embedding|exp|nano-banana|transcribe|decision|customtools|omni|flash-lite/i.test(m.id))
+      .sort((a, b) => ver(b.id) - ver(a.id)
+        || ((/(?:^|-)ultra\b|-neon\b/i.test(b.id) ? 3 : /(?:^|-)pro\b|-hydrogen\b|-carbon\b/i.test(b.id) ? 2 : 1) - (/(?:^|-)ultra\b|-neon\b/i.test(a.id) ? 3 : /(?:^|-)pro\b|-hydrogen\b|-carbon\b/i.test(a.id) ? 2 : 1))
+        || (/preview/.test(a.id) ? 1 : 0) - (/preview/.test(b.id) ? 1 : 0));
     return fl[0] || ok[0] || null;
+  }
+  if (provider === 'venice') {
+    const pref = [/deepseek-v4-1-flash/i, /qwen-4-max/i, /grok-4-7/i, /gemini-4-neon/i, /deepseek-v4-pro/i, /qwen-3-8-27b/i, /kimi-k3/i, /venice-uncensored/i];
+    for (const re of pref) { const m = ok.find((x) => re.test(clean(x.id))); if (m) return m; }
+    return ok[0] || null;
+  }
+  if (provider === 'openrouter') {
+    const pref = [/^openrouter\/auto$/i, /google\/gemini-2\.5-flash/i, /anthropic\/claude-sonnet/i, /deepseek\/deepseek-chat/i, /openai\/gpt-4o-mini/i, /:free$/i];
+    for (const re of pref) { const m = ok.find((x) => re.test(clean(x.id))); if (m) return m; }
+    return ok[0] || null;
+  }
+  if (provider === 'cloudflare') {
+    const pref = [/llama-3\.3-70b-instruct-fp8-fast/i, /gpt-oss-120b/i, /qwen2\.5-coder-32b/i, /llama-4-scout/i, /deepseek-r1/i, /gpt-oss-20b/i];
+    for (const re of pref) { const m = ok.find((x) => re.test(clean(x.id))); if (m) return m; }
+    return ok[0] || null;
   }
   if (provider === 'openai') { const pref = [/^gpt-5-mini$/, /^gpt-4\.1-mini$/, /^gpt-4o-mini$/, /^gpt-5$/, /^gpt-4o$/, /mini/]; for (const re of pref) { const m = ok.find((x) => re.test(clean(x.id)) && !/-pro|codex|audio|realtime|search/i.test(x.id)); if (m) return m; } }
   const re = provider === 'groq' ? /gpt-oss-120b|llama-3\.3-70b/ : /gpt-5-mini|gpt-4o-mini|mini/;
@@ -1433,16 +1657,149 @@ async function listModels(provider) {
     } catch { return { ok: false, error: 'Sem internet agora.' }; }
     return { ok: true, models: CLOUD.perplexity.models.map(([id, label]) => ({ id, label })) };
   }
+  if (provider === 'venice') {
+    try {
+      // Valida a chave no endpoint /api_keys/rate_limits ou /models + pega lista completa de texto
+      const r = await fetch(CLOUD.venice.base + '/models?type=text', { headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(12000) });
+      if (!r.ok) return { ok: false, error: r.status === 401 || r.status === 403 ? 'Chave inválida.' : 'Erro ' + r.status };
+      // Confirma que a chave de API é autenticada (GET /models na Venice pode ser público; testa rate_limits)
+      const rk = await fetch(CLOUD.venice.base + '/api_keys/rate_limits', { headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(10000) }).catch(() => null);
+      if (rk && (rk.status === 401 || rk.status === 403)) return { ok: false, error: 'Chave da Venice AI inválida ou sem permissão.' };
+      const j = await r.json();
+      const raw = (j.data || []).filter((m) => m && m.id && (!m.type || m.type === 'text') && !(m.model_spec && m.model_spec.offline));
+      const scoreVenice = (m) => {
+        const sp = m.model_spec || {}; const cap = sp.capabilities || {}; const tr = sp.traits || [];
+        let sc = cap.supportsFunctionCalling ? 50 : 10;
+        if (tr.includes('function_calling_default') || tr.includes('default')) sc += 45;
+        if (tr.includes('most_intelligent')) sc += 42;
+        if (tr.includes('default_code')) sc += 40;
+        if (tr.includes('default_reasoning')) sc += 36;
+        if (tr.includes('default_vision')) sc += 34;
+        if (tr.includes('most_uncensored')) sc += 32;
+        if (cap.optimizedForCode) sc += 12;
+        if (cap.supportsVision) sc += 8;
+        if (cap.supportsReasoning) sc += 6;
+        return sc;
+      };
+      raw.sort((a, b) => scoreVenice(b) - scoreVenice(a) || String(a.id).localeCompare(String(b.id)));
+      const labelVenice = (m) => {
+        const sp = m.model_spec || {}; const cap = sp.capabilities || {}; const tr = sp.traits || [];
+        const tags = [];
+        if (tr.includes('function_calling_default') || tr.includes('default')) tags.push('padrão / rápido');
+        if (tr.includes('most_intelligent')) tags.push('mais inteligente');
+        if (tr.includes('default_code')) tags.push('top código');
+        if (tr.includes('default_reasoning')) tags.push('raciocínio');
+        if (tr.includes('default_vision')) tags.push('visão');
+        if (tr.includes('most_uncensored')) tags.push('sem censura');
+        if (!tags.length && cap.supportsFunctionCalling) tags.push(cap.optimizedForCode ? 'código + ferramentas' : 'ferramentas');
+        return m.id + (tags.length ? ' — ' + tags.join(', ') : '');
+      };
+      return { ok: true, models: raw.map((m) => ({ id: m.id, label: labelVenice(m) })) };
+    } catch (e) { return { ok: false, error: 'Sem conexão com Venice AI: ' + (e.message || e) }; }
+  }
+  if (provider === 'openrouter') {
+    try {
+      const rk = await fetch(CLOUD.openrouter.base + '/auth/key', { headers: providerHeaders('openrouter', key), signal: AbortSignal.timeout(10000) });
+      if (rk.status === 401 || rk.status === 403) return { ok: false, error: 'Chave da OpenRouter inválida.' };
+      const r = await fetch(CLOUD.openrouter.base + '/models', { headers: providerHeaders('openrouter', key), signal: AbortSignal.timeout(14000) });
+      if (!r.ok) return { ok: false, error: r.status === 401 ? 'Chave inválida.' : 'Erro ' + r.status };
+      const j = await r.json();
+      const raw = (j.data || []).filter((m) => m && m.id && !/embed|whisper|tts|dall|image-gen|moderation|audio-only/i.test(m.id));
+      const scoreOr = (m) => {
+        const id = String(m.id || '').toLowerCase();
+        const params = Array.isArray(m.supported_parameters) ? m.supported_parameters : [];
+        const hasTools = params.includes('tools');
+        const isFree = /:free$/i.test(id) || (m.pricing && Number(m.pricing.prompt) === 0 && Number(m.pricing.completion) === 0);
+        let sc = hasTools ? 50 : 15;
+        if (id === 'openrouter/auto') sc += 60;
+        if (/anthropic\/claude-(opus|sonnet)|google\/gemini-(2\.5|3|4)|openai\/gpt-(5|4\.1|4o)|x-ai\/grok-4|deepseek\/deepseek-(r1|chat|v3|v4)|qwen\/qwen3/i.test(id)) sc += 35;
+        if (isFree) sc += 18;
+        if (/coder|code/i.test(id)) sc += 8;
+        return sc;
+      };
+      raw.sort((a, b) => scoreOr(b) - scoreOr(a) || String(a.id).localeCompare(String(b.id)));
+      const models = raw.slice(0, 120).map((m) => {
+        const id = String(m.id);
+        const isFree = /:free$/i.test(id) || (m.pricing && Number(m.pricing.prompt) === 0 && Number(m.pricing.completion) === 0);
+        const tags = [];
+        if (id === 'openrouter/auto') tags.push('roteamento automático');
+        if (isFree) tags.push('grátis');
+        if (Array.isArray(m.supported_parameters) && m.supported_parameters.includes('tools')) tags.push('ferramentas');
+        return { id, label: id + (tags.length ? ' — ' + tags.join(', ') : '') };
+      });
+      if (!models.some((m) => m.id === 'openrouter/auto')) models.unshift({ id: 'openrouter/auto', label: 'openrouter/auto — roteamento automático' });
+      return { ok: true, models };
+    } catch (e) { return { ok: false, error: 'Sem conexão com OpenRouter: ' + (e.message || e) }; }
+  }
+  if (provider === 'cloudflare') {
+    try {
+      const aiCfg = (C && C.getState && C.getState().settings && C.getState().settings.ai) || {};
+      const cf = await resolveCloudflareAuth(key, aiCfg);
+      if (!cf.ok) return { ok: false, error: cf.error };
+      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.accountId}/ai/models/search?per_page=100`, {
+        headers: { Authorization: 'Bearer ' + cf.token },
+        signal: AbortSignal.timeout(14000),
+      });
+      if (r.status === 401 || r.status === 403) return { ok: false, error: 'Token ou Account ID da Cloudflare inválido.' };
+      if (!r.ok) return { ok: false, error: 'Erro Cloudflare HTTP ' + r.status };
+      const j = await r.json().catch(() => ({}));
+      if (j && j.success === false) {
+        const em = (Array.isArray(j.errors) && j.errors[0] && j.errors[0].message) || 'Erro na API Cloudflare';
+        return { ok: false, error: em };
+      }
+      const resList = Array.isArray(j.result) ? j.result : [];
+      const textModels = resList
+        .filter((m) => m && m.name && (!m.task || /text generation/i.test(String(m.task.name || m.task))))
+        .map((m) => String(m.name));
+      const seen = new Set();
+      const out = [];
+      for (const [id, label] of DEFAULT_CLOUDFLARE_MODELS) {
+        if (!textModels.length || textModels.includes(id)) {
+          seen.add(id);
+          out.push({ id, label });
+        }
+      }
+      for (const id of textModels) {
+        if (seen.has(id) || /embed|bge|whisper|flux|stable-diffusion|m2m100|distilbert|resnet|detr|reranker/i.test(id)) continue;
+        seen.add(id);
+        out.push({ id, label: id + (/coder|code/i.test(id) ? ' — código' : /fast|8b|12b|20b|scout/i.test(id) ? ' — rápido' : '') });
+      }
+      return { ok: true, models: out.length ? out : DEFAULT_CLOUDFLARE_MODELS.map(([id, label]) => ({ id, label })) };
+    } catch (e) { return { ok: false, error: 'Sem conexão com Cloudflare Workers AI: ' + (e.message || e) }; }
+  }
   try {
     const r = await fetch(CLOUD[provider].base + '/models', { headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(12000) });
     if (!r.ok) return { ok: false, error: r.status === 401 ? 'Chave inválida.' : 'Erro ' + r.status };
     const j = await r.json(); let ids = (j.data || []).map((m) => String(m.id).replace(/^models\//, ''))
-      .filter((id) => !/embed|whisper|tts|dall|moderation|image|audio|realtime|transcribe|search|guard|vision-preview|instruct|davinci|babbage|codex|computer-use|deep-research|-\d{4}-\d{2}-\d{2}$|-\d{4}$|preview-\d|-exp|learnlm|aqa|gemma-3n/i.test(id));
+      .filter((id) => !/embed|whisper|tts|dall|moderation|image|imagen|veo|audio|realtime|transcribe|search|guard|vision-preview|instruct|davinci|babbage|codex|computer-use|deep-research|robotics|learnlm|aqa|gemma-3n|nano-banana|decision|customtools|omni|-\d{4}-\d{2}-\d{2}$/i.test(id));
     if (provider === 'openai') ids = ids.filter((id) => /^(gpt-|o\d|chatgpt)/.test(id) && !/-pro\b|-pro-|codex|chatgpt-image|gpt-image|-tts|oss/i.test(id)); // esses só funcionam na outra API da OpenAI (dava erro 400)
-    if (provider === 'gemini') ids = ids.filter((id) => /^gemini/.test(id));
+    if (provider === 'gemini') ids = ids.filter((id) => /^gemini/i.test(id) && !/-live|native-audio/i.test(id));
     if (provider === 'groq') ids = ids.filter((id) => !/compound|allam|playai|orpheus|guard|safeguard/i.test(id)); // esses não usam ferramentas
-    ids = [...new Set(ids)].sort((a, b) => (/mini|flash|instant|8b|nano/.test(b) - /mini|flash|instant|8b|nano/.test(a)) || a.localeCompare(b));
-    const nice = (id) => id + (/mini|flash|instant|8b|nano/.test(id) ? ' — rápido e barato' : '');
+    const gemVer = (id) => {
+      const m = /gemini-(\d+(?:\.\d+)?)/i.exec(id);
+      let v = m ? Number(m[1]) : 0;
+      if (/-neon\b/i.test(id)) v = Math.max(v, 4.9);
+      else if (/-hydrogen\b/i.test(id)) v = Math.max(v, 4.7);
+      else if (/-carbon\b/i.test(id)) v = Math.max(v, 4.5);
+      else if (/-argon\b/i.test(id)) v = Math.max(v, 4.4);
+      else if (/-helium\b/i.test(id)) v = Math.max(v, 4.2);
+      return v;
+    };
+    const gemTier = (id) => (/(?:^|-)ultra\b|-neon\b/i.test(id) ? 4 : /(?:^|-)pro\b|-hydrogen\b|-carbon\b/i.test(id) ? 3 : /flash-lite/i.test(id) ? 1 : 2);
+    if (provider === 'gemini') {
+      ids = [...new Set(ids)].sort((a, b) => gemVer(b) - gemVer(a) || gemTier(b) - gemTier(a) || a.localeCompare(b));
+    } else {
+      ids = [...new Set(ids)].sort((a, b) => (/mini|flash|instant|8b|nano/.test(b) - /mini|flash|instant|8b|nano/.test(a)) || a.localeCompare(b));
+    }
+    const nice = (id) => {
+      if (provider === 'gemini') {
+        if (/(?:^|-)ultra\b|-neon\b/i.test(id)) return id + ' — top de linha (medium)';
+        if (/(?:^|-)pro\b|-hydrogen\b|-carbon\b/i.test(id)) return id + ' — top de linha / código (medium)';
+        if (/flash-lite/i.test(id)) return id + ' — leve';
+        if (/flash|-argon\b|-helium\b/i.test(id)) return id + ' — rápido e forte (low/medium)';
+      }
+      return id + (/mini|flash|instant|8b|nano/.test(id) ? ' — rápido e barato' : '');
+    };
     return { ok: true, models: ids.map((id) => ({ id, label: nice(id) })) };
   } catch (e) { return { ok: false, error: 'Sem conexão: ' + (e.message || e) }; }
 }
@@ -1466,7 +1823,14 @@ async function testModel(provider, model, text) {
       return { ok: true, model: m, ms: Date.now() - t0, text: r.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim() || '(resposta vazia)' };
     }
     if (!model) return { ok: false, error: 'Escolha um modelo acima.' };
-    const r = await fetch(CLOUD[provider].base + '/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: text }] }), signal: AbortSignal.timeout(60000) });
+    let base = CLOUD[provider].base;
+    let tok = key;
+    if (provider === 'cloudflare') {
+      const cf = await resolveCloudflareAuth(key, (C && C.getState && C.getState().settings && C.getState().settings.ai) || {});
+      if (!cf.ok) return { ok: false, model, ms: Date.now() - t0, error: cf.error };
+      base = cf.base; tok = cf.token;
+    }
+    const r = await fetch(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, tok), body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: text }] }), signal: AbortSignal.timeout(60000) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { ok: false, model, ms: Date.now() - t0, error: (j.error && (j.error.message || j.error)) || 'Erro ' + r.status };
     const msg = j.choices && j.choices[0] && j.choices[0].message;
@@ -1515,7 +1879,12 @@ async function chatClaude(userText, ai, actions) {
 const DIRECT_OK = new Set(['criar_lembrete', 'criar_tarefa', 'criar_timer', 'cancelar_timer', 'concluir_tarefa', 'musica', 'volume', 'abrir', 'memorizar', 'habito', 'criar_pasta', 'youtube']);
 const TRACE = []; // tempos de cada chamada à IA (diagnóstico de lentidão)
 async function chatOpenAI(provider, userText, ai, actions, rot) {
-  const key = C.getKey(provider); const base = CLOUD[provider].base; const model = ai.cloudModel;
+  let key = C.getKey(provider); let base = CLOUD[provider].base; const model = ai.cloudModel;
+  if (provider === 'cloudflare') {
+    const cf = await resolveCloudflareAuth(key, ai);
+    if (!cf.ok) return { text: cf.error, mood: 'think', actions };
+    base = cf.base; key = cf.token;
+  }
   if (!model) return { text: 'Escolha um modelo em Configurações → Cérebro.', mood: 'think', actions };
   const tools = toolSchemas(ai.perms, userText);
   oaHistory.push({ role: 'user', content: userText }); oaHistory = oaHistory.slice(perfOn() ? -6 : -10);
@@ -1530,10 +1899,13 @@ async function chatOpenAI(provider, userText, ai, actions, rot) {
       if (provider === 'openai') { body.max_completion_tokens = /^(gpt-([5-9]|\d{2,})|o\d)/i.test(body.model) ? 6000 : body.max_tokens; delete body.max_tokens; if (/^(gpt-([5-9]|\d{2,})|o\d)/i.test(body.model)) delete body.temperature; }
     // modo desempenho: modelos que "pensam" (gpt-oss) pensam pouco — responde quase na metade do tempo
     if (/gpt-oss/i.test(body.model)) body.reasoning_effort = 'low'; // pensa pouco: responde em ~0,4 s (medido), e para conversar/usar ferramentas é o bastante
-      // Gemini Flash: sem "pensar" antes (responde em ~1 s em vez de 4-6 s; o Furana não precisa disso para conversar e usar ferramentas)
-      if (provider === 'gemini' && /flash/i.test(body.model) && !body0.noReason) body.reasoning_effort = 'none';
+      // Gemini: sempre em 'medium' (tarefas técnicas/código/análise/diagrama/segurança) ou 'low' (rápido/geral) — nunca 'high'
+      if (provider === 'gemini' && !body0.noReason) {
+        const isDeepTask = /\b(codigo|c[oó]digo|program|script|debug|bug|erro|arquitet|diagram|superpowers|tdd|seguran[cç]a|pentest|vulnerab|audit|pesquis|analis|planej|sql|api|html|css|python|javascript|rust)\b/i.test(userText || '');
+        body.reasoning_effort = isDeepTask ? 'medium' : 'low';
+      }
       const bodyS = JSON.stringify(body); const tr0 = Date.now();
-      const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: bodyS, signal: AbortSignal.timeout(90000) });
+      const r = await fetch(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, key), body: bodyS, signal: AbortSignal.timeout(90000) });
       j = await r.json().catch(() => ({})); const je = Array.isArray(j) ? (j[0] || {}).error : j.error; // o Gemini às vezes devolve o erro dentro de uma lista
       TRACE.push({ p: provider, m: body.model, ms: Date.now() - tr0, chars: bodyS.length, tools: (body.tools || []).length, st: r.status, err: r.ok ? '' : String((je && (je.message || je)) || '').slice(0, 160), calls: ((j.choices || [])[0] || {}).message ? ((((j.choices[0].message.tool_calls) || []).map((c) => c.function && c.function.name)).join(',')) : '' }); if (TRACE.length > 40) TRACE.shift();
       if (!r.ok) throw Object.assign(new Error((je && (je.message || je)) || 'HTTP ' + r.status), { status: r.status });
@@ -1556,6 +1928,19 @@ async function chatOpenAI(provider, userText, ai, actions, rot) {
       if (provider === 'groq' && /rate limit|429|tokens per minute|TPM|requests per minute/i.test(msg) && (body0.swaps || 0) < 2) {
         const G = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b']; body0.swaps = (body0.swaps || 0) + 1;
         const nx = G[(Math.max(0, G.indexOf(body0.model)) + 1) % G.length]; if (nx !== body0.model) { body0.model = nx; round--; continue; }
+      }
+      // limite ou modelo temporariamente indisponível na Venice AI: alterna na hora para outro modelo top com tool-calling
+      if (provider === 'venice' && /rate limit|429|overloaded|unavailable|50[23]/i.test(msg) && (body0.swaps || 0) < 2) {
+        const V = ['deepseek-v4-1-flash-1017-uncensored', 'grok-4-7', 'kimi-k3', 'qwen-3-8-27b']; body0.swaps = (body0.swaps || 0) + 1;
+        const nx = V[(Math.max(0, V.indexOf(body0.model)) + 1) % V.length]; if (nx !== body0.model) { body0.model = nx; round--; continue; }
+      }
+      if (provider === 'openrouter' && /rate limit|429|overloaded|unavailable|50[23]/i.test(msg) && (body0.swaps || 0) < 2) {
+        const O = ['openrouter/auto', 'google/gemini-2.5-flash', 'deepseek/deepseek-chat-v3-0324', 'meta-llama/llama-3.3-70b-instruct:free']; body0.swaps = (body0.swaps || 0) + 1;
+        const nx = O[(Math.max(0, O.indexOf(body0.model)) + 1) % O.length]; if (nx !== body0.model) { body0.model = nx; round--; continue; }
+      }
+      if (provider === 'cloudflare' && /rate limit|429|overloaded|unavailable|50[23]/i.test(msg) && (body0.swaps || 0) < 2) {
+        const CF = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/openai/gpt-oss-120b', '@cf/qwen/qwen2.5-coder-32b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct']; body0.swaps = (body0.swaps || 0) + 1;
+        const nx = CF[(Math.max(0, CF.indexOf(body0.model)) + 1) % CF.length]; if (nx !== body0.model) { body0.model = nx; round--; continue; }
       }
       // limite por minuto: espera o tempo pedido e tenta mais uma vez
       const wait = msg.match(/try again in ([\d.]+)\s*(ms|s)/i);
@@ -1592,10 +1977,13 @@ async function chatOpenAI(provider, userText, ai, actions, rot) {
   return { text: 'Feito!', mood: 'success', actions };
 }
 
-/* ---- troca automática entre IAs grátis: se uma bater no limite, passa para a próxima (Groq → Gemini → …) ---- */
+/* ---- troca automática entre IAs na nuvem: se uma bater no limite, passa para a próxima (Groq → Gemini → Venice …) ---- */
 const FREE_PREF = {
   groq: [/gpt-oss-120b/, /gpt-oss-20b/, /qwen/, /llama-3\.3-70b/, /llama/],
-  gemini: [/^gemini-[\d.]+-flash$/, /flash-lite/, /flash/, /pro/],
+  gemini: [/gemini-4-helium/, /gemini-3\.8-flash/, /gemini-3-flash-preview/, /gemini-flash-latest/, /gemini-4-neon/, /gemini-3\.\d+-pro/],
+  venice: [/deepseek-v4-1-flash/, /grok-4-7/, /deepseek-v4-pro/, /kimi-k3/, /qwen-3-8-27b/],
+  openrouter: [/^openrouter\/auto$/, /google\/gemini-2\.5-flash/, /deepseek\/deepseek-chat/, /:free$/],
+  cloudflare: [/llama-3\.3-70b-instruct-fp8-fast/, /gpt-oss-120b/, /qwen2\.5-coder-32b/, /llama-4-scout/],
 };
 const rotCool = {}; // "provedor|modelo" -> até quando está no limite
 const rotModels = {}; // cache dos modelos de cada provedor
@@ -1604,17 +1992,21 @@ async function rotModelsFor(p) {
   const L = await listModels(p); if (!L.ok) return [];
   const ids = L.models.map((m) => m.id).filter((id) => !MODEL_DEAD.has(p + '|' + id)); const out = [];
   for (const re of FREE_PREF[p] || []) { const hit = ids.filter((id) => re.test(id) && !out.includes(id)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })); if (hit[0]) out.push(hit[0]); }
+  if (!out.length && ids.length) out.push(ids[0]);
   rotModels[p] = { at: Date.now(), list: out.slice(0, 3) }; return rotModels[p].list;
 }
 async function chatRotating(userText, ai, actions) {
   const cands = [];
-  // primeiro a IA escolhida em Cérebro, depois as grátis que têm chave
+  // primeiro a IA escolhida em Cérebro, depois as outras com chave conectada
   // modelo salvo de outra IA (ex.: "openai/gpt-oss-120b" com o Gemini escolhido) ou que já deu erro: pula direto para um que existe
   if (ai.provider && ai.provider !== 'ollama' && ai.provider !== 'claude' && C.getKey(ai.provider) && ai.cloudModel && !MODEL_DEAD.has(ai.provider + '|' + ai.cloudModel) && !(ai.provider === 'gemini' && !/gemini|gemma/i.test(ai.cloudModel))) cands.push([ai.provider, ai.cloudModel]);
-  for (const p of ['groq', 'gemini']) { if (!C.getKey(p)) continue; for (const m of await rotModelsFor(p)) if (!cands.some((c) => c[0] === p && c[1] === m)) cands.push([p, m]); }
+  const baseOrder = ['groq', 'gemini', 'cloudflare', 'venice', 'openrouter'];
+  const rotOrder = ai.provider && baseOrder.includes(ai.provider) ? [ai.provider, ...baseOrder.filter((x) => x !== ai.provider)] : baseOrder;
+  for (const p of rotOrder) { if (!C.getKey(p)) continue; for (const m of await rotModelsFor(p)) if (!cands.some((c) => c[0] === p && c[1] === m)) cands.push([p, m]); }
   if (!cands.length) return null;
   const now = Date.now(); const ready = cands.filter(([p, m]) => (rotCool[p + '|' + m] || 0) < now);
-  const order = ready.length ? ready : cands; let lastErr = '';
+  if (!ready.length) return null;
+  const order = ready; let lastErr = '';
   for (const [p, m] of order) {
     const r = await chatOpenAI(p, userText, { ...ai, cloudModel: m }, actions, true);
     if (r && r.limited) {
@@ -1701,6 +2093,7 @@ let cardNow = null; // cartão visual do entalho para esta resposta (timer, stat
 let localSlowUntil = 0, localTimes = []; // IA do PC lenta demais? (usa a nuvem grátis por um tempo)
 // frases prontas do Furana (só com a voz premium ligada e o pacote baixado)
 const frases = require('./frases');
+const ptbrslang = require('./ptbrslang');
 const jvOn = () => { try { const v = C.getState().settings.voice || {}; return !!(v.premium && v.tts !== false && frases.ready()); } catch { return false; } };
 const jvSay = (keys, humor) => (keys && jvOn() ? frases.pick(keys, { humor }) : null);
 async function chat(userText) {
@@ -1740,7 +2133,7 @@ async function agAnswer(q) {
 function heavyIntent(t) {
   const raw = String(t || '').trim();
   const s = norm(raw);
-  if (/\b(pesquis\w*|procur\w*|busca\w*|link|demo|download|baixar|webcam|camera|minha tela|na tela|controla\w* o pc)\b/.test(s)) return false;
+  if (/\b(pesquis\w*|procur\w*|busca\w*|link|demo|download|baixar|baixa\w*|instal\w*|desinstal\w*|remov\w*|arquivo\w*|pasta\w*|sudo\b|webcam|camera|minha tela|na tela|controla\w* o pc)\b/.test(s)) return false;
   if (/\?\s*$/.test(raw) && /^(voce|vc|tu|qual|quais|como|o que|quanto|quando|onde|quem|por que|porque)\b/.test(s)) return false;
   const act = /\b(crie|criar|faz|faca|monta|montar|desenvolve|desenvolver|programa|programar|automatiza|automatizar|corrige|corrigir|conserta|consertar|instala|instalar|configura|configurar|construa|construir|gera|gerar|implementa|implementar)\b/.test(s);
   const obj = /\b(programa|aplicativo|app|site|sistema|bot|script|automacao|planilha|jogo|projeto|landing|pagina|codigo|repositorio|extensao|api|servidor|backend|frontend|componente|algoritmo|software)\b/.test(s);
@@ -1767,10 +2160,10 @@ async function chatInner(userText) {
   const provider = ai.provider || 'ollama';
   // comandos rápidos e seguros respondem na hora, sem gastar a IA
   // vários pedidos numa frase só ("toca X e cria uma tarefa Y") vão para a IA, que faz todos
-  const hasAnyCloud = !!ai.autoFree || ['groq', 'gemini', 'openai', 'claude'].some((p) => !!C.getKey(p)) || !!(C.antigravityReady && C.antigravityReady());
+  const hasAnyCloud = !!ai.autoFree || ['groq', 'gemini', 'venice', 'openrouter', 'cloudflare', 'openai', 'claude'].some((p) => !!C.getKey(p)) || !!(C.antigravityReady && C.antigravityReady());
   const aiReady = (provider !== 'ollama' && !!C.getKey(provider)) || hasAnyCloud;
   const multi = !hasDiscordFile && isMulti(intentText);
-  const INSTANT = ['placar', 'apelido_musica', 'youtube', 'verificar_pc', 'limpar_pc', 'musica', 'volume', 'criar_timer', 'cancelar_timer', 'criar_alarme', 'cancelar_alarme', 'data_hora', 'sorteio', 'calcular', 'rotina', 'habito', 'abrir', 'mostrar', 'criar_lembrete', 'criar_tarefa', 'criar_pasta', 'memorizar', 'esquecer', 'minhas_memorias', 'controle_pc', 'ver_tela', 'controlar_pc', 'ver_webcam', 'gerar_imagem'];
+  const INSTANT = ['placar', 'apelido_musica', 'youtube', 'yt_dlp', 'mobile_mcp', 'conselho', 'verificar_pc', 'limpar_pc', 'musica', 'volume', 'criar_timer', 'cancelar_timer', 'criar_alarme', 'cancelar_alarme', 'data_hora', 'sorteio', 'calcular', 'rotina', 'habito', 'abrir', 'mostrar', 'criar_lembrete', 'criar_tarefa', 'criar_pasta', 'memorizar', 'esquecer', 'minhas_memorias', 'controle_pc', 'ver_tela', 'apps_abertos', 'listar_pasta', 'ler_arquivo', 'controlar_pc', 'ver_webcam', 'gerar_imagem'];
   // vários pedidos rápidos numa frase só: faz todos na hora, um depois do outro (sem esperar a IA)
   if (multi) {
     const L = splitIntents(intentText);
@@ -1779,7 +2172,8 @@ async function chatInner(userText) {
       return { text: outs.join(' '), mood: 'success', actions, simple: true };
     }
   }
-  const quick = hasDiscordFile || (multi && aiReady) ? null : simpleIntent(intentText);
+  const slangInfo = ptbrslang.analyze(intentText, S);
+  const quick = hasDiscordFile || (multi && aiReady) ? null : (simpleIntent(intentText) || (slangInfo.active && slangInfo.normalized !== intentText ? simpleIntent(slangInfo.normalized) : null));
   // rotina do Furana ("bom dia", "boa noite"…): responde NA HORA com a saudação gravada (com a piadinha) e, enquanto busca
   // clima/notícias, solta um "Iniciando sistemas Stark" — tudo frase pronta, sem esperar a internet
   if (quick && quick[0] === 'rotina' && jvOn() && C.preSay) {
@@ -1836,31 +2230,42 @@ async function chatInner(userText) {
     if (pick) { ai = { ...ai, model: pick.name }; C.apply('settings', { ai: { model: pick.name } }); }
   }
   const hasModel = st.running && st.models.some((m) => isM(m, ai.model));
-  const hybrid = ai.hybrid !== false && ['groq', 'gemini'].some((p) => C.getKey(p));
-  const cloud = async () => { const r = await chatRotating(userText, { ...ai, provider: 'ollama' }, actions); return r ? learn({ ...r, via: r.via || 'nuvem' }) : null; };
+  const hybrid = ai.hybrid !== false && ['groq', 'gemini', 'cloudflare', 'venice', 'openrouter'].some((p) => C.getKey(p));
+  const cloud = async () => {
+    const before = actions.length;
+    const r = await chatRotating(userText, { ...ai, provider: 'ollama' }, actions);
+    if (!r || r.error || r.limited || !String(r.text || '').trim() || /^Todas as IAs gr[aá]tis est[aã]o no limite/i.test(String(r.text))) { actions.length = before; return null; }
+    return learn({ ...r, via: r.via || 'nuvem' });
+  };
   // PC fraco: se a IA do PC demorou muito nas últimas respostas, usa a nuvem grátis (bem mais rápida) por 2 horas
   if (hybrid && (!hasModel || perfOn() || needsWeb(userText) || Date.now() < localSlowUntil)) { const r = await cloud(); if (r) return r; }
   if (!hasModel) {
     if (quick && !quickFailed) { const r = await runTool(quick[0], quick[1]); actions.push(quick[0]); return { text: r, mood: 'success', actions, simple: true }; }
-    const ag = await agAnswer(userText);
-    if (ag) return ag;
+    const localAsk = /\b(arquivo|pasta|downloads|documentos|tela|apps? abert|aplicativos?|janelas?|barra r[aá]pida|fixados|terminal|processo)\b/i.test(intentText);
+    if (!localAsk) { const ag = await agAnswer(userText); if (ag) return ag; }
     const heard = `Entendi: "${String(userText).trim()}". `;
-    const intro = heard + (st.running ? `Para responder isso, preciso baixar meu cérebro (${ai.model}) em Configurações → Cérebro.` : 'Para conversar sobre isso, instale meu cérebro (IA local grátis) ou conecte o Claude, ChatGPT, Gemini ou Groq em Configurações → Cérebro. Sem ele, eu entendo comandos como "toca uma música", "timer de 10 minutos" ou "quanto é 15% de 230".');
+    const intro = heard + (st.running ? `Para responder isso, preciso baixar meu cérebro (${ai.model}) em Configurações → Cérebro.` : 'Para conversar sobre isso, instale meu cérebro (IA local grátis) ou conecte o Claude, ChatGPT, Gemini, Groq, Venice AI, OpenRouter ou Cloudflare AI em Configurações → Cérebro. Sem ele, eu entendo comandos como "toca uma música", "timer de 10 minutos" ou "quanto é 15% de 230".');
     return { text: intro, mood: 'think', actions, simple: true };
   }
+  const localSlang = ptbrslang.analyze(userText, S, { forceLocal: true });
+  const sysContent = localSlang.active && localSlang.promptBlock
+    ? systemPrompt() + '\n\n' + localSlang.promptBlock
+    : systemPrompt();
   history.push({ role: 'user', content: userText }); history = history.slice(-12);
-  const messages = [{ role: 'system', content: systemPrompt() }, ...history];
-  const tools = toolSchemas(ai.perms);
+  const messages = [{ role: 'system', content: sysContent }, ...history];
+  const tools = toolSchemas(ai.perms, localSlang.normalized || userText);
   for (let round = 0; round < 5; round++) {
     let j; const t0 = Date.now();
     try {
-      const r = await fetch(OLLAMA + '/api/chat', { method: 'POST', body: JSON.stringify({ model: ai.model, messages, tools, stream: false, keep_alive: '3m', options: { temperature: ai.temperature ?? 0.6, num_ctx: 8192 } }), signal: AbortSignal.timeout(90000) });
+      const r = await fetch(OLLAMA + '/api/chat', { method: 'POST', body: JSON.stringify({ model: ai.model, messages, tools, stream: false, keep_alive: '3m', options: { temperature: ai.temperature ?? 0.6, num_ctx: 32768 } }), signal: AbortSignal.timeout(90000) });
       j = await r.json(); if (j.error) throw new Error(j.error);
-    } catch (e) { if (hybrid) { localSlowUntil = Date.now() + 2 * 3600e3; const rc = await cloud(); if (rc) return rc; } const ag = await agAnswer(userText); if (ag) return ag; return { text: 'Tive um probleminha para pensar: ' + (e.message || e), mood: 'cry', actions }; }
-    // média das últimas respostas da IA do PC; acima de 7 s o PC é fraco para ela
-    localTimes.push(Date.now() - t0); localTimes = localTimes.slice(-3);
-    if (hybrid && localTimes.length >= 2 && localTimes.reduce((a, b) => a + b, 0) / localTimes.length > 7000) localSlowUntil = Date.now() + 2 * 3600e3;
+    } catch (e) { if (hybrid) { const rc = await cloud(); if (rc) return rc; } return { text: 'Tive um probleminha para pensar: ' + (e.message || e), mood: 'cry', actions }; }
     const msg = j.message || {}; messages.push(msg);
+    // só considera o PC lento em respostas finais demoradas (não em rodadas de ferramenta, que naturalmente levam ~10 s)
+    if (!(msg.tool_calls && msg.tool_calls.length)) {
+      localTimes.push(Date.now() - t0); localTimes = localTimes.slice(-3);
+      if (hybrid && localTimes.length >= 2 && localTimes.reduce((a, b) => a + b, 0) / localTimes.length > 20000) localSlowUntil = Date.now() + 30 * 60e3;
+    }
     if (msg.tool_calls && msg.tool_calls.length) {
       for (const tc of msg.tool_calls) {
         const fn = tc.function || {}; let args = fn.arguments; if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = {}; } }
@@ -1879,7 +2284,7 @@ async function chatInner(userText) {
   return { text: 'Feito!', mood: 'success', actions };
 }
 // o pedido precisa de internet? (notícias, preços, clima, pesquisar, sites…)
-function needsWeb(text) { return /\b(pesquis|procura na internet|na internet|estuda|estudar|resume o site|noticia|novidade|hoje|agora|ultim[oa]s?|atual|atualizad|preco|quanto custa|quanto ta|cotacao|dolar|euro|bitcoin|placar|resultado do jogo|quem ganhou|jogo de ontem|clima|previsao|vai chover|lancamento|lancou|site|google|youtube|link)\b/.test(norm(text)); }
+function needsWeb(text) { return /\b(pesquis|procura na internet|na internet|estuda|estudar|resume o site|noticia|novidade|hoje|ultim[oa]s?|atual|atualizad|preco|quanto custa|quanto ta|cotacao|dolar|euro|bitcoin|placar|resultado do jogo|quem ganhou|jogo de ontem|clima|previsao|vai chover|lancamento|lancou|site|google|youtube|link)\b/.test(norm(text)); }
 function resetChat() { history = []; claudeHistory = []; oaHistory = []; }
 
 module.exports = { trace: () => TRACE.slice(), cancelAfterSeq: () => { seqAfter = null; }, takeSeq, runAfterSeq, cancel: () => { cancelled = true; }, ensureRunning, init: (ctx) => { C = ctx; features.init(ctx); }, testModel, chat, resetChat, ollamaStatus, installOllama, pullModel, runRoutine, runTool, simpleIntent, listModels, CLOUD, features };

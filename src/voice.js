@@ -1247,14 +1247,38 @@
   const PREM = new Map(); let premWired = false;
   const PREMIUM_DEFAULT = '82d13948027e4be69892dd3d0104e681'; // voz escolhida pelo dono (fish.audio/m/82d1…)
   function wirePremium() { if (premWired || !window.api || !api.onPremium) return; premWired = true; api.onPremium((m) => { const h = PREM.get(m.id); if (h) h(m); }); }
-  // fala no máximo ~520 caracteres (umas 5 frases, ~35 s): frases inteiras que cabem + "O resto está na tela." (o texto inteiro continua na tela)
-  // (antes eram 200: qualquer pergunta virava 1 frase + "o resto está na tela")
-  function fitSpeech(t, max = 320) { // fala no máximo ~3 frases curtas (~20 s); o texto completo fica na tela
-    if (t.length <= max) return t;
-    const tail = ' O resto está na tela.'; const lim = max - tail.length;
-    let out = ''; for (const p of t.match(/[^.!?…]+[.!?…]*\s*/g) || [t]) { if ((out + p).trim().length > lim) break; out += p; }
-    out = out.trim() || t.slice(0, lim - 1).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '') + '…';
-    return out + tail;
+  // Não corta mais a resposta nem acrescenta "O resto está na tela." — fala a resposta completa
+  function fitSpeech(t) {
+    return String(t || '').trim();
+  }
+  function splitSpeechChunks(t, max = 480) {
+    const clean = String(t || '').trim();
+    if (!clean) return [];
+    if (clean.length <= max) return [clean];
+    const parts = clean.match(/[^.!?…]+[.!?…]*\s*/g) || [clean];
+    const chunks = [];
+    let acc = '';
+    for (const p of parts) {
+      if ((acc + p).trim().length > max) {
+        if (acc.trim()) { chunks.push(acc.trim()); acc = ''; }
+        if (p.trim().length > max) {
+          let rest = p.trim();
+          while (rest.length > max) {
+            let cut = rest.lastIndexOf(' ', max);
+            if (cut < Math.floor(max * 0.5)) cut = max;
+            chunks.push(rest.slice(0, cut).trim());
+            rest = rest.slice(cut).trim();
+          }
+          if (rest) acc = rest + ' ';
+        } else {
+          acc = p;
+        }
+      } else {
+        acc += p;
+      }
+    }
+    if (acc.trim()) chunks.push(acc.trim());
+    return chunks;
   }
   // true = tocou (inteiro ou parte); false = não saiu nenhum áudio (aí usa a voz padrão). err = motivo
   function playPremium(text, o) {
@@ -1317,10 +1341,19 @@
     await startBarge(clean0);
     try {
       if (o.clip) { const ok = await playClip(o.clip, o); if (ok || seq !== speakSeq || stoppedAt > startedAt) return; }
-      // voz premium ligada: tenta o Fish primeiro; falhou, demorou ou sem crédito → segue para a voz padrão abaixo
+      // voz premium ligada: fala todos os trechos da resposta completa sem cortar nem dizer "O resto está na tela."
       if (o.premium) {
-        const r = await playPremium(fitSpeech(clean0), { ...o, premiumVoice: o.premiumVoice || PREMIUM_DEFAULT });
-        if (r.ok || seq !== speakSeq || stoppedAt > startedAt) return;
+        const premChunks = splitSpeechChunks(clean0, 480);
+        let okAny = false;
+        let lastRes = { ok: false, error: 'sem texto', code: 0 };
+        for (const ch of premChunks) {
+          if (seq !== speakSeq || stoppedAt > startedAt) return;
+          lastRes = await playPremium(ch, { ...o, premiumVoice: o.premiumVoice || PREMIUM_DEFAULT });
+          if (lastRes.ok) okAny = true;
+          else break;
+        }
+        if (okAny || seq !== speakSeq || stoppedAt > startedAt) return;
+        const r = lastRes;
         dbg('premium', r.error);
         const msg = r.code === 402 || /esgotad/i.test(r.error) ? 'Créditos de voz esgotados. Por enquanto falo com a voz padrão.' : 'A voz premium não respondeu (' + r.error + '). Falei com a voz padrão.';
         if (msg !== speak.premMsg || Date.now() - (speak.premAt || 0) > 10 * 60000) { speak.premMsg = msg; speak.premAt = Date.now(); opts.onError && opts.onError(msg); }

@@ -434,8 +434,166 @@ class PortalController:
         self.stream_id = None
 
 
+# ---------------------------------------------------------------------------
+# Plano B: /dev/uinput (teclado + mouse virtuais). Funciona em Wayland e X11 sem janela de permissão,
+# quando o portal RemoteDesktop é recusado/expira. Precisa de acesso de escrita a /dev/uinput.
+# ---------------------------------------------------------------------------
+import fcntl
+import struct
+
+_LET = "abcdefghijklmnopqrstuvwxyz"
+_LET_CODES = [30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50, 49, 24, 25, 16, 19, 31, 20, 22, 47, 17, 45, 21, 44]
+EV_KEY_MAP = {c: k for c, k in zip(_LET, _LET_CODES)}
+for i, c in enumerate("1234567890"):
+    EV_KEY_MAP[c] = 2 + i
+EV_KEY_MAP.update({" ": 57, "\n": 28, "\t": 15, "-": 12, "=": 13, "[": 26, "]": 27, ";": 39, "'": 40, "`": 41,
+                   "\\": 43, ",": 51, ".": 52, "/": 53})
+SHIFT_CHARS = {"!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6", "&": "7", "*": "8", "(": "9", ")": "0",
+               "_": "-", "+": "=", "{": "[", "}": "]", ":": ";", '"': "'", "~": "`", "|": "\\", "<": ",", ">": ".", "?": "/"}
+NAMED_KEYS = {"enter": 28, "return": 28, "escape": 1, "esc": 1, "tab": 15, "backspace": 14, "delete": 111, "del": 111,
+              "space": 57, "up": 103, "down": 108, "left": 105, "right": 106, "home": 102, "end": 107,
+              "pageup": 104, "pagedown": 109, "control": 29, "ctrl": 29, "alt": 56, "shift": 42, "meta": 125,
+              "super": 125, "command": 125, "win": 125}
+for _i in range(12):
+    NAMED_KEYS["f%d" % (_i + 1)] = 59 + _i if _i < 10 else 87 + (_i - 10)
+
+
+class UinputController:
+    def __init__(self, width: int = 1920, height: int = 1080):
+        self.w = max(1, int(width))
+        self.h = max(1, int(height))
+        self.fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+        UI_SET_EVBIT, UI_SET_KEYBIT, UI_SET_RELBIT, UI_SET_ABSBIT = 0x40045564, 0x40045565, 0x40045566, 0x40045567
+        for ev in (0, 1, 2, 3):  # SYN, KEY, REL, ABS
+            fcntl.ioctl(self.fd, UI_SET_EVBIT, ev)
+        for code in range(1, 249):
+            fcntl.ioctl(self.fd, UI_SET_KEYBIT, code)
+        for code in (0x110, 0x111, 0x112):
+            fcntl.ioctl(self.fd, UI_SET_KEYBIT, code)
+        for rel in (6, 8, 11):  # HWHEEL, WHEEL (REL_HWHEEL=6, REL_WHEEL=8)
+            fcntl.ioctl(self.fd, UI_SET_RELBIT, rel)
+        fcntl.ioctl(self.fd, UI_SET_ABSBIT, 0)
+        fcntl.ioctl(self.fd, UI_SET_ABSBIT, 1)
+        name = b"Furana Virtual Input".ljust(80, b"\0")
+        absmax = [0] * 64
+        absmin = [0] * 64
+        absmax[0] = self.w
+        absmax[1] = self.h
+        dev = name + struct.pack("<HHHHi", 0x03, 0x1234, 0x5678, 1, 0)
+        dev += struct.pack("<64i", *absmax) + struct.pack("<64i", *absmin) + struct.pack("<64i", *([0] * 64)) + struct.pack("<64i", *([0] * 64))
+        os.write(self.fd, dev)
+        fcntl.ioctl(self.fd, 0x5501)  # UI_DEV_CREATE
+        time.sleep(0.4)
+
+    def _ev(self, t, c, v):
+        os.write(self.fd, struct.pack("llHHi", 0, 0, t, c, v))
+
+    def _syn(self):
+        self._ev(0, 0, 0)
+
+    def move(self, x, y):
+        self._ev(3, 0, int(max(0, min(self.w, x))))
+        self._ev(3, 1, int(max(0, min(self.h, y))))
+        self._syn()
+
+    def button(self, btn, down):
+        self._ev(1, BTN_CODES[btn], 1 if down else 0)
+        self._syn()
+
+    def click(self, btn="left", count=1):
+        for _ in range(count):
+            self.button(btn, True)
+            time.sleep(0.03)
+            self.button(btn, False)
+            if count > 1:
+                time.sleep(0.06)
+
+    def drag(self, x1, y1, x2, y2):
+        self.move(x1, y1)
+        time.sleep(0.05)
+        self.button("left", True)
+        for i in range(1, 13):
+            t = i / 12
+            self.move(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)
+            time.sleep(0.015)
+        self.button("left", False)
+
+    def scroll(self, direction, amount=3):
+        rel = 8 if direction in ("up", "down") else 6
+        val = 1 if direction in ("up", "right") else -1
+        for _ in range(max(1, min(20, int(amount)))):
+            self._ev(2, rel, val)
+            self._syn()
+            time.sleep(0.02)
+
+    def _key(self, code, down):
+        self._ev(1, code, 1 if down else 0)
+        self._syn()
+
+    def _tap(self, code, shift=False):
+        if shift:
+            self._key(42, True)
+        self._key(code, True)
+        time.sleep(0.01)
+        self._key(code, False)
+        if shift:
+            self._key(42, False)
+        time.sleep(0.01)
+
+    def type_text(self, text):
+        for ch in str(text):
+            if ch in SHIFT_CHARS:
+                self._tap(EV_KEY_MAP[SHIFT_CHARS[ch]], True)
+            elif ch.lower() in EV_KEY_MAP:
+                self._tap(EV_KEY_MAP[ch.lower()], ch.isupper())
+            # caracteres fora do teclado US (acentos etc.) não são suportados neste plano B
+
+    def press_key(self, key, modifiers=None):
+        def code_of(k):
+            low = str(k or "").strip().lower()
+            if low in NAMED_KEYS:
+                return NAMED_KEYS[low]
+            if low in EV_KEY_MAP:
+                return EV_KEY_MAP[low]
+            raise ValueError(f"Unsupported key: {k}")
+        mods = [code_of(m) for m in (modifiers or [])]
+        code = code_of(key)
+        for m in mods:
+            self._key(m, True)
+            time.sleep(0.015)
+        self._key(code, True)
+        time.sleep(0.025)
+        self._key(code, False)
+        for m in reversed(mods):
+            time.sleep(0.015)
+            self._key(m, False)
+
+    def close(self):
+        try:
+            fcntl.ioctl(self.fd, 0x5502)  # UI_DEV_DESTROY
+            os.close(self.fd)
+        except Exception:
+            pass
+
+
+
 def main():
     ctrl = PortalController()
+    uin = None
+    scr = {"w": 1920, "h": 1080}
+
+    def inp():
+        # entrada: portal quando a sessão existe; senão /dev/uinput
+        if ctrl.session_path and ctrl.stream_id is not None:
+            return ctrl
+        return uin
+
+    def ensure_uinput():
+        nonlocal uin
+        if uin is None:
+            uin = UinputController(scr["w"], scr["h"])
+        return uin
+
     for raw in sys.stdin:
         raw = raw.strip()
         if not raw:
@@ -447,36 +605,50 @@ def main():
             cmd = msg.get("cmd")
             args = msg.get("args") or {}
             if cmd == "init":
-                res = ctrl.ensure_session(args.get("restore_token") or "")
+                try:
+                    res = ctrl.ensure_session(args.get("restore_token") or "")
+                    res["mode"] = "portal"
+                    scr["w"], scr["h"] = int(res.get("width") or 1920), int(res.get("height") or 1080)
+                except Exception as pe:
+                    # portal recusado/indisponível: tenta o teclado/mouse virtual (uinput)
+                    if args.get("width"):
+                        scr["w"], scr["h"] = int(args["width"]), int(args["height"])
+                    ensure_uinput()
+                    res = {"ok": True, "mode": "uinput", "width": scr["w"], "height": scr["h"], "restore_token": args.get("restore_token") or "", "portal_error": str(pe)}
             elif cmd == "capture":
                 ctrl.ensure_session(args.get("restore_token") or "")
                 res = ctrl.grab_frame(int(args.get("timeout_ms") or 2500))
             elif cmd == "move":
-                ctrl.move(args["x"], args["y"])
+                inp().move(args["x"], args["y"])
                 res = {"ok": True}
             elif cmd == "click":
+                c = inp()
                 if args.get("x") is not None and args.get("y") is not None:
-                    ctrl.move(args["x"], args["y"])
+                    c.move(args["x"], args["y"])
                     time.sleep(0.03)
-                ctrl.click(args.get("button", "left"), int(args.get("count", 1)))
+                c.click(args.get("button", "left"), int(args.get("count", 1)))
                 res = {"ok": True}
             elif cmd == "drag":
-                ctrl.drag(args["x1"], args["y1"], args["x2"], args["y2"])
+                inp().drag(args["x1"], args["y1"], args["x2"], args["y2"])
                 res = {"ok": True}
             elif cmd == "scroll":
+                c = inp()
                 if args.get("x") is not None and args.get("y") is not None:
-                    ctrl.move(args["x"], args["y"])
+                    c.move(args["x"], args["y"])
                     time.sleep(0.03)
-                ctrl.scroll(args.get("direction", "down"), int(args.get("amount", 3)))
+                c.scroll(args.get("direction", "down"), int(args.get("amount", 3)))
                 res = {"ok": True}
             elif cmd == "type":
-                ctrl.type_text(args.get("text", ""))
+                inp().type_text(args.get("text", ""))
                 res = {"ok": True}
             elif cmd == "key":
-                ctrl.press_key(args.get("key", ""), args.get("modifiers") or [])
+                inp().press_key(args.get("key", ""), args.get("modifiers") or [])
                 res = {"ok": True}
             elif cmd == "close":
                 ctrl.close()
+                if uin:
+                    uin.close()
+                    uin = None
                 res = {"ok": True}
             else:
                 res = {"ok": False, "error": f"Unknown cmd: {cmd}"}
@@ -486,6 +658,8 @@ def main():
             sys.stdout.write(json.dumps({"id": req_id, "ok": False, "error": str(e)}) + "\n")
             sys.stdout.flush()
     ctrl.close()
+    if uin:
+        uin.close()
 
 
 if __name__ == "__main__":

@@ -116,6 +116,15 @@ let pyBuf = '';
 let pyReqId = 0;
 const pyPending = new Map();
 let portalReady = false;
+let inputMode = 'portal';
+// No Wayland o mouse/teclado só funcionam pela sessão do portal (ou pelo uinput, plano B). Antes só a captura de tela
+// iniciava essa sessão: se o mouse/teclado fossem usados antes ou depois de o helper reiniciar, caíam no X11 (que não
+// controla janelas Wayland) e o Furana ficava "sem acesso" ao teclado e mouse.
+async function waylandInputReady() {
+  if (!IS_WAYLAND) return false;
+  if (portalReady) return true;
+  try { await initPortal(); return true; } catch { return false; }
+}
 let lastCapture = null; // { targetLeft, targetTop, targetWidth, targetHeight, width, height, jpegB64, at }
 let activeAbort = null;
 let busy = false;
@@ -202,8 +211,11 @@ function pyCall(cmd, args = {}, timeoutMs = 95000) {
 async function initPortal() {
   if (!IS_WAYLAND) return { ok: true, mode: IS_LINUX ? 'x11' : process.platform };
   const c = cfg();
-  const r = await pyCall('init', { restore_token: c.restoreToken || '' }, 95000);
+  let dw = 1920, dh = 1080;
+  try { const d = screen.getPrimaryDisplay(); dw = Math.round(d.size.width * (d.scaleFactor || 1)); dh = Math.round(d.size.height * (d.scaleFactor || 1)); } catch { /* */ }
+  const r = await pyCall('init', { restore_token: c.restoreToken || '', width: dw, height: dh }, 95000);
   portalReady = true;
+  inputMode = r.mode || 'portal';
   if (r.restore_token && r.restore_token !== c.restoreToken && C && C.apply) {
     C.apply('settings', { opencomputer: { restoreToken: r.restore_token } });
   }
@@ -376,7 +388,7 @@ function mapNormalizedToNative(nx, ny) {
 
 /* ---------- Execução de Mouse / Teclado ---------- */
 async function nativeMove(x, y) {
-  if (IS_WAYLAND && portalReady) { await pyCall('move', { x, y }, 5000); return; }
+  if (await waylandInputReady()) { await pyCall('move', { x, y }, 5000); return; }
   if (IS_WIN) { getWin().SetCursorPos(Math.round(x), Math.round(y)); return; }
   if (IS_LINUX) {
     const X = getX11();
@@ -389,7 +401,7 @@ async function nativeMove(x, y) {
 }
 
 async function nativeClick(button = 'left', count = 1, coords = null) {
-  if (IS_WAYLAND && portalReady) {
+  if (await waylandInputReady()) {
     await pyCall('click', { button, count, ...(coords || {}) }, 5000);
     return;
   }
@@ -418,7 +430,7 @@ async function nativeClick(button = 'left', count = 1, coords = null) {
 }
 
 async function nativeDrag(x1, y1, x2, y2) {
-  if (IS_WAYLAND && portalReady) { await pyCall('drag', { x1, y1, x2, y2 }, 8000); return; }
+  if (await waylandInputReady()) { await pyCall('drag', { x1, y1, x2, y2 }, 8000); return; }
   await nativeMove(x1, y1);
   if (IS_WIN) {
     const w = getWin();
@@ -441,7 +453,7 @@ async function nativeDrag(x1, y1, x2, y2) {
 }
 
 async function nativeScroll(direction, amount, coords = null) {
-  if (IS_WAYLAND && portalReady) {
+  if (await waylandInputReady()) {
     await pyCall('scroll', { direction, amount, ...(coords || {}) }, 6000);
     return;
   }
@@ -466,7 +478,7 @@ async function nativeScroll(direction, amount, coords = null) {
 }
 
 async function nativeType(text) {
-  if (IS_WAYLAND && portalReady) { await pyCall('type', { text }, 15000); return; }
+  if (await waylandInputReady()) { await pyCall('type', { text }, 15000); return; }
   if (IS_WIN) {
     const w = getWin();
     for (const ch of String(text || '')) {
@@ -495,7 +507,7 @@ async function nativeType(text) {
 }
 
 async function nativePressKey(key, modifiers = []) {
-  if (IS_WAYLAND && portalReady) { await pyCall('key', { key, modifiers }, 5000); return; }
+  if (await waylandInputReady()) { await pyCall('key', { key, modifiers }, 5000); return; }
   if (IS_WIN) {
     const w = getWin();
     const resolve = (k) => {
@@ -671,14 +683,41 @@ const CLOUD_BASES = {
   openai: 'https://api.openai.com/v1',
   gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
   groq: 'https://api.groq.com/openai/v1',
+  venice: 'https://api.venice.ai/api/v1',
+  openrouter: 'https://openrouter.ai/api/v1',
 };
 
 function pickGroqVisionModel() {
   return 'meta-llama/llama-4-scout-17b-16e-instruct';
 }
 
+function pickVeniceVisionModel(aiCfg) {
+  const m = aiCfg && aiCfg.provider === 'venice' ? String(aiCfg.cloudModel || '').trim() : '';
+  if (m && /qwen-3-8-27b|gemini-|grok-4|claude-|gpt-5|gpt-4|glm-5-3|mistral-small|llama-4|vision|vl/i.test(m)) return m;
+  return 'qwen-3-8-27b';
+}
+
+function pickOpenRouterVisionModel(aiCfg) {
+  const m = aiCfg && aiCfg.provider === 'openrouter' ? String(aiCfg.cloudModel || '').trim() : '';
+  if (m && /gemini|claude|gpt-4o|gpt-5|grok-4|llama-4|vision|vl/i.test(m)) return m;
+  return 'google/gemini-2.5-flash';
+}
+
+function resolveCloudflareVision(rawKey, aiCfg) {
+  const raw = String(rawKey || '').trim();
+  let acc = String((aiCfg && aiCfg.cloudflareAccountId) || '').trim();
+  let tok = raw;
+  const m = raw.match(/^([a-f0-9]{32})\s*[:|\/]\s*(.+)$/i);
+  if (m) { acc = m[1].trim(); tok = m[2].trim(); }
+  if (!acc || !tok) return null;
+  const chosen = aiCfg && aiCfg.provider === 'cloudflare' && /llama-4-scout|vision/i.test(String(aiCfg.cloudModel || ''))
+    ? String(aiCfg.cloudModel).trim()
+    : '@cf/meta/llama-4-scout-17b-16e-instruct';
+  return { kind: 'openai', provider: 'cloudflare', base: `https://api.cloudflare.com/client/v4/accounts/${acc}/ai/v1`, key: tok, model: chosen };
+}
+
 function pickOllamaVisionModel(models) {
-  const pref = [/minicpm-v/i, /qwen.*vl/i, /llama.*vision/i, /llava/i, /moondream/i, /gemma3/i];
+  const pref = [/qwen.*vl/i, /qwen3\.5/i, /minicpm-v/i, /llama.*vision/i, /llava/i, /moondream/i, /gemma3/i];
   for (const re of pref) {
     const hit = (models || []).find((m) => re.test(m.name || ''));
     if (hit) return hit.name;
@@ -714,8 +753,8 @@ async function resolveVisionBackend(prefer = {}) {
     } catch { /* Ollama indisponível */ }
   }
 
-  // Prioriza provedor selecionado se suporta visão, senão tenta Gemini -> OpenAI -> Claude -> Groq -> Antigravity
-  const order = [aiCfg.provider, 'gemini', 'openai', 'claude', 'groq'].filter((v, i, a) => v && v !== 'ollama' && a.indexOf(v) === i);
+  // Prioriza provedor selecionado se suporta visão, senão tenta Gemini -> Venice -> OpenRouter -> Cloudflare -> OpenAI -> Claude -> Groq -> Antigravity
+  const order = [aiCfg.provider, 'gemini', 'venice', 'openrouter', 'cloudflare', 'openai', 'claude', 'groq'].filter((v, i, a) => v && v !== 'ollama' && a.indexOf(v) === i);
   for (const p of order) {
     const key = getKey(p);
     if (!key) continue;
@@ -726,6 +765,16 @@ async function resolveVisionBackend(prefer = {}) {
       const m = aiCfg.provider === 'gemini' && aiCfg.cloudModel && /gemini/i.test(aiCfg.cloudModel)
         ? aiCfg.cloudModel : 'gemini-2.5-flash';
       return { kind: 'openai', provider: 'gemini', base: CLOUD_BASES.gemini, key, model: m };
+    }
+    if (p === 'venice') {
+      return { kind: 'openai', provider: 'venice', base: CLOUD_BASES.venice, key, model: pickVeniceVisionModel(aiCfg) };
+    }
+    if (p === 'openrouter') {
+      return { kind: 'openai', provider: 'openrouter', base: CLOUD_BASES.openrouter, key, model: pickOpenRouterVisionModel(aiCfg) };
+    }
+    if (p === 'cloudflare') {
+      const cf = resolveCloudflareVision(key, aiCfg);
+      if (cf) return cf;
     }
     if (p === 'openai') {
       const m = aiCfg.provider === 'openai' && aiCfg.cloudModel ? aiCfg.cloudModel : 'gpt-4o-mini';
@@ -1017,6 +1066,7 @@ function status() {
     enabled: c.enabled !== false,
     wayland: IS_WAYLAND,
     portalReady,
+    inputMode,
     busy,
     live: !!liveTimer,
     permissionMode: c.permissionMode || 'auto',
@@ -1046,6 +1096,7 @@ module.exports = {
   status,
   initPortal,
   capturePrimaryScreen,
+  captureScreenBuffer,
   analyzeScreen,
   analyzeImageWithPrompt,
   runTask,

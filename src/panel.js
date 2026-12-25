@@ -10,9 +10,9 @@ let S = null, tab = new URLSearchParams(location.search).get('tab') || 'home';
 let AI = null, CHAT = [], PH = null, SYS = null, previewMood = 'happy', interacting = false, pending = false, capturing = null, chatBusy = false;
 let IDXING = false; // a busca está lendo as telas para montar o índice: nessa hora elas não carregam nada (microfones, firewall…)
 const TAB_COLOR = { suporte: '#5AD8FF', home: '#A855F7', chat: '#5AD8FF', look: '#FF7AC8', brain: '#B78CFF', vision: '#3DDC97', feats: '#FF8A5A', voice: '#FF5A6E', routines: '#FFD25A', notch: '#7A8CFF', phone: '#3DDC97', integr: '#FFB340', upd: '#A855F7', secure: '#5AD8FF', keys: '#9AA0B4', more: '#C9CED9', alarms: '#FFB340' };
-const TAB_SUB = { suporte: 'Fale com a equipe do Furana', integr: 'Conecte o Furana a outros apps', upd: 'Versão nova e novidades', home: 'Resumo do seu Furana', chat: 'Converse por texto', look: 'Cores, acessórios e jeito do Furana', brain: 'Qual IA o Furana usa para pensar', vision: 'SearXNG, controle de tela OpenComputer e webcam Jase Vision AI', feats: 'O que o Furana sabe fazer', voice: 'Microfone, chamado e voz', routines: 'Várias ações com uma frase', notch: 'Layout, notificações e visual do entalho', phone: 'Celular, iPhone e Google Agenda', secure: 'Destravar o PC com o seu rosto', keys: 'Teclas de atalho', more: 'Entalho, atalhos, proteção, atualizações e opções gerais', alarms: 'Despertador com aviso no entalho' };
+const TAB_SUB = { suporte: 'Fale com a equipe do Furana', integr: 'Conecte o Furana a outros apps', upd: 'Versão nova e novidades', home: 'Resumo do seu Furana', chat: 'OpenMausBot · Equipe multi-agente', look: 'Cores, acessórios e jeito do Furana', brain: 'Qual IA o Furana usa para pensar', vision: 'Pesquisa com GPT-Researcher, controle de tela DeskDive e webcam Jase Vision AI', feats: 'O que o Furana sabe fazer', voice: 'Microfone, chamado e voz', routines: 'Várias ações com uma frase', notch: 'Layout, notificações e visual do entalho', phone: 'Celular, iPhone e Google Agenda', secure: 'Destravar o PC com o seu rosto', keys: 'Teclas de atalho', more: 'Entalho, atalhos, proteção, atualizações e opções gerais', alarms: 'Despertador com aviso no entalho' };
 // palavras para a busca → aba
-const SEARCH = [['mcp', 'mcp conexoes conexao conector conectores discord bot notion github zapier home assistant arquivos context7 deepwiki servidor'], ['vision', 'visao tela controle tempo real opencomputer webcam camera jase vision searxng busca rapida pesquisa internet'], ['suporte', 'suporte ajuda problema bug erro falar equipe atendimento duvida'], ['integr', 'integracao integracoes conector conectores webhook zapier make ifttt n8n todoist home assistant casa inteligente luz telegram'], ['brain', 'ia cerebro chave api groq claude chatgpt gemini ollama antigravity agy modelo memoria personalidade'], ['voice', 'voz microfone chamado ei kobi whisper elevenlabs falar ouvir volume interromper conversa continua'], ['notch', 'entalho layout notificacao whatsapp invisivel cor brilho posicao tela inicial cartoes'], ['look', 'visual aparencia cor olhos acessorio corpo personalizar roupa'], ['feats', 'funcoes clima cotacao agua pausa alertas textos notas widgets spotify musica tarefas ensinar frase frases personalizadas palavra gatilho resposta gravar'], ['alarms', 'alarme alarmes despertador acordar hora soneca'], ['routines', 'rotina modo estudo bom dia'], ['phone', 'celular qr iphone google agenda calendario email'], ['secure', 'rosto face id webcam camera senha bloqueio protecao seguranca'], ['keys', 'atalho tecla teclado garantido'], ['more', 'ajustes configuracoes geral nome iniciar windows boas vindas pasta dados claude code sobre sair'], ['upd', 'atualizacao atualizar versao nova novidades'], ['chat', 'conversar chat mensagem'], ['conta', 'conta perfil foto compra licenca plano email']];
+const SEARCH = [['mcp', 'mcp conexoes conexao conector conectores discord bot telegram bot notion github zapier home assistant arquivos context7 deepwiki servidor'], ['vision', 'visao tela controle tempo real deskdive webcam camera jase vision gpt researcher busca rapida pesquisa internet'], ['suporte', 'suporte ajuda problema bug erro falar equipe atendimento duvida'], ['integr', 'integracao integracoes conector conectores webhook zapier make ifttt n8n todoist home assistant casa inteligente luz telegram'], ['brain', 'ia cerebro chave api groq claude chatgpt gemini venice openrouter cloudflare workers ai ollama antigravity agy modelo memoria personalidade'], ['voice', 'voz microfone chamado ei kobi whisper elevenlabs falar ouvir volume interromper conversa continua'], ['notch', 'entalho layout notificacao whatsapp invisivel cor brilho posicao tela inicial cartoes'], ['look', 'visual aparencia cor olhos acessorio corpo personalizar roupa'], ['feats', 'funcoes clima cotacao agua pausa alertas textos notas widgets spotify musica tarefas ensinar frase frases personalizadas palavra gatilho resposta gravar'], ['alarms', 'alarme alarmes despertador acordar hora soneca'], ['routines', 'rotina modo estudo bom dia'], ['phone', 'celular qr iphone google agenda calendario email'], ['secure', 'rosto face id webcam camera senha bloqueio protecao seguranca'], ['keys', 'atalho tecla teclado garantido'], ['more', 'ajustes configuracoes geral nome iniciar windows boas vindas pasta dados claude code sobre sair'], ['upd', 'atualizacao atualizar versao nova novidades'], ['chat', 'conversar chat mensagem'], ['conta', 'conta perfil foto compra licenca plano email']];
 // todas as telas: [ícone, nome]. A barra fina da esquerda mostra as de NAVS, e Ajustes fica no rodapé (NAV_FOOT).
 // As outras ficam dentro de Funções ou de Ajustes (PARENT diz qual aba da barra fica acesa) e também aparecem na busca.
 const TABS = { home: ['home', 'Início'], suporte: ['help', 'Suporte'], brain: ['brain', 'Cérebro'], vision: ['eye', 'Visão & PC'], mem: ['star', 'Memória'], voice: ['mic', 'Voz'], feats: ['grid', 'Funções'], look: ['palette', 'Visual'], phone: ['phone', 'Celular'], music: ['music', 'Música'], mcp: ['plug', 'Conexões'], more: ['gear', 'Ajustes'],
@@ -59,7 +59,7 @@ const MODELS = [
   ['qwen2.5:3b', 'Equilibrado', '~2 GB · recomendado'], ['qwen2.5:1.5b', 'Leve', '~1 GB · mais rápido'], ['qwen2.5:7b', 'Inteligente', '~5 GB · precisa de PC forte'],
   ['llama3.2:3b', 'Llama 3.2', '~2 GB · alternativa'],
 ];
-const PERSONAS = [['divertido', '😄 Divertido'], ['fofo', '🥰 Fofo'], ['profissional', '💼 Profissional'], ['sarcastico', '😏 Sarcástico'], ['zen', '🧘 Zen'], ['mordomo', '🎩 Mordomo'], ['jarvis', '🤖 Furana']];
+const PERSONAS = [['jarvis', '🤖 Furana']];
 const PERMS = [['music', '🎵 Música', 'Tocar, pausar, pular, volume e buscar músicas'], ['tasks', '✅ Tarefas, lembretes e timers', 'Criar, listar e concluir'], ['apps', '🚀 Abrir apps e sites', 'Procura no menu Iniciar'],
   ['pc', '🖥️ Controle do PC', 'Status, volume, brilho, bloquear, captura de tela'], ['organize', '🧹 Organizar área de trabalho', 'Sempre pede confirmação e pode desfazer'], ['web', '🌐 Pesquisar na internet', 'Busca e resume os resultados'],
   ['claude', '✨ Claude Code', 'Delegar tarefas complexas de computador'], ['routines', '⚡ Rotinas', 'Rodar suas rotinas por voz'],
@@ -359,39 +359,157 @@ function formatAI(s) {
   });
   return html;
 }
-function vChat() {
-  const list = CHAT.slice(-60);
-  const msgs = list.map((m, idx) => {
-    if (m.role === 'user') return `<div class="mg u"><div class="bb">${m.from === 'phone' ? '📱 ' : ''}${esc(m.text)}</div></div>`;
-    const srcs = (m.sources || []).filter((x) => x && x.url).slice(0, 6);
-    const srcHtml = srcs.length ? `<div class="csources">${srcs.map((s) => `<button data-ext="${esc(s.url)}" title="${esc(s.url)}"><b>${esc(s.host || 'link')}</b><span>${esc(s.title || s.url)}</span></button>`).join('')}</div>` : '';
-    const actsHtml = m.actions && m.actions.length ? `<div class="k-acts">${m.actions.map((a) => `<span>${esc(ACT_NAMES[a] || a)}</span>`).join('')}</div>` : '';
-    return `<div class="mg k">
-      <div class="k-head"><span class="k-av">${kobi(22, m.mood || 'happy', 'c' + idx)}</span><b>${esc(name())}</b>${actsHtml}</div>
-      <div class="k-body">${formatAI(m.text)}</div>
-      ${srcHtml}
-      <div class="m-tools"><button data-act="copymsg" data-idx="${idx}">📋 Copiar</button><button data-act="speakmsg" data-idx="${idx}">🔊 Ouvir</button></div>
-    </div>`;
-  }).join('');
-  const empty = `<div class="chat-empty">${kobi(88, 'happy', 'e')}<h2>Como posso ajudar hoje?</h2><p>Pesquise links rápidos com SearXNG, controle o PC vendo sua tela ou converse por voz.</p>
-    <div class="chat-starters">
-      <button data-ask="Pesquisa uma demo do jogo Hollow Knight e me manda o link"><b>🎮 Achar demo de jogo</b><span>Busca rápida com links diretos</span></button>
-      <button data-ask="O que está aparecendo na minha tela agora?"><b>👁️ Ver minha tela</b><span>Analisa com o OpenComputer</span></button>
-      <button data-ask="Olha na minha webcam e me diz o que você vê"><b>📷 Ver webcam</b><span>Captura e analisa com Jase Vision AI</span></button>
-      <button data-ask="Qual meu resumo do dia?"><b>📋 Resumo do dia</b><span>Tarefas, lembretes e timers</span></button>
-    </div></div>`;
-  const thinking = chatBusy ? `<div class="mg k"><div class="k-head"><span class="k-av">${kobi(22, 'think', 'bt')}</span><b>${esc(name())}</b></div><div class="k-think"><span class="k-dots"><i></i><i></i><i></i></span>Pensando…</div></div>` : '';
-  return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><h1 style="flex:1">Conversar</h1>${brainTag()}<button class="btn sm" data-act="reset">🧹 Nova conversa</button></div>
-    <div class="chatbox"><div class="msgs" id="msgs">${msgs || empty}${thinking}</div>
-    <div class="composer-wrap">
-      <div class="composer-chips">
-        <button data-fill="Pesquisa ">🔎 Pesquisar na web</button>
-        <button data-ask="O que está na minha tela agora?">👁️ Ver tela</button>
-        <button data-ask="Olha na minha webcam">📷 Ver webcam</button>
-        <button data-fill="Controla o PC e ">🖱️ Controlar PC</button>
+let OMB_INIT = false, OMB_LOADED_URL = '', OMB_POLL = null, OMB_LAST = null;
+function initMausbotDom() {
+  const host = document.getElementById('mausbotHost');
+  if (!host || OMB_INIT) return host;
+  OMB_INIT = true;
+  host.innerHTML = `
+    <div class="mausbot-bar">
+      <span class="mb-dot" id="mbDot"></span>
+      <span class="mb-title">OpenMausBot</span>
+      <span class="mb-sub" id="mbSub">Conectando à equipe de agentes da Furana…</span>
+      <button type="button" id="mbSeed" title="Garante que a Furana (Orquestradora) e os agentes especialistas existam">🤖 Equipe</button>
+      <button type="button" id="mbReload" title="Recarregar interface do OpenMausBot">↻ Recarregar</button>
+      <button type="button" id="mbRestart" title="Reiniciar servidor local do OpenMausBot">⚡ Reiniciar</button>
+      <button type="button" id="mbExt" title="Abrir em janela externa">↗ Externo</button>
+    </div>
+    <div class="mausbot-stage">
+      <div class="mausbot-overlay" id="mbOverlay">
+        <div class="mausbot-spin" id="mbSpin"></div>
+        <h2 id="mbOvTitle">Iniciando OpenMausBot…</h2>
+        <p id="mbOvDesc">Preparando a Furana Orquestradora e os agentes especialistas (Dev, Pesquisador, Operador PC e Criativo).</p>
+        <div class="mausbot-errlog" id="mbOvErr" hidden></div>
+        <div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="btn pri" id="mbRetry" hidden>Tentar novamente</button></div>
       </div>
-      <div class="composer"><button class="cbtn" data-act="talk" title="Falar por voz">🎙️</button><textarea id="cin" data-key="cin" rows="1" placeholder="Pergunte qualquer coisa ao ${esc(name())}… (Enter envia · Shift+Enter quebra linha)" autocomplete="off"></textarea><button class="cbtn pri" data-act="csend" title="Enviar">➤</button></div>
-    </div></div>`;
+      <div id="mbWebviewSlot" style="flex:1;display:flex;width:100%;height:100%"></div>
+    </div>`;
+  document.getElementById('mbSeed').addEventListener('click', async () => {
+    const b = document.getElementById('mbSeed'); b.disabled = true;
+    try {
+      const r = await api.ombSeedTeam(true);
+      toast(r && r.ok ? 'Equipe Furana sincronizada no OpenMausBot!' : 'Não foi possível sincronizar: ' + ((r && (r.error || r.reason)) || 'erro'));
+      const wv = document.getElementById('mausbotFrame');
+      if (wv && typeof wv.reload === 'function') wv.reload();
+    } finally { b.disabled = false; }
+  });
+  document.getElementById('mbReload').addEventListener('click', () => {
+    const wv = document.getElementById('mausbotFrame');
+    if (wv && typeof wv.reload === 'function') wv.reload();
+    else refreshMausbotStatus(true);
+  });
+  document.getElementById('mbRestart').addEventListener('click', async () => {
+    const b = document.getElementById('mbRestart'); b.disabled = true;
+    OMB_LOADED_URL = '';
+    const slot = document.getElementById('mbWebviewSlot'); if (slot) slot.innerHTML = '';
+    try { await api.ombRestart(); } catch { /* */ }
+    b.disabled = false;
+    refreshMausbotStatus(true);
+  });
+  document.getElementById('mbExt').addEventListener('click', () => {
+    const url = (OMB_LAST && OMB_LAST.url) || 'http://127.0.0.1:8799';
+    api.openExternal(url);
+  });
+  document.getElementById('mbRetry').addEventListener('click', async () => {
+    await api.ombStart().catch(() => {});
+    refreshMausbotStatus(true);
+  });
+  return host;
+}
+
+function mountMausbotWebview(url) {
+  const slot = document.getElementById('mbWebviewSlot');
+  if (!slot) return;
+  if (OMB_LOADED_URL === url && document.getElementById('mausbotFrame')) return;
+  OMB_LOADED_URL = url;
+  slot.innerHTML = '';
+  const wv = document.createElement('webview');
+  wv.id = 'mausbotFrame';
+  wv.className = 'mausbot-view';
+  wv.setAttribute('src', url);
+  wv.setAttribute('allowpopups', '');
+  wv.addEventListener('did-finish-load', () => {
+    const ov = document.getElementById('mbOverlay');
+    if (ov) ov.hidden = true;
+  });
+  wv.addEventListener('did-fail-load', (ev) => {
+    if (ev && ev.errorCode === -3) return; // navegação cancelada
+    const ov = document.getElementById('mbOverlay');
+    if (ov) ov.hidden = false;
+    const t = document.getElementById('mbOvTitle'); if (t) t.textContent = 'Falha ao carregar o OpenMausBot';
+    const d = document.getElementById('mbOvDesc'); if (d) d.textContent = (ev && ev.errorDescription) || 'Verifique se o servidor local está ativo.';
+    const sp = document.getElementById('mbSpin'); if (sp) sp.hidden = true;
+    const rt = document.getElementById('mbRetry'); if (rt) rt.hidden = false;
+  });
+  slot.appendChild(wv);
+}
+
+async function refreshMausbotStatus(autoStart) {
+  if (!api.ombStatus) return;
+  initMausbotDom();
+  let st = null;
+  try { st = await api.ombStatus(); } catch { st = null; }
+  if (st && !st.running && !st.starting && autoStart && st.installed) {
+    api.ombStart().catch(() => {});
+    try { st = await api.ombStatus(); } catch { /* */ }
+  }
+  OMB_LAST = st;
+  const dot = document.getElementById('mbDot');
+  const sub = document.getElementById('mbSub');
+  const ov = document.getElementById('mbOverlay');
+  const ovT = document.getElementById('mbOvTitle');
+  const ovD = document.getElementById('mbOvDesc');
+  const ovE = document.getElementById('mbOvErr');
+  const spin = document.getElementById('mbSpin');
+  const retry = document.getElementById('mbRetry');
+
+  if (st && st.running) {
+    if (dot) dot.className = 'mb-dot on';
+    if (sub) sub.textContent = `Ativo em ${st.url} · Furana delega cada tarefa ao agente ideal`;
+    if (ovE) ovE.hidden = true;
+    if (retry) retry.hidden = true;
+    mountMausbotWebview(st.url);
+    if (OMB_POLL) { clearInterval(OMB_POLL); OMB_POLL = null; }
+  } else if (st && st.starting) {
+    if (dot) dot.className = 'mb-dot';
+    if (sub) sub.textContent = 'Iniciando servidor local do OpenMausBot…';
+    if (ov) ov.hidden = false;
+    if (spin) spin.hidden = false;
+    if (retry) retry.hidden = true;
+    if (ovT) ovT.textContent = 'Iniciando OpenMausBot…';
+    if (ovD) ovD.textContent = 'Subindo o servidor local e preparando a equipe de agentes da Furana.';
+    if (!OMB_POLL) OMB_POLL = setInterval(() => refreshMausbotStatus(false), 1200);
+  } else {
+    if (dot) dot.className = 'mb-dot err';
+    if (sub) sub.textContent = (st && st.error) || 'OpenMausBot parado';
+    if (ov) ov.hidden = false;
+    if (spin) spin.hidden = true;
+    if (retry) retry.hidden = false;
+    if (ovT) ovT.textContent = 'OpenMausBot não está rodando';
+    if (ovD) ovD.textContent = (st && st.error) || 'Clique em "Tentar novamente" para iniciar o servidor embutido.';
+    if (ovE && st && st.logs && st.logs.length) { ovE.textContent = st.logs.slice(-8).join('\n'); ovE.hidden = false; }
+    if (OMB_POLL) { clearInterval(OMB_POLL); OMB_POLL = null; }
+  }
+}
+
+function syncMausbotHost() {
+  const main = document.querySelector('.main');
+  const host = document.getElementById('mausbotHost');
+  if (!main || !host) return;
+  if (tab === 'chat') {
+    main.classList.add('mausbot-mode');
+    host.hidden = false;
+    initMausbotDom();
+    refreshMausbotStatus(true);
+  } else {
+    main.classList.remove('mausbot-mode');
+    host.hidden = true;
+    if (OMB_POLL) { clearInterval(OMB_POLL); OMB_POLL = null; }
+  }
+}
+
+function vChat() {
+  return '';
 }
 
 /* ---------- Personalizar ---------- */
@@ -513,18 +631,48 @@ function vLook() {
 
 /* ---------- Cérebro ---------- */
 let KEYS = {}, CLOUD = {}, CMODELS = {}, TTS = null, UPD = null, XP = null;
-const PROVIDERS = [['ollama', '🧠 IA local', 'Grátis, no seu PC'], ['claude', '✳️ Claude', 'Anthropic'], ['openai', '🤖 ChatGPT', 'OpenAI'], ['gemini', '✨ Gemini', 'Google · tem grátis'], ['groq', '⚡ Groq', 'Rápido · tem grátis'], ['perplexity', '🔎 Perplexity', 'Pesquisa com fontes · paga']];
-const KEY_LINKS = { claude: 'https://platform.claude.com/settings/keys', openai: 'https://platform.openai.com/api-keys', gemini: 'https://aistudio.google.com/apikey', groq: 'https://console.groq.com/keys', perplexity: 'https://www.perplexity.ai/account/api' };
-const PNAME = { groq: 'Groq', gemini: 'Gemini', claude: 'Claude', openai: 'ChatGPT', perplexity: 'Perplexity', ollama: 'IA do PC' };
-const KEY_HOW = { groq: 'Entre (pode ser com o Google) e clique em <b>Create API Key</b>.', gemini: 'Entre com sua conta Google e clique em <b>Criar chave de API</b>.', claude: 'Entre na sua conta e clique em <b>Create Key</b>. É pago por uso.', openai: 'Entre na sua conta e clique em <b>Create new secret key</b>. É pago por uso.', perplexity: 'Entre na sua conta, adicione créditos e clique em <b>Generate API key</b>. É pago por uso (quem assina o Perplexity Pro ganha US$ 5 por mês).' };
+const PROVIDERS = [
+  ['ollama', '🧠 IA local', 'Grátis, no seu PC'],
+  ['venice', '🎭 Venice AI', 'Privada · multi-modelo'],
+  ['openrouter', '🌐 OpenRouter', '+400 modelos · grátis e pagos'],
+  ['cloudflare', '☁️ Cloudflare AI', 'Workers AI na borda · tem grátis'],
+  ['gemini', '✨ Gemini', 'Google · tem grátis'],
+  ['groq', '⚡ Groq', 'Rápido · tem grátis'],
+  ['claude', '✳️ Claude', 'Anthropic'],
+  ['openai', '🤖 ChatGPT', 'OpenAI'],
+  ['perplexity', '🔎 Perplexity', 'Pesquisa com fontes · paga'],
+];
+const KEY_LINKS = {
+  venice: 'https://venice.ai/settings/api',
+  openrouter: 'https://openrouter.ai/keys',
+  cloudflare: 'https://dash.cloudflare.com/?to=/:account/ai/workers-ai',
+  claude: 'https://platform.claude.com/settings/keys',
+  openai: 'https://platform.openai.com/api-keys',
+  gemini: 'https://aistudio.google.com/apikey',
+  groq: 'https://console.groq.com/keys',
+  perplexity: 'https://www.perplexity.ai/account/api',
+};
+const PNAME = { venice: 'Venice AI', openrouter: 'OpenRouter', cloudflare: 'Cloudflare AI', groq: 'Groq', gemini: 'Gemini', claude: 'Claude', openai: 'ChatGPT', perplexity: 'Perplexity', ollama: 'IA do PC' };
+const KEY_HOW = {
+  venice: 'Entre na sua conta em <b>venice.ai</b> (Settings → API) e clique em <b>Generate New API Key</b>. Dá acesso a modelos privados, visão, ferramentas, imagens e todos os agentes.',
+  openrouter: 'Entre em <b>openrouter.ai/keys</b> e clique em <b>Create Key</b>. Uma única chave dá acesso a +400 modelos (inclusive modelos <code>:free</code> grátis), agentes, visão e Conselho.',
+  cloudflare: 'No painel da <b>Cloudflare</b> (Workers AI → Use REST API), crie um <b>API Token</b> com permissão <i>Workers AI: Read</i>. O <b>Account ID</b> pode ser preenchido abaixo (ou colado como <code>ACCOUNT_ID:API_TOKEN</code>).',
+  groq: 'Entre (pode ser com o Google) e clique em <b>Create API Key</b>.',
+  gemini: 'Entre com sua conta Google e clique em <b>Criar chave de API</b>.',
+  claude: 'Entre na sua conta e clique em <b>Create Key</b>. É pago por uso.',
+  openai: 'Entre na sua conta e clique em <b>Create new secret key</b>. É pago por uso.',
+  perplexity: 'Entre na sua conta, adicione créditos e clique em <b>Generate API key</b>. É pago por uso (quem assina o Perplexity Pro ganha US$ 5 por mês).',
+};
 function keyCard(p, desc) {
-  const key = KEYS[p]; const free = p === 'groq' || p === 'gemini';
-  if (key && changingKey !== p) return `<div class="kcard ok${justConnected === p ? ' pop' : ''}"><i>✓</i><div class="kt"><b>${PNAME[p]} conectada</b><span>${desc}</span></div><button class="btn sm" data-act="changekey" data-p="${p}">Trocar</button><button class="btn sm red" data-act="delkey" data-p="${p}">Remover</button></div>`;
-  return `<div class="kcard"><div class="kh"><b>${PNAME[p]}</b><span class="tag ${free ? 'ok' : ''}">${free ? 'Grátis' : 'Pago'}</span><span class="muted">${desc}</span></div>
+  const key = KEYS[p]; const free = p === 'groq' || p === 'gemini' || p === 'cloudflare' || p === 'openrouter';
+  if (key && changingKey !== p) return `<div class="kcard ok${justConnected === p ? ' pop' : ''}"><i>✓</i><div class="kt"><b>${PNAME[p]} conectada</b><span>${desc}${p === 'cloudflare' && S.settings.ai && S.settings.ai.cloudflareAccountId ? ' · Account ID: ' + esc(String(S.settings.ai.cloudflareAccountId).slice(0, 8)) + '…' : ''}</span></div><button class="btn sm" data-act="changekey" data-p="${p}">Trocar</button><button class="btn sm red" data-act="delkey" data-p="${p}">Remover</button></div>`;
+  const cfAccRow = p === 'cloudflare' ? `<div class="krow" style="margin-bottom:6px"><input class="inp" id="cf-acc-id" data-setchange="ai.cloudflareAccountId" value="${esc((S.settings.ai && S.settings.ai.cloudflareAccountId) || '')}" placeholder="Account ID da Cloudflare (32 caracteres — opcional se usar ACCOUNT_ID:TOKEN)"></div>` : '';
+  return `<div class="kcard"><div class="kh"><b>${PNAME[p]}</b><span class="tag ${free ? 'ok' : ''}">${free ? 'Tem grátis' : 'Pago'}</span><span class="muted">${desc}</span></div>
     ${p === 'groq' ? groqTip() : ''}
     <div class="kstep"><span class="kn">1</span><div>${KEY_HOW[p]}</div><button class="btn sm" data-ext="${KEY_LINKS[p]}">Pegar a chave${free ? ' grátis' : ''} ↗</button></div>
     <div class="kstep"><span class="kn">2</span><div>Copie a chave e cole aqui (conecta sozinho):</div></div>
-    <div class="krow"><input class="inp" id="apikey-${p}" type="password" placeholder="Cole a chave aqui"><button class="btn pri sm" data-act="savekey" data-p="${p}">${savingKey === p ? 'Conectando…' : 'Conectar'}</button>${key ? '<button class="btn sm" data-act="cancelkey">Cancelar</button>' : ''}</div>
+    ${cfAccRow}
+    <div class="krow"><input class="inp" id="apikey-${p}" type="password" placeholder="${p === 'cloudflare' ? 'API Token da Cloudflare (ou ACCOUNT_ID:TOKEN)' : 'Cole a chave aqui'}"><button class="btn pri sm" data-act="savekey" data-p="${p}">${savingKey === p ? 'Conectando…' : 'Conectar'}</button>${key ? '<button class="btn sm" data-act="cancelkey">Cancelar</button>' : ''}</div>
     ${keyErr && keyErrP === p ? `<div class="tag warn" style="margin-top:8px">${esc(keyErr)}</div>` : ''}</div>`;
 }
 // aviso no cartão da Groq (quando ela ainda não está conectada): é com ela que o Furana entende melhor a voz
@@ -578,17 +726,177 @@ function agSec() {
     ${usageTxt ? `<div class="tag ${AGUSAGE.ok ? 'ok' : 'warn'}" style="margin-top:8px;white-space:pre-wrap">${esc(usageTxt)}</div>` : ''}
     ${AGTEST ? `<div class="testres ${AGTEST.ok ? 'ok' : 'bad'}"><div class="th"><b>${AGTEST.ok ? '✓ Funcionou' : '✗ Deu erro'}</b><span>${esc(AGTEST.model || '')}${AGTEST.ms ? ' · ' + (AGTEST.ms / 1000).toFixed(1) + ' s' : ''}</span></div><p>${esc(String(AGTEST.text || AGTEST.error || '').slice(0, 1500))}</p></div>` : ''}`);
 }
+let OMB_BRAIN = null, OMB_BRAIN_BUSY = false, REPOS_ST = null;
+async function loadOmbBrain() {
+  if (!api.ombBrainStatus) return;
+  try {
+    OMB_BRAIN = (await api.ombBrainStatus()) || {};
+    if (tab === 'brain') render(true);
+  } catch { OMB_BRAIN = {}; }
+}
+async function loadReposStatus() {
+  if (!api.reposStatus) return;
+  try {
+    REPOS_ST = (await api.reposStatus()) || {};
+    if (tab === 'brain') render(true);
+  } catch { REPOS_ST = {}; }
+}
+async function syncOmbBrain(opts) {
+  if (!api.ombSyncBrain || OMB_BRAIN_BUSY) return null;
+  OMB_BRAIN_BUSY = true;
+  if (tab === 'brain') render(true);
+  try {
+    const res = await api.ombSyncBrain(opts || {});
+    if (res) OMB_BRAIN = res;
+    return res;
+  } catch (e) {
+    return { ok: false, error: e.message };
+  } finally {
+    OMB_BRAIN_BUSY = false;
+    if (tab === 'brain') render(true);
+  }
+}
+async function testGeminiFromPanel() {
+  if (!api.ombTestGemini || OMB_BRAIN_BUSY) return null;
+  OMB_BRAIN_BUSY = true;
+  if (tab === 'brain') render(true);
+  try {
+    const res = await api.ombTestGemini();
+    if (res && res.brainSync) OMB_BRAIN = { ...res.brainSync, geminiReport: res };
+    else if (res) OMB_BRAIN = { ...(OMB_BRAIN || {}), geminiReport: res };
+    return res;
+  } catch (e) {
+    return { ok: false, error: e.message };
+  } finally {
+    OMB_BRAIN_BUSY = false;
+    if (tab === 'brain') render(true);
+  }
+}
+function mausbotBrainHTML(m) {
+  const isFast = m !== 'local' || !!S.settings.perf;
+  const bs = OMB_BRAIN || {};
+  const rep = bs.geminiReport || null;
+  const total = bs.totalBots || 6;
+  const active = bs.activeEngine || (isFast ? (KEYS.gemini ? 'gemini' : 'local') : 'local');
+  const bots = Array.isArray(bs.bots) ? bs.bots : [];
+
+  let badge = '<span class="tag ok">🧠 Modo Local (Ollama)</span>';
+  let sub = 'Agentes locais no seu PC (Furana/Operador/Criativo: Qwen 3.5 4B · Dev/Pesquisador: Qwen 3.5 9B · Cybersegurança: WhiteRabbitNeo).';
+  let btn = `<button class="btn pri sm" data-act="ombfast"${OMB_BRAIN_BUSY ? ' disabled' : ''}>${OMB_BRAIN_BUSY ? '⏳ Testando Gemini…' : '⚡ IA rápida (Testar Gemini)'}</button>`;
+
+  if (isFast) {
+    if (OMB_BRAIN_BUSY) {
+      badge = '<span class="tag warn">⏳ Testando API do Gemini…</span>';
+      sub = 'Verificando conexão, listando todas as IAs disponíveis e escolhendo o melhor modelo por tarefa (low/medium).';
+      btn = '<button class="btn sm" disabled>⏳ Testando…</button>';
+    } else if (active === 'gemini') {
+      const msTxt = rep && rep.ok && rep.ms ? ` · API OK (${rep.ms} ms)` : '';
+      badge = `<span class="tag ok">⚡ ${bs.geminiCount || total}/${total} agentes no Gemini${msTxt}</span>`;
+      sub = 'Roteamento inteligente ativo: melhor modelo Gemini para cada tarefa (com fallback automático para Groq se o Gemini ficar indisponível).';
+      btn = `<button class="btn sm" data-act="ombtestgem">🧪 Testar API & IAs</button><button class="btn sm" data-act="ombsync">🔄 Reotimizar</button><button class="btn sm" data-act="omblocal">🧠 Voltar pro PC</button>`;
+    } else if (active === 'venice') {
+      const msTxt = rep && rep.ok && rep.ms ? ` · API OK (${rep.ms} ms)` : '';
+      badge = `<span class="tag ok">🎭 ${bs.veniceCount || total}/${total} agentes na Venice AI${msTxt}</span>`;
+      sub = 'Todos os agentes do MausBot, visão, imagens, Conselho e memória rodando na API privada da Venice AI com o melhor modelo por tarefa.';
+      btn = `<button class="btn sm" data-act="ombtestgem">🧪 Testar Venice AI</button><button class="btn sm" data-act="ombsync">🔄 Reotimizar</button><button class="btn sm" data-act="omblocal">🧠 Voltar pro PC</button>`;
+    } else if (active === 'openrouter') {
+      const msTxt = rep && rep.ok && rep.ms ? ` · API OK (${rep.ms} ms)` : '';
+      badge = `<span class="tag ok">🌐 ${bs.openrouterCount || total}/${total} agentes na OpenRouter${msTxt}</span>`;
+      sub = 'Todos os agentes do MausBot, visão, Conselho e pesquisa rodando na OpenRouter com roteamento inteligente por tarefa.';
+      btn = `<button class="btn sm" data-act="ombtestgem">🧪 Testar OpenRouter</button><button class="btn sm" data-act="ombsync">🔄 Reotimizar</button><button class="btn sm" data-act="omblocal">🧠 Voltar pro PC</button>`;
+    } else if (active === 'cloudflare') {
+      const msTxt = rep && rep.ok && rep.ms ? ` · API OK (${rep.ms} ms)` : '';
+      badge = `<span class="tag ok">☁️ ${bs.cloudflareCount || total}/${total} agentes na Cloudflare AI${msTxt}</span>`;
+      sub = 'Todos os agentes do MausBot, visão, Conselho e pesquisa rodando no Cloudflare Workers AI.';
+      btn = `<button class="btn sm" data-act="ombtestgem">🧪 Testar Cloudflare AI</button><button class="btn sm" data-act="ombsync">🔄 Reotimizar</button><button class="btn sm" data-act="omblocal">🧠 Voltar pro PC</button>`;
+    } else if (active === 'groq') {
+      const msTxt = rep && rep.ok && rep.ms ? ` · API OK (${rep.ms} ms)` : '';
+      badge = `<span class="tag ok">⚡ ${bs.groqCount || total}/${total} agentes no Groq (Fallback)${msTxt}</span>`;
+      sub = 'Gemini indisponível — fallback automático ativado no Groq com o melhor modelo disponível para cada agente.';
+      btn = `<button class="btn sm" data-act="ombtestgem">🧪 Testar Gemini/Groq</button><button class="btn sm" data-act="ombsync">🔄 Reotimizar</button><button class="btn sm" data-act="omblocal">🧠 Voltar pro PC</button>`;
+    } else if (!KEYS.gemini && !bs.hasGeminiKey && !KEYS.groq && !bs.hasGroqKey && !KEYS.venice && !bs.hasVeniceKey && !KEYS.openrouter && !bs.hasOpenRouterKey && !KEYS.cloudflare && !bs.hasCloudflareKey) {
+      badge = '<span class="tag warn">! Falta conectar a chave do Gemini</span>';
+      sub = 'Conecte sua chave gratuita do Gemini para testar a API, listar os modelos disponíveis e mudar todos os agentes.';
+      btn = '<button class="btn pri sm" data-act="ombconnectgem">🔑 Conectar Gemini agora</button>';
+    } else {
+      badge = `<span class="tag warn">${rep && !rep.ok ? '✗ Erro na API Gemini' : '⏳ Pronto para testar Gemini'}</span>`;
+      sub = bs.lastError || (rep && rep.error) || `Clique para testar a API do Gemini e distribuir os ${total} agentes (low/medium).`;
+      btn = `<button class="btn pri sm" data-act="ombsync">⚡ Testar & Aplicar Gemini</button>`;
+    }
+  }
+
+  // Tabela por agente/tarefa mostrando modelo + esforço (sempre low ou medium no Gemini)
+  const agentRows = bots.length ? `<div class="row" style="display:block;padding-top:8px">
+    <div class="lbl" style="margin-bottom:6px"><b>🎯 Modelo escolhido por tarefa (sempre em low ou medium)</b></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px">
+      ${bots.map((x) => `<div style="padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12px">
+        <div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><b>${esc(x.name)}</b><span class="tag ${x.engine === 'gemini' ? 'ok' : ''}" style="font-size:10px;padding:1px 6px">${esc(x.effort ? x.effort.toUpperCase() : (x.engine === 'local' ? 'LOCAL' : 'AUTO'))}</span></div>
+        <div style="opacity:.88;margin-top:2px;font-family:monospace;font-size:11px">${esc(x.model || '—')}</div>
+        ${x.task ? `<div style="opacity:.65;font-size:10.5px;margin-top:2px">${esc(x.task)}</div>` : ''}
+      </div>`).join('')}
+    </div>
+  </div>` : '';
+
+  // Relatório do teste da API Gemini + TODAS as IAs e modelos disponíveis
+  let reportHTML = '';
+  if (rep) {
+    const ais = Array.isArray(rep.availableAis) ? rep.availableAis : [];
+    const gModels = Array.isArray(rep.models) ? rep.models : [];
+    reportHTML = `<div class="row" style="display:block;border-top:1px solid rgba(255,255,255,.08);padding-top:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <b>${rep.ok ? `✓ Teste da API Gemini aprovado (${rep.ms || 0} ms)` : `✗ Falha no teste da API Gemini`}</b>
+        <span style="opacity:.7;font-size:11px">${gModels.length} modelo(s) Gemini · ${ais.filter((a) => a.connected).length}/${ais.length} IAs conectadas</span>
+      </div>
+      ${rep.error ? `<div style="color:#ff8b8b;font-size:12px;margin-bottom:8px">${esc(rep.error)}</div>` : ''}
+      ${ais.length ? `<div style="margin-bottom:8px"><div style="font-size:11.5px;opacity:.75;margin-bottom:4px">Todas as IAs disponíveis neste PC:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">${ais.map((a) => `<span class="tag ${a.connected ? 'ok' : ''}" style="font-size:11px;opacity:${a.connected ? 1 : 0.55}">${a.connected ? '✓ ' : ''}${esc(a.name)}${a.models && a.models.length ? ` (${a.models.length})` : ''}</span>`).join('')}</div>
+      </div>` : ''}
+      ${gModels.length ? `<div><div style="font-size:11.5px;opacity:.75;margin-bottom:4px">Todos os modelos Gemini disponíveis na sua chave:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">${gModels.map((gm) => {
+          const stIcon = gm.tested ? (gm.working ? `✓ ${gm.ms}ms` : '✗ limite') : gm.recommendedEffort;
+          const tierTag = gm.tier === 'ultra' ? 'TOP · ULTRA' : gm.tier === 'pro' ? 'TOP · PRO' : gm.tier === 'lite' ? 'LITE' : gm.tier === 'flash' ? 'FLASH' : 'GEMINI';
+          return `<span class="tag ${gm.working === true ? 'ok' : gm.working === false ? 'warn' : ''}" title="${esc(gm.roleHint + (gm.probeError ? ' · ' + gm.probeError : ''))}" style="font-size:11px"><b>${tierTag}</b> ${esc(gm.id)} · ${esc(stIcon)}</span>`;
+        }).join('')}</div>
+      </div>` : ''}
+    </div>`;
+  }
+
+  return `<h2>Conexão Cérebro ↔ OpenMausBot</h2>
+    <div class="group">
+      <div class="row">
+        <div class="lbl"><b>🤖 Agentes do MausBot</b><span>${sub}</span></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${badge}${btn}</div>
+      </div>
+      ${agentRows}
+      ${reportHTML}
+    </div>`;
+}
+function reposHubHTML() {
+  const r = REPOS_ST || {};
+  const items = [
+    ['🎬 yt-dlp', r.ytdlp && r.ytdlp.ok ? `✓ v${r.ytdlp.version || 'ativo'}` : 'não encontrado', 'Baixar vídeos MP4, extrair MP3, playlists, legendas e resumir vídeos ("baixa esse reels", "resume esse vídeo do YouTube").'],
+    ['📐 diagram-design', r.diagramDesign && r.diagramDesign.ok ? `✓ ${r.diagramDesign.types || 50}+ tipos · MCP` : 'não encontrado', 'Diagramas editoriais HTML/SVG com validador self_check.py ("explica visualmente", "faz um fluxograma", "redesenha esse mermaid").'],
+    ['✍️ humanizer', r.humanizer && r.humanizer.ok ? `✓ v${r.humanizer.version || '5.0'}` : 'não encontrado', 'Remove sinais de IA e reescreve natural em PT-BR/EN ("humaniza esse texto", "tira a cara de ChatGPT disso").'],
+    ['⚡ superpowers', r.superpowers && r.superpowers.ok ? `✓ ${r.superpowers.count || 15} skills` : 'não encontrado', 'Brainstorming, specs, planos, TDD, debug sistemático e code review ("planeja esse sistema", "investiga esse bug passo a passo").'],
+    ['📱 mobile-mcp', r.mobileMcp && r.mobileMcp.ok ? `✓ MCP + ADB (${(r.mobileMcp.devices || []).length} disp.)` : 'não encontrado', 'Controla Android/iOS e emuladores ("meu celular tá conectado?", "tira print do celular", "abre esse link no telefone").'],
+  ];
+  return sec('repos', '🧩', 'Repositórios GitHub integrados', 'yt-dlp · diagram-design · humanizer · superpowers · mobile-mcp', items.map(([nm, st, desc]) =>
+    `<div class="row"><div class="lbl"><b>${nm}</b><span>${desc}</span></div><span class="tag ${st.startsWith('✓') ? 'ok' : 'warn'}">${esc(st)}</span></div>`
+  ).join('') + `<div class="row"><div class="lbl"><span>Todos funcionam por comandos diretos ou indiretos tanto na Furana quanto nos agentes do OpenMausBot.</span></div><button class="btn sm" data-act="reposrefresh">🔄 Atualizar status</button></div>`);
+}
 function vBrain() {
   const a = S.settings.ai; const prov = a.provider || 'ollama'; const m = brainMode(); const st = brainStatus();
   if (STTW === undefined && !IDXING) loadStt();
-  const modes = [['auto', '⚡', 'Automático grátis', 'Usa a Groq e o Gemini de graça e troca sozinho quando uma chega no limite.', true], ['pick', '🎯', 'Eu escolho a IA', 'Claude, ChatGPT, Gemini, Groq ou Perplexity, no modelo que você quiser.'], ['local', '🧠', 'No meu PC', 'Funciona sem internet. Precisa de um PC mais forte.']];
+  if (OMB_BRAIN === null && api.ombBrainStatus) setTimeout(loadOmbBrain, 0);
+  if (REPOS_ST === null && api.reposStatus) setTimeout(loadReposStatus, 0);
+  const modes = [['auto', '⚡', 'Automático grátis', 'Usa a Groq e o Gemini de graça e troca sozinho quando uma chega no limite.', true], ['pick', '🎯', 'Eu escolho a IA', 'Venice AI, OpenRouter, Cloudflare AI, Gemini, Groq, Claude, ChatGPT ou Perplexity.'], ['local', '🧠', 'No meu PC', 'Funciona sem internet. Precisa de um PC mais forte.']];
   let body = '';
   if (m === 'auto') body = `<h2>Conectar as IAs grátis</h2><div class="kcards">${keyCard('groq', 'A principal: muito rápida. Também deixa o Furana entender sua voz igual ao ChatGPT.')}${keyCard('gemini', 'A reserva: entra quando a Groq chega no limite do dia.')}</div>`;
   else if (m === 'pick') {
     const cm = CMODELS[prov]; const key = KEYS[prov];
-    body = `<h2>Qual IA</h2><div class="group"><div class="row" style="display:block"><div class="tiles" style="grid-template-columns:repeat(5,1fr)">${PROVIDERS.filter(([k]) => k !== 'ollama').map(([k, l, d]) => `<button class="tile${prov === k ? ' on' : ''}" data-set="ai.provider" data-v="${k}">${KEYS[k] ? '<span class="badge" title="Conectada">✓</span>' : ''}<span style="font-size:22px">${l.split(' ')[0]}</span><b style="color:var(--fg)">${l.split(' ').slice(1).join(' ')}</b><span>${d}</span></button>`).join('')}</div></div></div>
-      ${!KEYS.groq && prov !== 'groq' ? `<div class="kcards">${keyCard('groq', 'Grátis. Deixa o Furana entender bem a sua voz.')}</div>` : ''}
-      <div class="kcards">${keyCard(prov, prov === 'claude' ? 'A mais inteligente.' : prov === 'openai' ? 'O ChatGPT que você já conhece.' : prov === 'gemini' ? 'Do Google, tem uso grátis.' : prov === 'perplexity' ? 'Pesquisa na internet e responde com fontes. Paga à parte, com a sua chave.' : 'Muito rápida, tem uso grátis.')}</div>
+    body = `<h2>Qual IA</h2><div class="group"><div class="row" style="display:block"><div class="tiles" style="grid-template-columns:repeat(3,1fr)">${PROVIDERS.filter(([k]) => k !== 'ollama').map(([k, l, d]) => `<button class="tile${prov === k ? ' on' : ''}" data-set="ai.provider" data-v="${k}">${KEYS[k] ? '<span class="badge" title="Conectada">✓</span>' : ''}<span style="font-size:22px">${l.split(' ')[0]}</span><b style="color:var(--fg)">${l.split(' ').slice(1).join(' ')}</b><span>${d}</span></button>`).join('')}</div></div></div>
+      ${!KEYS.groq && prov !== 'groq' ? `<div class="kcards">${keyCard('groq', 'Grátis. Motor padrão de transcrição de voz (Groq Whisper API).')}</div>` : ''}
+      <div class="kcards">${keyCard(prov, prov === 'venice' ? 'Privada, sem censura e multi-modelo (chat, agentes, visão, imagens e Conselho).' : prov === 'openrouter' ? '+400 modelos (Claude, GPT, Gemini, DeepSeek, Llama e modelos :free) numa única API.' : prov === 'cloudflare' ? 'Cloudflare Workers AI na borda com uso gratuito diário (Llama 3.3, Qwen Coder, GPT-OSS, Llama 4 Scout).' : prov === 'claude' ? 'A mais inteligente.' : prov === 'openai' ? 'O ChatGPT que você já conhece.' : prov === 'gemini' ? 'Do Google, tem uso grátis.' : prov === 'perplexity' ? 'Pesquisa na internet e responde com fontes. Paga à parte, com a sua chave.' : 'Muito rápida, tem uso grátis e transcrição Whisper API.')}</div>
       ${key ? `<div class="group"><div class="row"><div class="lbl"><b>Modelo</b><span>${prov === 'claude' ? 'Opus = mais inteligente · Haiku = mais barato e rápido' : 'Os marcados como "rápido e barato" são ótimos no dia a dia'}</span></div>
         ${cm && cm.ok ? `<select class="inp" data-selchange="ai.cloudModel"><option value="">Escolha…</option>${cm.models.map((x) => `<option value="${esc(x.id)}"${a.cloudModel === x.id ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select>` : `<span class="muted">${cm && cm.error ? esc(cm.error) : ''}</span>`}<button class="btn sm" data-act="loadmodels">${cm ? 'Atualizar' : 'Ver modelos'}</button></div>
         ${prov === 'claude' ? `<div class="row"><div class="lbl"><b>Capricho</b><span>Mais capricho = respostas mais pensadas, porém mais lentas e caras</span></div><div class="seg">${[['low', 'Rápido'], ['medium', 'Equilibrado'], ['high', 'Caprichado']].map(([v, l]) => `<button class="${(a.effort || 'low') === v ? 'on' : ''}" data-set="ai.effort" data-v="${v}">${l}</button>`).join('')}</div></div>` : ''}</div>` : ''}`;
@@ -598,6 +906,8 @@ function vBrain() {
     <h2>Como o ${esc(name())} pensa</h2>
     <div class="bmodes">${modes.map(([k, i, t, d, rec]) => `<button class="bmode${m === k ? ' on' : ''}" data-act="brainmode" data-v="${k}"><span class="bmi">${i}</span><b>${t}${rec ? '<em>Recomendado</em>' : ''}</b><span>${d}</span></button>`).join('')}</div>
     ${body}
+    ${mausbotBrainHTML(m)}
+    ${reposHubHTML()}
     ${agSec()}
     <h2>Mais opções</h2>
     ${st.ok && m !== 'local' ? sec('test', '▶️', 'Testar esta IA', 'mande uma mensagem e veja a resposta e o tempo', testBoxHTML()) : ''}
@@ -610,7 +920,10 @@ function vBrain() {
 }
 function brainTag() {
   const p = S.settings.ai.provider || 'ollama';
-  if (S.settings.ai.autoFree && (KEYS.groq || KEYS.gemini)) return '<span class="tag ok">🧠 Automático grátis (Groq + Gemini)</span>';
+  if (S.settings.ai.autoFree && (KEYS.groq || KEYS.gemini || KEYS.venice || KEYS.openrouter || KEYS.cloudflare)) {
+    const names = [KEYS.groq && 'Groq', KEYS.gemini && 'Gemini', KEYS.cloudflare && 'Cloudflare AI', KEYS.venice && 'Venice AI', KEYS.openrouter && 'OpenRouter'].filter(Boolean).join(' + ');
+    return `<span class="tag ok">🧠 Automático (${names})</span>`;
+  }
   if (p !== 'ollama') return KEYS[p] ? `<span class="tag ok">🧠 Usando ${esc((CLOUD[p] || {}).name || p).split(' (')[0].split(' —')[0]}${S.settings.ai.cloudModel && p !== 'claude' ? ' · ' + esc(S.settings.ai.cloudModel) : ''}</span>` : '<span class="tag warn">Cole a chave da IA em Cérebro</span>';
   return AI && !AI.running ? '<span class="tag warn">Modo simples — instale o cérebro para conversar de verdade</span>' : '';
 }
@@ -630,6 +943,10 @@ async function aiTest() {
 async function saveKey(pp) {
   if (savingKey) return; const p = pp || S.settings.ai.provider; const inp = document.getElementById('apikey-' + p) || document.getElementById('apikey'); const k = inp ? inp.value.trim() : '';
   if (!k) return toast('Cole a chave primeiro');
+  if (p === 'cloudflare') {
+    const accEl = document.getElementById('cf-acc-id');
+    if (accEl && accEl.value.trim()) await setS('ai.cloudflareAccountId', accEl.value.trim());
+  }
   savingKey = p; keyErr = ''; keyErrP = p; toast('Conectando…'); render(true);
   const hadKey = !!KEYS[p];
   await api.aiSetKey(p, k); const res = await api.aiModels(p); savingKey = false;
@@ -640,7 +957,8 @@ async function saveKey(pp) {
   CMODELS[p] = res; KEYS = await api.aiKeys(); STTW = undefined; justConnected = p; changingKey = false; TEST.res = null;
   // modo automático sem IA principal conectada: esta vira a principal
   if (S.settings.ai.autoFree && !KEYS[S.settings.ai.provider]) await setS('ai.provider', p);
-  const cur = S.settings.ai.cloudModel; if (p === S.settings.ai.provider && (!cur || !res.models.some((m) => m.id === cur))) await setS('ai.cloudModel', p === 'claude' ? 'claude-opus-5-5' : (res.models.find((m) => p === 'groq' && /gpt-oss-120b|llama-3\.3-70b/.test(m.id)) || res.models.find((m) => /mini|flash|instant|8b/i.test(m.id)) || res.models[0]).id);
+  const cur = S.settings.ai.cloudModel; if (p === S.settings.ai.provider && (!cur || !res.models.some((m) => m.id === cur))) await setS('ai.cloudModel', p === 'claude' ? 'claude-opus-5-5' : (p === 'venice' || p === 'openrouter' || p === 'cloudflare') ? (res.models[0] || { id: '' }).id : (res.models.find((m) => p === 'groq' && /gpt-oss-120b|llama-3\.3-70b/.test(m.id)) || res.models.find((m) => /mini|flash|instant|8b/i.test(m.id)) || res.models[0]).id);
+  if (['gemini', 'groq', 'venice', 'openrouter', 'cloudflare'].includes(p)) await syncOmbBrain();
   render(true); celebrate(); api.kobiMood('success'); toast('Conectado! 🎉');
   setTimeout(() => { justConnected = ''; }, 1500);
 }
@@ -937,11 +1255,11 @@ function kcSecHTML(v) {
 function vVoice() {
   const v = S.settings.voice; const n = esc(name());
   if (STTW === undefined && !IDXING) loadStt();
-  const cur = v.stt || 'auto'; const hasW = STTW === 'groq' || STTW === 'openai'; const known = STTW !== undefined;
-  const st = STTW === 'local' ? { ok: true, t: 'Entendendo sua voz com Parakeet TDT v3 (local)', s: 'Reconhecimento moderno direto no seu PC: ultra-rápido, alta precisão em português, privado e sem limite de uso.' }
+  const cur = v.stt || 'auto'; const hasW = STTW === 'groq' || STTW === 'venice' || STTW === 'openai'; const known = STTW !== undefined;
+  const st = STTW === 'local' ? { ok: true, t: 'Entendendo sua voz com Whisper large-v3-turbo (local)', s: 'Reconhecimento de ponta direto no seu PC: alta precisão em português, privado e sem limite de uso.' }
     : cur === 'offline' ? { ok: false, t: 'Entendendo só no PC (sem internet)', s: 'Privado, mas erra bem mais. Para ele entender a frase inteira, abra "Motor de transcrição" abaixo e escolha Melhor qualidade.' }
     : STTW === 'kobi' ? { ok: true, t: 'Entendendo sua voz pela nuvem do ' + name(), s: 'Já vem incluso, sem chave: entende a frase inteira, com pontuação, sempre em português.' }
-    : hasW ? { ok: true, t: 'Entendendo sua voz com o Whisper', s: `É o reconhecimento usado no ChatGPT${STTW === 'groq' ? ' (pela Groq, grátis)' : ''}: entende a frase inteira, com pontuação, sempre em português.` }
+    : hasW ? { ok: true, t: 'Entendendo sua voz com o Whisper', s: `É o reconhecimento usado no ChatGPT${STTW === 'groq' ? ' (pela Groq, grátis)' : STTW === 'venice' ? ' (pela Venice AI)' : ''}: entende a frase inteira, com pontuação, sempre em português.` }
     : known ? { ok: false, t: 'Entendendo no modo simples', s: 'Sem a chave grátis da Groq ele usa o reconhecimento do próprio PC, que erra bastante. Conectar leva 1 minuto.', btn: true }
     : { ok: true, t: 'Conferindo…', s: '' };
   // Tela de Voz organizada em 4 blocos numerados (cada um diz para que serve). O "Ensinar meu chamado" saiu: não funcionava bem.
@@ -1000,7 +1318,7 @@ const vOnline = (id) => !!(TTS && TTS.voices && TTS.voices[id] && TTS.voices[id]
 function curVoice() { const v = S.settings.voice; if (v.premium) return 'jarvis'; if (!v.neural || (api.isMac && !vOnline(v.neural))) return 'sys'; return TTS && TTS.voices && TTS.voices[v.neural] && !TTS.voices[v.neural].ready ? 'sys' : v.neural; } // voz escolhida mas não baixada: na prática fala com a do sistema
 function voiceGridHTML() {
   const cur = curVoice(); const busy = TTS && TTS.job && TTS.job.busy;
-  const L = [{ id: 'jarvis', name: 'Furana', desc: 'Voz premium realista. Ele também passa a falar como o Furana', pic: 'Furana', tag: 'PREMIUM', ready: true }];
+  const L = [];
   if (TTS && TTS.voices) {
     const on = Object.entries(TTS.voices).filter(([, x]) => x.online), off = api.isMac ? [] : Object.entries(TTS.voices).filter(([, x]) => !x.online);
     for (const [id, x] of on) L.push({ id, name: x.name, desc: x.desc + ' · grátis', pic: VPIC[id] || '🗣️', tag: 'NOVA', ready: true });
@@ -1110,13 +1428,11 @@ async function voiceSelect(id) {
     if (!(await api.premiumHasKey().catch(() => '')) && (!VOZ || !VOZ.ok || !(VOZ.falas > 0))) {
       if (!VOZ || !VOZ.ok) vozLoad(); toast('Escolha um pacote de falas para ativar o Furana'); VOZOPEN = true; render(true); return;
     }
-    if (a.personality !== 'jarvis') await setS('voice.prevPersona', a.personality || 'divertido');
     await setS('voice.premiumProvider', ''); await setS('voice.premium', true); await setS('voice.tts', true); await setS('ai.personality', 'jarvis');
     render(true); toast('Furana ativado'); KVoice.speak(JARVIS_LINE, { ...S.settings.voice, premium: true }); return;
   }
   if (id !== 'sys' && TTS && TTS.voices && TTS.voices[id] && !TTS.voices[id].ready) { VSEL_WAIT = id; api.ttsInstall(id); TTS.job = { busy: true, status: 'Baixando a voz…', pct: 0 }; return render(true); }
   if (v.premium) await setS('voice.premium', false);
-  if (a.personality === 'jarvis') await setS('ai.personality', v.prevPersona && v.prevPersona !== 'jarvis' ? v.prevPersona : 'divertido');
   if (id !== 'sys' && id !== v.neural) await setS('voice.style', 'natural'); // voz nova começa limpa; o estilo muda no ⚙
   await setS('voice.neural', id === 'sys' ? '' : id); await setS('voice.tts', true); render(true);
   KVoice.speak('Oi! Agora eu falo assim. Gostou da minha voz nova?', { ...S.settings.voice, premium: false });
@@ -1134,7 +1450,7 @@ function premiumSecHTML() {
   return `${keyRow}
     <div class="row" style="flex-wrap:wrap"><div class="lbl"><b>Voz</b><span>${v.premiumVoice ? 'ID em uso: ' + esc(v.premiumVoice) : 'Usando a voz padrão (82d13948…). Para trocar, escolha abaixo ou cole o ID'}</span></div><input class="inp" id="pvoice" placeholder="ID da voz" value="${esc(v.premiumVoice || '')}" style="max-width:220px"><button class="btn sm" data-act="pvoicesave">Usar</button><button class="btn sm" data-act="pvlist">🔎 Vozes em português</button></div>
     ${list}
-    <div class="row"><div class="lbl"><b>Testar</b><span>Fala até 200 caracteres; resposta maior: o resto fica na tela.</span></div><button class="btn pri sm" data-act="ptest">▶ Ouvir</button></div>
+    <div class="row"><div class="lbl"><b>Testar</b><span>Fala a resposta completa por voz.</span></div><button class="btn pri sm" data-act="ptest">▶ Ouvir</button></div>
     <div class="row"><div class="lbl"><b>Registro das últimas respostas</b><span>caracteres, tamanho, tempo de espera e se veio do cache</span></div><button class="btn sm" data-act="plog">🔄</button><button class="btn sm" data-act="pcache">Limpar cache</button></div>
     ${logRows || '<div class="row muted">Nada ainda.</div>'}`;
 }
@@ -1340,7 +1656,7 @@ function vNotch() {
     <div class="nsh" style="margin-top:20px"><b>Cor</b><span>Vale para todos os efeitos de ouvir.</span></div><div class="nscolors">${LISTEN_CORES.map(([id, n, bg]) => `<button class="nscol${cor === id ? ' on' : ''}" data-set="voice.listenColor" data-v="${id}"><i style="background:${bg}"></i>${n}</button>`).join('')}</div>`;
   else if (NSEC === 'som') body = `<div class="nsh"><b>Som quando você chama</b><span>Clique para ouvir e escolher.</span></div><div class="nsgrid">${(window.KSONS ? KSONS.LIST : [['sino', 'Sino', 'O clássico do Furana']]).map(([id, n, d]) => nsTile('voice.chimeStyle', id, n, d, '🔊', v.chime !== false && (v.chimeStyle || 'sino') === id)).join('')}${nsTile('voice.chime', 'false', 'Sem som', 'Ele aparece em silêncio', '🔇', v.chime === false)}</div>`;
   else if (NSEC === 'visual') body = `<div class="group">    <div class="row" style="display:block"><div class="lbl" style="margin-bottom:10px"><b>Estilo ✨ novo</b><span>Colado no topo da tela, ou solto como uma ilha flutuante</span></div>
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;max-width:1000px">${[['notch', 'Entalho', 'top:0;border-radius:0 0 9px 9px'], ['island', 'Ilha', 'top:9px;border-radius:9px'], ['jarvis', 'Furana', 'top:0;border-radius:0 0 9px 9px;background:linear-gradient(180deg,#0a2a3a,#02080c);box-shadow:inset 0 -1px 0 #4FD8FF,0 0 10px #4FD8FF66;color:#4FD8FF;font:700 7.5px/18px Segoe UI,sans-serif;letter-spacing:1.6px;text-align:center;text-shadow:0 0 5px #4FD8FF']].map(([v, l, sh]) => { const on = (c.style || 'notch') === v && (v !== 'jarvis' || jvOwned()) && c.corner !== 'left' && c.corner !== 'right'; const lock = v === 'jarvis' && !jvOwned(); return `<button ${lock ? 'data-act="jvlock" title="Vem com a voz do Furana"' : `data-set="notchCfg.style" data-v="${v}"`} style="padding:10px 10px 8px;border-radius:14px;border:1.5px solid ${on ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${on ? '#A855F712' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:center"><div style="position:relative;width:100%;height:78px;border-radius:9px;background:linear-gradient(160deg,#3b6cff,#1d3fb8);overflow:hidden"><div style="position:absolute;left:50%;transform:translateX(-50%);width:42%;height:18px;background:#000;${sh}">${v === 'jarvis' ? 'Furana' : ''}</div><div style="position:absolute;left:14%;right:30%;top:44px;height:5px;border-radius:3px;background:#ffffff66"></div><div style="position:absolute;left:14%;right:45%;top:56px;height:5px;border-radius:3px;background:#ffffff40"></div></div><b style="font-size:13.5px">${lock ? '🔒 ' : ''}${l}${on ? ' ✓' : ''}</b>${lock ? '<small style="font-size:11px;opacity:.65;margin-top:-4px">Vem com a voz do Furana</small>' : ''}</button>`; }).join('')}${[['left', 'Canto esquerdo'], ['right', 'Canto direito']].map(([v, l]) => { const on = c.corner === v; const side = v === 'left' ? 'left:0;border-radius:0 0 9px 0' : 'right:0;border-radius:0 0 0 9px'; const line = v === 'left' ? 'left:0;border-radius:0 2px 2px 0' : 'right:0;border-radius:2px 0 0 2px'; return `<button data-notchpos="${v}" style="padding:10px 10px 8px;border-radius:14px;border:1.5px solid ${on ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${on ? '#A855F712' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:center"><div style="position:relative;width:100%;height:78px;border-radius:9px;background:linear-gradient(160deg,#3b6cff,#1d3fb8);overflow:hidden"><div style="position:absolute;top:0;${side};width:34%;height:16px;background:#000;opacity:.9"></div><div style="position:absolute;top:24px;${line};width:3px;height:16px;background:#A855F7;box-shadow:0 0 5px #A855F7"></div><div style="position:absolute;left:14%;right:30%;top:48px;height:5px;border-radius:3px;background:#ffffff66"></div><div style="position:absolute;left:14%;right:45%;top:60px;height:5px;border-radius:3px;background:#ffffff40"></div></div><b style="font-size:13.5px">${l}${on ? ' ✓' : ''}</b></button>`; }).join('')}</div></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:1000px">${[['notch', 'Entalho', 'top:0;border-radius:0 0 9px 9px'], ['island', 'Ilha', 'top:9px;border-radius:9px']].map(([v, l, sh]) => { const on = (c.style || 'notch') === v && c.corner !== 'left' && c.corner !== 'right'; return `<button data-set="notchCfg.style" data-v="${v}" style="padding:10px 10px 8px;border-radius:14px;border:1.5px solid ${on ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${on ? '#A855F712' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:center"><div style="position:relative;width:100%;height:78px;border-radius:9px;background:linear-gradient(160deg,#3b6cff,#1d3fb8);overflow:hidden"><div style="position:absolute;left:50%;transform:translateX(-50%);width:42%;height:18px;background:#000;${sh}"></div><div style="position:absolute;left:14%;right:30%;top:44px;height:5px;border-radius:3px;background:#ffffff66"></div><div style="position:absolute;left:14%;right:45%;top:56px;height:5px;border-radius:3px;background:#ffffff40"></div></div><b style="font-size:13.5px">${l}${on ? ' ✓' : ''}</b></button>`; }).join('')}${[['left', 'Canto esquerdo'], ['right', 'Canto direito']].map(([v, l]) => { const on = c.corner === v; const side = v === 'left' ? 'left:0;border-radius:0 0 9px 0' : 'right:0;border-radius:0 0 0 9px'; const line = v === 'left' ? 'left:0;border-radius:0 2px 2px 0' : 'right:0;border-radius:2px 0 0 2px'; return `<button data-notchpos="${v}" style="padding:10px 10px 8px;border-radius:14px;border:1.5px solid ${on ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${on ? '#A855F712' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:center"><div style="position:relative;width:100%;height:78px;border-radius:9px;background:linear-gradient(160deg,#3b6cff,#1d3fb8);overflow:hidden"><div style="position:absolute;top:0;${side};width:34%;height:16px;background:#000;opacity:.9"></div><div style="position:absolute;top:24px;${line};width:3px;height:16px;background:#A855F7;box-shadow:0 0 5px #A855F7"></div><div style="position:absolute;left:14%;right:30%;top:48px;height:5px;border-radius:3px;background:#ffffff66"></div><div style="position:absolute;left:14%;right:45%;top:60px;height:5px;border-radius:3px;background:#ffffff40"></div></div><b style="font-size:13.5px">${l}${on ? ' ✓' : ''}</b></button>`; }).join('')}</div></div>
     <div class="row"><div class="lbl"><b>Visual ✨ novo</b><span>Aurora: borda de luz animada, brilho colorido e painel de vidro</span></div><div class="seg">${[['classic', 'Clássico'], ['aurora', 'Aurora']].map(([v, l]) => `<button class="${(c.skin || 'classic') === v ? 'on' : ''}" data-set="notchCfg.skin" data-v="${v}">${l}</button>`).join('')}</div></div>
     <div class="row"><div class="lbl"><b>Cor do entalho ✨ novo</b><span>Preto, como a câmera do celular, ou branco</span></div><div class="seg">${[['dark', 'Preto', '#000'], ['light', 'Branco', '#fff']].map(([v, l, sw]) => `<button class="${(c.tone || 'dark') === v ? 'on' : ''}" data-set="notchCfg.tone" data-v="${v}"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${sw};border:1px solid #ffffff55;margin-right:6px;vertical-align:-1px"></i>${l}</button>`).join('')}</div></div>
 </div><div class="group" style="margin-top:12px">    <div class="row"><div class="lbl"><b>Cor de destaque</b></div><div class="swatches">${ACCENTS.map((a) => `<button class="swb${c.accent === a ? ' on' : ''}" style="background:${a}" data-set="notchCfg.accent" data-v="${a}"></button>`).join('')}<input type="color" class="colorin" data-color="notchCfg.accent" value="${c.accent}"></div></div>
@@ -1586,12 +1902,14 @@ function vMore() {
 }
 /* ---------- Atualizações (aba própria, fora de "Mais") ---------- */
 function vUpd() {
-  return `<h1>Atualizações</h1><div class="lead">${UPD && UPD.available ? `🎉 Tem versão nova do ${esc(name())}! Toque em Atualizar agora.` : `O ${esc(name())} procura atualizações sozinho e avisa no entalho quando sair uma nova.`}</div>
+  const repo = (UPD && UPD.repo) || 'resenhadev123321/openfurana';
+  const relPage = (UPD && UPD.latest && UPD.latest.page) || `https://github.com/${repo}/releases`;
+  return `<h1>Atualizações</h1><div class="lead">${UPD && UPD.available ? `🎉 Tem versão nova do ${esc(name())} no GitHub! Toque em Atualizar agora.` : `Atualização automática conectada ao GitHub (<code>${esc(repo)}</code>).`}</div>
   <div class="group">
-    <div class="row"><div class="lbl"><b>Versão ${esc(UPD ? UPD.current : '')}</b><span>${UPD && UPD.available ? `🎉 Versão ${esc(UPD.latest.version)} disponível!` : UPD && UPD.lastCheck ? 'Você está na versão mais nova ✓' : 'O ' + esc(name()) + ' procura atualizações sozinho e avisa quando sair uma nova.'}</span></div>
-      ${UPD && UPD.available ? (UPD.downloading ? `<div style="width:200px"><b style="font-size:12px">Baixando ${UPD.pct}%</b><div class="prog"><i style="width:${UPD.pct}%"></i></div></div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="updcheck" title="Procura de novo no servidor agora">${UPD.checking ? 'Procurando…' : 'Buscar atualização mais recente'}</button><button class="btn pri sm" data-act="updinstall">Atualizar para ${esc(UPD.latest && UPD.latest.version || '')}</button></div>`) : `<button class="btn sm" data-act="updcheck">${UPD && UPD.checking ? 'Procurando…' : 'Procurar atualização'}</button>`}</div>
+    <div class="row"><div class="lbl"><b>Versão ${esc(UPD ? UPD.current : '')}</b><span>${UPD && UPD.available ? `🎉 Versão ${esc(UPD.latest.version)} disponível no GitHub!` : UPD && UPD.lastCheck ? 'Você está na versão mais nova ✓' : 'O ' + esc(name()) + ' verifica automaticamente no GitHub Releases e avisa quando sair versão nova.'}</span></div>
+      ${UPD && UPD.available ? (UPD.downloading ? `<div style="width:200px"><b style="font-size:12px">Baixando ${UPD.pct}%</b><div class="prog"><i style="width:${UPD.pct}%"></i></div></div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="updcheck" title="Procura de novo no GitHub agora">${UPD.checking ? 'Procurando…' : 'Verificar GitHub'}</button><button class="btn pri sm" data-act="updinstall">Atualizar para ${esc(UPD.latest && UPD.latest.version || '')}</button></div>`) : `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-ext="${esc(relPage)}">Ver no GitHub ↗</button><button class="btn pri sm" data-act="updcheck">${UPD && UPD.checking ? 'Procurando…' : 'Procurar atualização'}</button></div>`}</div>
     ${UPD && UPD.error ? `<div class="row"><span class="tag warn">${esc(UPD.error)}</span></div>` : ''}
-    ${UPD && UPD.available && UPD.latest.notes ? `<div class="row" style="display:block"><b>Novidades da ${esc(UPD.latest.version)}</b><ul style="margin:8px 0 0 18px;color:var(--fg2);line-height:1.7">${UPD.latest.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
+    ${UPD && UPD.available && UPD.latest.notes && UPD.latest.notes.length ? `<div class="row" style="display:block"><b>Novidades da ${esc(UPD.latest.version)}</b><ul style="margin:8px 0 0 18px;color:var(--fg2);line-height:1.7">${UPD.latest.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
   </div>
   <h2>O que há de novo</h2><div class="group">${(UPD ? UPD.history : []).map((h) => `<div class="row" style="display:block"><b>Versão ${esc(h.version)}</b> <span class="muted" style="font-size:12px">· ${new Date(h.date + 'T12:00').toLocaleDateString('pt-BR')}</span><ul style="margin:8px 0 0 18px;color:var(--fg2);line-height:1.7">${h.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>`).join('')}</div>`;
 }
@@ -1623,8 +1941,11 @@ function vIntegr() {
   <h2>Casa inteligente</h2>${card('💡', 'Smart Life (lâmpadas e tomadas Wi-Fi)', `Funciona com tudo que está no app <b>Smart Life</b> ou <b>Tuya Smart</b> (Positivo, Intelbras, Elgin, Ekaza e muitas outras). Depois diga <b>“acende a luz”</b>, <b>“apaga a luz do quarto”</b> ou <b>“apaga todas as luzes”</b>, sem precisar lembrar o nome.`, slHTML())}
   ${card('🏠', 'Home Assistant', `Diga <b>“liga a luz da sala”</b>, <b>“desliga o ventilador”</b> ou <b>“ativa a cena cinema”</b>. No Home Assistant: clique no seu perfil → Segurança → <b>Tokens de acesso de longa duração</b> → Criar token.`,
     `<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" data-key="haurl" id="haurl" value="${esc(ha.url)}" placeholder="http://homeassistant.local:8123" style="width:260px"><input class="inp" type="password" data-key="hatok" id="hatok" value="${esc(ha.token)}" placeholder="Token de longa duração" style="flex:1;min-width:200px"><button class="btn pri sm" data-act="hasave">Salvar e testar</button>${ha.token ? '<button class="btn sm red" data-act="haoff">Desconectar</button>' : ''}</div><div style="margin-top:8px">${intStatus('ha')}</div>`)}
-  <h2>Mensagens</h2>${card('📨', 'Telegram (mensagens para você)', `O ${esc(name())} te manda mensagens no Telegram: <b>“me manda no Telegram a lista de compras”</b>. No Telegram, fale com <b>@BotFather</b> → /newbot → copie o token e cole aqui. Depois abra o seu bot, toque em <b>Começar</b> e mande “oi”.`,
-    `<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" type="password" data-key="tgtok" id="tgtok" value="${esc(tg.token)}" placeholder="Token do bot (123456:ABC…)" style="flex:1;min-width:220px"><button class="btn pri sm" data-act="tgsave">Salvar e testar</button>${tg.token ? '<button class="btn sm red" data-act="tgoff">Desconectar</button>' : ''}</div><div style="margin-top:8px">${intStatus('telegram')}${tg.chatId && !INTS.telegram ? '<span class="connected"><i>✓</i>Conectado</span>' : ''}</div>`)}
+  <h2>Mensagens</h2>${card('📨', 'Telegram (conversar e receber avisos)', `Converse com a ${esc(name())} direto pelo Telegram e também peça avisos (“me manda no Telegram a lista de compras”). No Telegram, fale com <b>@BotFather</b> → /newbot → copie o token e cole aqui. Depois abra o seu bot, toque em <b>Começar</b> e mande qualquer mensagem.`,
+    `<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" type="password" data-key="tgtok" id="tgtok" value="${esc(tg.token)}" placeholder="Token do bot (123456:ABC…)" style="flex:1;min-width:220px"><button class="btn pri sm" data-act="tgsave">Salvar e conectar</button>${tg.token ? '<button class="btn sm red" data-act="tgoff">Desconectar</button>' : ''}</div>
+    <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">${intStatus('telegram')}${tg.chatId && !INTS.telegram ? '<span class="connected"><i>✓</i>Chat vinculado</span>' : ''}${tg.token ? '<button class="btn sm" data-act="tgbotcheck">🔄 Status do bot</button>' : ''}</div>
+    <div id="tgBotSt" class="muted" style="margin-top:6px;font-size:12px"></div>
+    ${tg.token ? `<div class="row" style="margin-top:10px;padding:8px 0 0;border-top:1px solid var(--line, #ffffff14)"><div class="lbl"><b>Responder em grupos</b><span>Quando desligado, responde só no privado (ou quando @mencionado/respondido em grupo).</span></div>${sw('telegramBot.respondGroups', !!((S.settings.telegramBot || {}).respondGroups))}</div>` : ''}`)}
   <div class="muted" style="margin-top:14px;font-size:12px">Quer outra integração? Crie com um Webhook no Zapier/Make, que conecta com milhares de apps (Planilhas Google, Notion, Trello, Slack…).</div>`;
 }
 /* ---------- E-mail (usado em Celular e agendas e em Conexões) ---------- */
@@ -1732,9 +2053,52 @@ function dcTile() {
   return `<button class="opt" data-act="dctile" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${ready || sel ? 'var(--acc,#A855F7)' : '#5865F255'};background:${ready || sel ? '#A855F714' : '#5865F20d'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
     <b style="font-size:15px">${logoHTML('discord', '💬', 17)} Discord${tag}</b><span style="opacity:.7;font-size:13px">Converse com o ${esc(name())} pelo app do Discord: mensagem direta ou marcando @bot no servidor. Mesmo cérebro e mesmas tarefas do app.</span></button>`;
 }
+/* ---------- Telegram (conversar pelo app) ---------- */
+let TGBOT = null, TGLOAD = false, TGOPEN = false;
+async function loadTG(force) {
+  if (TGLOAD && !force) return;
+  TGLOAD = true;
+  try {
+    TGBOT = (api.tgStatus ? await api.tgStatus() : { ok: false }) || { ok: false };
+  } catch { TGBOT = { ok: false }; }
+  TGLOAD = false;
+  if (tab === 'mcp') render(true);
+}
+function tgTile() {
+  const tg = (S.settings.integr || {}).telegram || {};
+  const ready = TGBOT && TGBOT.ok;
+  const saved = !!(tg.token || (TGBOT && TGBOT.hasToken));
+  const sel = TGOPEN;
+  const tag = ready ? ` <span class="tag ok">✓ @${esc(TGBOT.username || 'Online')}</span>` : saved ? ' <span class="tag warn">Desconectado</span>' : '';
+  return `<button class="opt" data-act="tgtile" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${ready || sel ? 'var(--acc,#A855F7)' : '#229ED955'};background:${ready || sel ? '#A855F714' : '#229ED90d'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
+    <b style="font-size:15px">📨 Telegram${tag}</b><span style="opacity:.7;font-size:13px">Converse com a ${esc(name())} e sua equipe direto pelo Telegram (e receba avisos por lá).</span></button>`;
+}
+function tgSec() {
+  const tg = (S.settings.integr || {}).telegram || {};
+  const tb = S.settings.telegramBot || {};
+  if (TGBOT === null && !TGLOAD) loadTG(false);
+  const ready = TGBOT && TGBOT.ok;
+  const status = ready ? `<span class="connected"><i>✓</i>Conectado como @${esc(TGBOT.username || 'bot')}</span>`
+    : tg.token ? '<span class="tag warn">Token salvo, bot desconectado</span>' : '<span class="tag">Ainda não conectado</span>';
+  return `<h2 id="tgsec">Telegram</h2>
+  <div class="group"><div class="row" style="display:block">
+    <div class="lbl" style="margin-bottom:8px"><b>📨 Conversar pelo Telegram</b><span>Fale com a ${esc(name())} direto no Telegram: no Telegram, fale com <b>@BotFather</b> → /newbot → copie o token e cole abaixo. Depois abra seu bot, toque em <b>Começar</b> (/start) e mande qualquer mensagem.</span></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">${status}
+      <button class="btn sm" data-act="tgbotcheck">${TGLOAD ? '⏳…' : 'Atualizar'}</button>
+      ${tg.token ? '<button class="btn sm red" data-act="tgoff">Desconectar</button>' : ''}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" type="password" data-key="tgtok" id="tgtok" value="${esc(tg.token || '')}" placeholder="Token do bot (123456:ABC…)" style="flex:1;min-width:220px"><button class="btn pri sm" data-act="tgsave">Salvar e conectar</button></div>
+    <div style="margin-top:8px">${intStatus('telegram')}</div>
+    <div id="tgBotSt" class="muted" style="margin-top:6px;font-size:12px"></div>
+    <div class="row" style="margin-top:10px;padding:8px 0 0;border-top:1px solid var(--line, #ffffff14)"><div class="lbl"><b>Bot ligado</b><span>Desligado, não responde mensagens no Telegram.</span></div>${sw('telegramBot.enabled', tb.enabled !== false)}</div>
+    <div class="row"><div class="lbl"><b>Responder em grupos</b><span>Quando desligado, responde no privado ou quando @mencionado/respondido em grupo.</span></div>${sw('telegramBot.respondGroups', !!tb.respondGroups)}</div>
+    <div class="row"><div class="lbl"><b>Usuários permitidos</b><span>Opcional: IDs ou @usernames separados por vírgula. Vazio = qualquer pessoa.</span></div><input class="inp" data-setchange="telegramBot.allowedUsers" value="${esc(tb.allowedUsers || '')}" placeholder="Ex.: 123456789, @usuario" style="width:240px"></div>
+  </div></div>`;
+}
 function vMcp() {
   mcpLoad();
   if (DC === null && !DCLOAD) loadDC(false);
+  if (TGBOT === null && !TGLOAD) loadTG(false);
   const st = (id) => (MCPST || []).find((x) => x.id === id) || {};
   const tag = (s) => s.status === 'ok' ? `<span class="connected"><i>✓</i>Ligado · ${s.tools.length} ${s.tools.length === 1 ? 'função' : 'funções'}</span>` : s.status === 'off' ? '<span class="tag">Desligado</span>' : s.status === 'error' ? `<span class="tag warn">${esc(s.error)}</span>` : '<span class="tag">⏳ Conectando…</span>';
   const mine = mcpList().map((x, i) => { const s = st(x.id); const c = (MCPCAT || []).find((k) => k.cat === x.cat) || {};
@@ -1744,8 +2108,9 @@ function vMcp() {
   return `<h1>Conexões</h1><div class="lead">Ligue o ${esc(name())} a outros apps pelo padrão <b>MCP</b>, o mesmo que o Claude usa. Cada conexão dá funções novas para o ${esc(name())}, e você usa falando: <b>“anota no Notion…”</b>, <b>“quais issues abertas no GitHub?”</b>, <b>“liga a luz da sala”</b>.</div>
   ${mine ? `<h2>Suas conexões</h2>${mine}` : ''}
   <h2>Adicionar conexão</h2><div class="muted" style="font-size:12.5px;margin:-4px 0 10px">Lista aprovada pela equipe do ${esc(name())}: só conectores oficiais e conhecidos.</div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">${dcTile()}${waTile()}${mailTile()}${MCPCAT && MCPCAT.length ? cat : '<div class="muted">Carregando…</div>'}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">${dcTile()}${tgTile()}${waTile()}${mailTile()}${MCPCAT && MCPCAT.length ? cat : '<div class="muted">Carregando…</div>'}</div>
   ${DCOPEN ? dcSec() : ''}
+  ${TGOPEN ? tgSec() : ''}
   ${MAILF ? `<h2 id="mailsec">${logoHTML('gmail', '📧', 18)} E-mail</h2>${mailFormHTML()}` : ''}
   ${mcpForm()}
   <h2>Avançado</h2><div class="group"><div class="row"><div class="lbl"><b>🧩 Conector personalizado</b><span>Para quem já conhece MCP: cole o endereço de um servidor MCP (https) ou um comando (ex.: <code>npx -y pacote</code>). <b>Só adicione conectores de quem você confia</b>: eles podem ler e mexer no que você permitir.</span></div><button class="btn sm" data-mcp="pick" data-cat="custom">Adicionar →</button></div></div>
@@ -1938,12 +2303,13 @@ function vVisual() {
 /* ---------- Visão & Controle: SearXNG, OpenComputer e Jase Vision AI ---------- */
 let SX = null, SXQ = 'Hollow Knight demo download', SXRES = null, SXBUSY = false;
 let OC = null, OCLIVE = false, OCFRAME = '', OCQ = 'O que está aberto na minha tela agora?', OCRES = '', OCBUSY = false, OCAPPROVAL = null, OCLOG = [];
+let DD = null, DDFRAME = '', DDMETA = '', DDBUSY = false;
 let JV = null, JVCAM = null, JVQ = 'O que você está vendo na minha webcam?', JVRES = '', JVBUSY = false;
 
 async function loadVision() {
   try {
-    const [sx, oc, jv] = await Promise.all([api.searxStatus(), api.ocStatus(), api.jvStatus()]);
-    SX = sx; OC = oc; JV = jv;
+    const [sx, oc, jv, dd] = await Promise.all([api.searxStatus(), api.ocStatus(), api.jvStatus(), api.ddStatus ? api.ddStatus() : Promise.resolve(null)]);
+    SX = sx; OC = oc; JV = jv; DD = dd;
     if (!CAMS) loadCams();
     if (tab === 'vision') render(true);
   } catch { /* */ }
@@ -1978,47 +2344,28 @@ function vVision() {
   const ocCfg = S.settings.opencomputer || {};
   const jvCfg = S.settings.jaseVision || {};
 
-  const sxStatus = !SX ? 'verificando…' : SX.running ? `rodando (${SX.url})` : SX.installed ? 'instalado · parado' : 'não instalado';
-  const sxCard = sec('vis-sx', '🔎', 'SearXNG — Pesquisa Rápida na Internet', sxStatus, `
-    <div class="row"><div class="lbl"><b>Ativar SearXNG</b><span>Motor de metapesquisa local (github.com/searxng/searxng) com JSON em tempo real</span></div>${sw('searxng.enabled', sxCfg.enabled !== false)}</div>
-    <div class="row"><div class="lbl"><b>Status do servidor</b><span>${SX && SX.install && SX.install.busy ? esc(SX.install.status) : esc(sxStatus)}</span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        ${SX && !SX.installed ? '<button class="btn pri sm" data-act="searxinstall">⬇ Instalar SearXNG</button>' : ''}
-        ${SX && SX.installed && !SX.running ? '<button class="btn pri sm" data-act="searxstart">▶ Ligar</button>' : ''}
-        ${SX && SX.running ? '<button class="btn sm" data-act="searxstop">■ Parar</button>' : ''}
-      </div>
-    </div>
-    <div class="row"><div class="lbl"><b>URL externa opcional</b><span>Deixe vazio para usar o SearXNG local na porta ${sxCfg.port || 8888}</span></div><input class="inp" data-setchange="searxng.url" value="${esc(sxCfg.url || '')}" placeholder="http://127.0.0.1:8888" style="width:240px"></div>
+  const sxStatus = !SX ? 'verificando…' : SX.running ? 'ativo · DuckDuckGo + Ollama local' : SX.installed ? 'instalado · desativado' : 'não instalado';
+  const sxCard = sec('vis-sx', '🔎', 'GPT-Researcher — Pesquisa na Internet', sxStatus, `
+    <div class="row"><div class="lbl"><b>Ativar GPT-Researcher</b><span>Motor de pesquisa local (github.com/assafelovic/gpt-researcher) com DuckDuckGo + Ollama</span></div>${sw('searxng.enabled', sxCfg.enabled !== false)}</div>
     <div class="row" style="display:block">
-      <div class="lbl" style="margin-bottom:8px"><b>Testar velocidade e links</b><span>Veja os resultados com links diretos clicáveis</span></div>
+      <div class="lbl" style="margin-bottom:8px"><b>Testar pesquisa com GPT-Researcher</b><span>Veja os resultados com links diretos clicáveis</span></div>
       <div style="display:flex;gap:8px"><input class="inp" id="sxq" data-key="sxq" value="${esc(SXQ)}" style="flex:1"><button class="btn pri sm" data-act="searxtest">${SXBUSY ? '⏳…' : '🔎 Buscar'}</button></div>
       ${SXRES ? `<div class="vis-res"><b>${SXRES.ms} ms · ${SXRES.items.length} resultado(s)</b><div style="margin-top:6px">${SXRES.items.map((r) => `• ${esc(r.title)} — <a class="clink" href="#" data-ext="${esc(r.url)}">${esc(r.url)}</a>`).join('<br>')}</div></div>` : ''}
     </div>`, true);
 
-  const ocStatus = !OC ? 'verificando…' : OC.busy ? 'executando tarefa…' : OCLIVE ? 'vendo tela ao vivo' : OC.portalReady ? 'pronto (Wayland Portal)' : OC.wayland ? 'Wayland pronto para autorizar' : 'pronto';
-  const ocCard = sec('vis-oc', '🖥️', 'OpenComputer — Ver Tela e Controlar PC em Tempo Real', ocStatus, `
-    <div class="row"><div class="lbl"><b>Modo de permissão</b><span>Automático executa cliques/digitação em tempo real; Perguntar antes pede confirmação</span></div>
-      <div class="seg">${[['auto', 'Automático'], ['ask', 'Perguntar antes']].map(([k, l]) => `<button class="${(ocCfg.permissionMode || 'auto') === k ? 'on' : ''}" data-set="opencomputer.permissionMode" data-v="${k}">${l}</button>`).join('')}</div>
-    </div>
-    <div class="row"><div class="lbl"><b>Captura ao vivo e autorização</b><span>${OC && OC.wayland ? 'No Linux Wayland, autorize uma vez o compartilhamento e o controle remoto.' : 'Capture um frame ou ligue o stream ao vivo.'}</span></div>
+  const ddStatus = !DD ? 'verificando…' : !DD.installed ? 'não instalado' : DD.running ? `sessão ativa (PID ${DD.pid})` : 'pronto · MCP + <6ms';
+  const ddCard = sec('vis-dd', '⚡', 'DeskDive — Captura <6ms e Controle Nativo Rust', ddStatus, `
+    <div class="row"><div class="lbl"><b>Ativar DeskDive</b><span>Alternativa nativa em Rust (github.com/lymvista/DeskDive) conectada via MCP no OpenMausBot</span></div>${sw('deskdive.enabled', ((S.settings.deskdive || {}).enabled !== false))}</div>
+    <div class="row"><div class="lbl"><b>Binário & Config</b><span>${DD && DD.installed ? `${esc(DD.bin)} · ${DD.configExists ? 'config Ollama + Whisper pronta' : 'sem config'}` : 'Instale em ~/.local/bin/deskdive'}</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        ${OC && OC.wayland && !OC.portalReady ? '<button class="btn sm" data-act="ocinit">🔓 Autorizar Tela + Controle</button>' : ''}
-        <button class="btn sm" data-act="occap">📸 Capturar Agora</button>
-        <button class="btn sm${OCLIVE ? ' pri' : ''}" data-act="oclive">${OCLIVE ? '⏹ Parar Ao Vivo' : '▶ Ver Ao Vivo'}</button>
+        <button class="btn sm" data-act="dddoctor"${DDBUSY ? ' disabled' : ''}>🩺 Doctor</button>
+        <button class="btn sm" data-act="ddcap"${DDBUSY ? ' disabled' : ''}>📸 Capturar &lt;6ms</button>
+        ${DD && DD.running ? '<button class="btn sm red" data-act="ddstop">■ Parar Sessão</button>' : '<button class="btn pri sm" data-act="ddstart">▶ Iniciar Sessão</button>'}
       </div>
     </div>
-    ${OCAPPROVAL ? `<div class="kcard" style="margin:10px 0;border-color:#ffb020"><i>!</i><div class="kt"><b>Aprovar ação do OpenComputer?</b><span>${esc(OCAPPROVAL.summary)}</span></div><button class="btn pri sm" data-act="ocapprove" data-id="${esc(OCAPPROVAL.id)}">Permitir</button><button class="btn sm red" data-act="ocdeny" data-id="${esc(OCAPPROVAL.id)}">Recusar</button></div>` : ''}
-    ${OCFRAME ? `<img id="ocFrameImg" class="vis-preview" src="${OCFRAME}" alt="Tela atual">` : ''}
-    <div class="row" style="display:block;margin-top:8px">
-      <div class="lbl" style="margin-bottom:8px"><b>Pedir visão ou controle em tempo real</b><span>Ex.: "O que aparece na tela?" ou "Abra a calculadora e faça 25*4"</span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="ocq" data-key="ocq" value="${esc(OCQ)}" style="flex:1;min-width:220px">
-        <button class="btn sm" data-act="ocask"${OCBUSY ? ' disabled' : ''}>👁️ Analisar Tela</button>
-        <button class="btn pri sm" data-act="ocrun"${OCBUSY ? ' disabled' : ''}>▶ Controlar PC</button>
-        ${OCBUSY ? '<button class="btn sm red" data-act="ocabort">■ Parar</button>' : ''}
-      </div>
-      ${OCRES ? `<div class="vis-res">${linkify(OCRES)}</div>` : ''}
-      ${OCLOG.length ? `<div class="vis-res" style="opacity:.82;font-size:12px">${OCLOG.slice(-6).map((x) => esc(x)).join('\n')}</div>` : ''}
-    </div>`, true);
+    ${DDFRAME ? `<img class="vis-preview" src="${DDFRAME}" alt="Captura DeskDive">` : ''}
+    ${DDMETA ? `<div class="vis-res">${esc(DDMETA)}</div>` : ''}
+    ${DD && DD.logs && DD.logs.length ? `<div class="vis-res" style="opacity:.82;font-size:12px">${DD.logs.slice(-5).map((x) => esc(x)).join('\n')}</div>` : ''}`, true);
 
   const jvStatus = !JV ? 'verificando…' : JV.serverRunning ? `servidor ativo (${JV.serverUrl})` : 'pronto';
   const cams = (CAMS && CAMS.length) ? CAMS : [{ id: '', label: 'Câmera padrão' }];
@@ -2042,8 +2389,8 @@ function vVision() {
       ${JVRES ? `<div class="vis-res">${linkify(JVRES)}</div>` : ''}
     </div>`, true);
 
-  return `<h1>Visão & Controle</h1><div class="lead">Pesquisa ultrarrápida com SearXNG, controle real de tela com OpenComputer e visão da webcam com Jase Vision AI.</div>
-    ${sxCard}${ocCard}${jvCard}`;
+  return `<h1>Visão & Controle</h1><div class="lead">Pesquisa inteligente com GPT-Researcher, controle nativo ultrarrápido com DeskDive e visão da webcam com Jase Vision AI.</div>
+    ${sxCard}${ddCard}${jvCard}`;
 }
 
 const VIEWS = { widgets: () => (window.PW ? PW.html() : ''), alarms: vAlarms, conta: vConta, suporte: vSuporte, secure: vSecure, home: vHome, chat: vChat, look: vLook, kobi: vLook, brain: vBrain, vision: vVision, feats: vFeats, voice: vVoice, routines: vRoutines, notch: vNotch, phone: vPhone, music: vMusic, mem: vMem, mcp: vMcp, integr: vIntegr, keys: vKeys, more: vMore, upd: vUpd };
@@ -2177,8 +2524,11 @@ function render(keepScroll) {
   const main = document.querySelector('.main'); const sc = main.scrollTop;
   const ae = document.activeElement; const keep = ae && ae.dataset && (ae.dataset.key || ae.dataset.setchange) ? { k: ae.dataset.key, s: ae.dataset.setchange, v: ae.value, a: ae.selectionStart } : null; // campo sendo digitado continua com o texto e o cursor
   view.className = 'v-' + tab;
-  view.innerHTML = VIEWS[tab]();
-  decorateHeader();
+  if (tab !== 'chat') {
+    view.innerHTML = VIEWS[tab]();
+    decorateHeader();
+  }
+  syncMausbotHost();
   if (keepScroll) { main.scrollTop = sc; view.style.animation = 'none'; } else { main.scrollTop = 0; view.style.animation = ''; }
   if (keep) { const el = view.querySelector(keep.k ? `[data-key="${keep.k}"]` : `[data-setchange="${keep.s}"]`); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.a, keep.a); } catch { /* */ } } }
   const m = document.getElementById('msgs'); if (m) m.scrollTop = m.scrollHeight;
@@ -2196,7 +2546,12 @@ function loadVoices() { VOICES = KVoice.voices().map((v) => ({ name: v.name, lan
 /* ---------- conversa ---------- */
 async function sendChat(text) {
   text = String(text || '').trim(); if (!text) return;
-  CHAT.push({ role: 'user', text }); chatBusy = true; if (tab !== 'chat') tab = 'chat'; render(true);
+  if (tab !== 'chat') go('chat');
+  if (api.ombSend) {
+    const r = await api.ombSend(text);
+    if (r && r.ok) { toast('Enviado para a Furana no OpenMausBot'); return; }
+  }
+  CHAT.push({ role: 'user', text }); chatBusy = true; render(true);
   const r = await api.aiChat(text, 'panel'); chatBusy = false;
   CHAT = await api.getChat(); render(true);
   if (S.settings.voice.tts && S.settings.voice.ttsAlways) KVoice.speak(r.text, S.settings.voice);
@@ -2294,7 +2649,7 @@ view.addEventListener('click', async (e) => {
   if (d.set === 'voice.chime' && d.v === 'false') { await setS('voice.chime', false); return render(true); }
   if (d.set === 'voice.enterAnim' || d.set === 'voice.listenAnim') { const v = S.settings.voice || {}; try { api.notchCmd('animPreview', { enter: d.set === 'voice.enterAnim' ? d.v : v.enterAnim || 'padrao', listen: d.set === 'voice.listenAnim' ? d.v : v.listenAnim || 'padrao', color: v.listenColor || 'azul' }); } catch { /* */ } }
   if (d.set === 'voice.chimeStyle') { tocarSomChamado(d.v); if (S.settings.voice && S.settings.voice.chime === false) await setS('voice.chime', true); }
-  if (d.set) { await setS(d.set, d.v); if (d.set === 'voice.stt') STTW = undefined; return render(true); } // (trocou o serviço de voz: a tela confere de novo qual está valendo)
+  if (d.set) { await setS(d.set, d.v); if (d.set === 'voice.stt') STTW = undefined; if (d.set === 'ai.provider') await syncOmbBrain(); return render(true); } // (trocou o serviço de voz ou provedor: confere de novo)
   if (d.model) { await setS('ai.model', d.model); toast('Cérebro trocado'); return render(true); }
   if (d.pull) { pullingModel = d.pull; await setS('ai.model', d.pull); api.aiPull(d.pull); AI.pull = { busy: true, status: 'Começando…', pct: 0 }; return render(true); }
   if (d.cap) { capturing = d.cap; return render(true); }
@@ -2391,7 +2746,8 @@ view.addEventListener('click', async (e) => {
     }
     case 'dcportal': { const ok = await api.dcOpen('https://discord.com/developers/applications').catch(() => false); toast(ok ? 'Abrindo o Portal do Discord…' : 'Não consegui abrir o navegador agora.'); break; }
     case 'dcedit': DCEDIT = true; render(true); break;
-    case 'dctile': { DCOPEN = !DCOPEN; MAILF = false; MCPF = null; render(true); if (DCOPEN) setTimeout(() => { const h = document.getElementById('dcsec'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); break; }
+    case 'dctile': { DCOPEN = !DCOPEN; TGOPEN = false; MAILF = false; MCPF = null; render(true); if (DCOPEN) setTimeout(() => { const h = document.getElementById('dcsec'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); break; }
+    case 'tgtile': { TGOPEN = !TGOPEN; DCOPEN = false; MAILF = false; MCPF = null; render(true); if (TGOPEN) setTimeout(() => { const h = document.getElementById('tgsec'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); break; }
     case 'elkeysave': { const i = document.getElementById('elkey'); const k = i ? i.value.trim() : ''; if (!k) { toast('Cole a API key primeiro'); break; } const prevProv = S.settings.voice.premiumProvider; await api.elSetKey(k); ELKEY = undefined; await setS('voice.premiumProvider', 'elevenlabs'); await setS('voice.premium', true); await setS('voice.tts', true); if (!S.settings.voice.premiumVoice || prevProv !== 'elevenlabs') await setS('voice.premiumVoice', '21m00Tcm4TlvDq8ikWAM'); toast('API key salva ✅ Voz ElevenLabs ligada'); render(true); break; }
     case 'elkeydel': await api.elSetKey(''); ELKEY = undefined; ELVL = null; if (S.settings.voice.premiumProvider === 'elevenlabs') { await setS('voice.premium', false); await setS('voice.premiumProvider', ''); } toast('API key removida'); render(true); break;
     case 'ellist': ELVL = { busy: true }; render(true); ELVL = await api.elVoices(); render(true); break;
@@ -2451,8 +2807,9 @@ view.addEventListener('click', async (e) => {
     case 'slmain': { const s = (S.settings.integr || {}).smartlife || {}; await setS('integr.smartlife', { ...s, main: d.id }); toast('Luz principal escolhida 💡'); render(true); break; }
     case 'sloff': { slStopPoll(); SLQR = ''; await setS('integr.smartlife', {}); delete INTS.sl; render(true); break; }
     case 'haoff': { await setS('integr.ha', { url: '', token: '' }); delete INTS.ha; render(true); break; }
-    case 'tgsave': { const t = document.getElementById('tgtok').value.trim(); const old = (S.settings.integr || {}).telegram || {}; await setS('integr.telegram', { token: t, chatId: t === old.token ? old.chatId || '' : '' }); intTest('telegram', 'telegram'); break; }
-    case 'tgoff': { await setS('integr.telegram', { token: '', chatId: '' }); delete INTS.telegram; render(true); break; }
+    case 'tgsave': { const t = document.getElementById('tgtok').value.trim(); const old = (S.settings.integr || {}).telegram || {}; await setS('integr.telegram', { token: t, chatId: t === old.token ? old.chatId || '' : '' }); intTest('telegram', 'telegram'); if (api.tgStart) { TGBOT = await api.tgStart().catch(() => null); const el = document.getElementById('tgBotSt'); if (el && TGBOT) el.textContent = TGBOT.ok ? `🟢 Bot @${TGBOT.username} ouvindo mensagens no Telegram` : (TGBOT.error ? `⚠️ ${TGBOT.error}` : ''); } render(true); break; }
+    case 'tgoff': { await setS('integr.telegram', { token: '', chatId: '' }); if (api.tgStop) TGBOT = await api.tgStop().catch(() => null); delete INTS.telegram; render(true); break; }
+    case 'tgbotcheck': { if (api.tgStatus) { let bs = await api.tgStatus().catch(() => null); if (bs && bs.hasToken && !bs.ok && api.tgStart) bs = await api.tgStart().catch(() => bs); TGBOT = bs; const el = document.getElementById('tgBotSt'); if (el && bs) el.textContent = bs.ok ? `🟢 Bot @${bs.username} ouvindo mensagens no Telegram` : (bs.error ? `⚠️ ${bs.error}` : 'Bot parado'); } render(true); break; }
     case 'gsync': { const u = document.getElementById('gics').value.trim(); await setS('gcal.ics', u); toast('Sincronizando…'); const r = await api.gcalSync(); toast(r.ok ? `✅ ${r.count} evento(s)${r.calendars > 1 ? ` de ${r.calendars} agendas` : ''}${r.failed ? ` · ${r.failed} link(s) não abriram` : ''}` : r.error); render(true); break; }
     case 'tasksapp': api.openTasks(); break;
     case 'searxinstall': { toast('Instalando SearXNG do GitHub…'); const r = await api.searxInstall(); toast(r && r.ok ? 'SearXNG instalado ✅' : ((r && r.error) || 'Falha ao instalar SearXNG')); await loadVision(); break; }
@@ -2498,6 +2855,29 @@ view.addEventListener('click', async (e) => {
     case 'ocabort': { api.ocAbort(); OCBUSY = false; OCAPPROVAL = null; render(true); break; }
     case 'ocapprove': { await api.ocApprove(d.id, true); OCAPPROVAL = null; render(true); break; }
     case 'ocdeny': { await api.ocApprove(d.id, false); OCAPPROVAL = null; render(true); break; }
+    case 'dddoctor': {
+      if (!api.ddDoctor) break;
+      DDBUSY = true; DDMETA = 'Rodando deskdive doctor --json…'; render(true);
+      const r = await api.ddDoctor().catch((e) => ({ ok: false, error: e.message }));
+      if (r && r.ok && r.doctor) {
+        const okC = (r.doctor.checks || []).filter((c) => c.ok).length;
+        const tot = (r.doctor.checks || []).length;
+        DDMETA = `Doctor: ${okC}/${tot} checks OK · status=${r.doctor.status}`;
+      } else DDMETA = (r && r.error) || 'Erro no doctor';
+      DDBUSY = false; await loadVision(); break;
+    }
+    case 'ddcap': {
+      if (!api.ddCapture) break;
+      DDBUSY = true; DDMETA = 'Capturando tela com DeskDive (<6ms)…'; render(true);
+      const cap = await api.ddCapture().catch((e) => ({ ok: false, error: e.message }));
+      if (cap && cap.ok && cap.dataUrl) {
+        DDFRAME = cap.dataUrl;
+        DDMETA = `Captura DeskDive concluída em ${cap.ms} ms (incluindo spawn MCP)`;
+      } else DDMETA = (cap && cap.error) || 'Falha na captura';
+      DDBUSY = false; render(true); break;
+    }
+    case 'ddstart': { if (api.ddStart) { await api.ddStart(); toast('Sessão DeskDive iniciada ⚡'); await loadVision(); } break; }
+    case 'ddstop': { if (api.ddStop) { await api.ddStop(); toast('Sessão DeskDive parada'); await loadVision(); } break; }
     case 'jvcam': { if (JVCAM) { stopJvCam(); render(true); } else { await startJvCam(); } break; }
     case 'jvservon': { JV = await api.jvStartServer(); render(true); break; }
     case 'jvservoff': { JV = await api.jvStopServer(); render(true); break; }
@@ -2523,10 +2903,95 @@ view.addEventListener('click', async (e) => {
       const v = d.v, a = S.settings.ai;
       if (v !== 'local' && AUTOSET && !/^(ok|erro):/.test(AUTOSET)) AUTOSET = null; // saiu do "No meu PC" no meio da instalação: a tela não fica presa nela
       b.classList.add('on'); [...document.querySelectorAll('.bmode')].forEach((x) => { if (x !== b) x.classList.remove('on'); }); // marca na hora, mesmo se salvar demorar
-      if (v === 'auto') { await setS('ai.autoFree', true); const best = ['groq', 'gemini'].find((x) => KEYS[x]) || 'groq'; if (!['groq', 'gemini'].includes(a.provider) || !KEYS[a.provider]) { await setS('ai.provider', best); if (KEYS[best]) { CMODELS[best] = CMODELS[best] || await api.aiModels(best); const L = CMODELS[best]; if (L && L.ok) await setS('ai.cloudModel', (L.models.find((x) => /gpt-oss-120b|flash/.test(x.id)) || L.models[0]).id); } } }
-      else if (v === 'pick') { await setS('ai.autoFree', false); if ((a.provider || 'ollama') === 'ollama') await setS('ai.provider', ['claude', 'openai', 'groq', 'gemini'].find((x) => KEYS[x]) || 'groq'); }
-      else { await setS('ai.autoFree', false); await setS('ai.provider', 'ollama'); const ai0 = AI || {}; const ok0 = ai0.running && (ai0.models || []).length; if (!ok0 && !AUTOSET) { AUTOSET = 'Começando…'; api.aiAutoSetup(); } }
-      TEST.res = null; render(true); break;
+      if (v === 'auto') {
+        const best = ['gemini', 'groq'].find((x) => KEYS[x]) || 'groq';
+        const patch = { autoFree: true };
+        if (!['groq', 'gemini'].includes(a.provider) || !KEYS[a.provider]) {
+          patch.provider = best;
+          if (KEYS[best]) {
+            CMODELS[best] = CMODELS[best] || await api.aiModels(best);
+            const L = CMODELS[best];
+            if (L && L.ok && L.models && L.models.length) {
+              patch.cloudModel = (best === 'gemini'
+                ? (L.models.find((x) => /neon|hydrogen|pro/i.test(x.id) && !/image|lite/i.test(x.id)) || L.models[0])
+                : (L.models.find((x) => /gpt-oss-120b|llama-3\.3-70b/i.test(x.id)) || L.models[0])).id;
+            }
+          }
+        }
+        Object.assign(S.settings.ai, patch);
+        await api.action('settings', { ai: patch });
+      }
+      else if (v === 'pick') {
+        const patch = { autoFree: false };
+        if ((a.provider || 'ollama') === 'ollama') patch.provider = ['venice', 'claude', 'openai', 'gemini', 'groq'].find((x) => KEYS[x]) || 'venice';
+        Object.assign(S.settings.ai, patch);
+        await api.action('settings', { ai: patch });
+      }
+      else {
+        const patch = { perf: false, ai: { autoFree: false, provider: 'ollama' } };
+        S.settings.perf = false;
+        S.settings.ai.autoFree = false;
+        S.settings.ai.provider = 'ollama';
+        await api.action('settings', patch);
+        const ai0 = AI || {}; const ok0 = ai0.running && (ai0.models || []).length; if (!ok0 && !AUTOSET) { AUTOSET = 'Começando…'; api.aiAutoSetup(); }
+      }
+      TEST.res = null;
+      const sr = await syncOmbBrain();
+      if (sr && sr.ok) {
+        const ms = sr.apiTest && sr.apiTest.ms ? ` (${sr.apiTest.ms} ms, ${(sr.apiTest.models || []).length} modelos)` : '';
+        toast(sr.engine === 'venice' ? `🎭 API Venice AI validada${ms}! Todos os agentes configurados.` : sr.engine === 'gemini' ? `⚡ API Gemini validada${ms}! Agentes otimizados por tarefa (low/medium).` : sr.engine === 'groq' ? `⚡ Fallback Groq ativo${ms}! Agentes otimizados no Groq.` : '🧠 Agentes do MausBot voltaram para os modelos locais.');
+      } else if (sr && sr.needKey) {
+        toast('IA rápida ativa! Conecte sua chave da API para testar e otimizar os agentes.');
+      } else if (sr && sr.error) {
+        toast('Erro ao testar API: ' + sr.error);
+      }
+      render(true); break;
+    }
+    case 'ombtestgem': {
+      toast('🧪 Testando API conectada e listando modelos disponíveis…');
+      const rep = await testGeminiFromPanel();
+      if (rep && rep.ok) toast(`✓ API ${rep.provider === 'venice' ? 'Venice AI' : rep.provider === 'groq' ? 'Groq' : 'Gemini'} OK (${rep.ms} ms) · ${(rep.models || []).length} modelos encontrados!`);
+      else toast((rep && rep.error) || 'Não consegui testar a API agora.');
+      render(true); break;
+    }
+    case 'reposrefresh': {
+      await loadReposStatus();
+      toast('Status dos 5 repositórios atualizado ✅');
+      break;
+    }
+    case 'ombsync': {
+      toast('🧪 Testando API e otimizando modelos por agente…');
+      const sr = await syncOmbBrain();
+      toast(sr && sr.ok ? (sr.engine === 'venice' ? `🎭 API OK! ${sr.totalBots} agentes distribuídos na Venice AI.` : sr.engine === 'gemini' ? `⚡ API OK! ${sr.totalBots} agentes distribuídos no Gemini (low/medium).` : sr.engine === 'groq' ? `⚡ API OK! ${sr.totalBots} agentes distribuídos no Groq.` : '🧠 Agentes no Ollama local!') : (sr && sr.error) || 'Não consegui sincronizar agora.');
+      break;
+    }
+    case 'ombfast': {
+      const patch = { autoFree: true };
+      if (KEYS.gemini) patch.provider = 'gemini';
+      Object.assign(S.settings.ai, patch);
+      await api.action('settings', { ai: patch });
+      toast('🧪 Testando API do Gemini e listando todas as IAs…');
+      const sr = await syncOmbBrain({ fastApi: true });
+      if (sr && sr.ok) toast(`⚡ API Gemini OK (${(sr.apiTest && sr.apiTest.ms) || 0} ms)! ${(sr.apiTest && sr.apiTest.models && sr.apiTest.models.length) || 0} modelos listados e agentes em low/medium.`);
+      else if (sr && sr.needKey) toast('⚡ IA rápida ligada! Cole sua chave do Gemini para testar e conectar os agentes.');
+      else toast('Falha no teste Gemini: ' + ((sr && sr.error) || 'verifique sua chave'));
+      render(true); break;
+    }
+    case 'omblocal': {
+      S.settings.perf = false;
+      S.settings.ai.autoFree = false;
+      S.settings.ai.provider = 'ollama';
+      await api.action('settings', { perf: false, ai: { autoFree: false, provider: 'ollama' } });
+      await syncOmbBrain({ fastApi: false });
+      toast('🧠 Cérebro no PC: todos os agentes voltaram para os modelos locais.');
+      render(true); break;
+    }
+    case 'ombconnectgem': {
+      if (brainMode() === 'pick' && S.settings.ai.provider !== 'gemini') await setS('ai.provider', 'gemini');
+      changingKey = 'gemini';
+      render(true);
+      setTimeout(() => { const el = document.getElementById('apikey-gemini'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); } }, 60);
+      break;
     }
     case 'cancelkey': changingKey = false; keyErr = ''; render(true); break;
     case 'aitest': aiTest(); break;
@@ -2541,7 +3006,7 @@ view.addEventListener('click', async (e) => {
     case 'lpick': case 'lfolder': { const p = await api.learnPick(d.act === 'lfolder'); if (p) { const t = document.getElementById('ltarget'), n = document.getElementById('lname'); if (t) t.value = p; if (n && !n.value) n.value = p.split(/[\\/]/).pop().replace(/\.(lnk|url|exe)$/i, ''); } break; }
     case 'memadd': { const i = document.getElementById('memnew'); const t = i && i.value.trim(); if (!t) return toast('Escreva o que guardar'); i.value = ''; await api.action('memory.add', { text: t }); toast('Guardado na memória 💭'); break; }
     case 'memclear': if (confirm('Apagar todas as memórias do Furana?')) await api.action('memory.clear', {}); break;
-    case 'delkey': { const p = d.p || S.settings.ai.provider; await api.aiSetKey(p, ''); KEYS = await api.aiKeys(); STTW = undefined; delete CMODELS[p]; toast('Chave removida'); render(true); break; }
+    case 'delkey': { const p = d.p || S.settings.ai.provider; await api.aiSetKey(p, ''); KEYS = await api.aiKeys(); STTW = undefined; delete CMODELS[p]; if (p === 'gemini') await syncOmbBrain(); toast('Chave removida'); render(true); break; }
     case 'loadmodels': { const p = S.settings.ai.provider; CMODELS[p] = await api.aiModels(p); render(true); break; }
     case 'snadd': { const n = document.getElementById('snn').value.trim(), t = document.getElementById('snt').value; if (!n || !t) return toast('Preencha nome e texto'); await api.action('snippet.save', { name: n, text: t }); toast(`Salvo! Diga "copia ${n}"`); break; }
     case 'alarmadd': {
@@ -2611,10 +3076,15 @@ view.addEventListener('change', async (e) => {
     if (d.sw === 'phone') { await api.phoneToggle(t.checked); localSet('phone.enabled', t.checked); if (t.checked) refreshPhone(); return render(true); }
     await setS(d.sw, t.checked);
     if (d.sw === 'voice.wake') toast(t.checked ? `Agora é só dizer "Ei, ${name()}"!` : 'Escuta contínua desligada');
+    if (d.sw === 'perf') {
+      const sr = await syncOmbBrain();
+      if (sr && sr.ok) toast(sr.engine === 'gemini' ? '⚡ Modo desempenho ligado: agentes do MausBot mudaram para o Gemini!' : '🧠 Agentes do MausBot voltaram para o Ollama local.');
+      else if (sr && sr.needKey && t.checked) toast('⚡ Modo desempenho ligado! Cole a chave do Gemini para mudar os agentes do MausBot.');
+    }
     return render(true);
   }
   if (d.setchange) { await setS(d.setchange, t.value.trim()); return render(true); }
-  if (d.selchange) { await setS(d.selchange, t.value); if (d.selchange === 'voice.micId') { KVoice.restart(); toast('Microfone trocado — toque em Testar'); } return; }
+  if (d.selchange) { await setS(d.selchange, t.value); if (d.selchange === 'voice.micId') { KVoice.restart(); toast('Microfone trocado — toque em Testar'); } if (d.selchange === 'ai.cloudModel') await syncOmbBrain(); return; }
   if (d.selnum) { await setS(d.selnum, Number(t.value)); return; }
   if (d.color) { await setS(d.color, t.value); return render(true); }
   if (d.rng) { await setS(d.rng, Number(t.value)); return; }
@@ -2686,13 +3156,13 @@ const sens = () => S.settings.voice.sens || 'normal';
 let STTW = undefined;
 async function loadStt() { [KEYS, STTW] = await Promise.all([api.aiKeys(), api.sttWhich()]); if (tab === 'voice' || tab === 'brain') render(true); }
 function sttSecHTML() {
-  const v = S.settings.voice; const cur = v.stt || 'auto'; const learnedN = Object.keys(v.vocab || {}).length;
-  const via = STTW === 'local' ? '✅ Usando Parakeet TDT v3 local (moderno, ultra-rápido e privado)' : STTW === 'kobi' ? '✅ Usando a voz na nuvem do ' + esc(name()) + ' (grátis, já inclusa)' : STTW === 'groq' ? '✅ Usando a sua Groq' : STTW === 'openai' ? '✅ Usando o seu ChatGPT' : cur === 'offline' ? 'Usando só o PC' : 'Ative o ' + esc(name()) + ' com o e-mail da compra para usar a voz na nuvem grátis';
-  return `<div class="row"><div class="lbl"><b>Como ele entende o que você fala</b><span>Melhor qualidade usa o motor moderno (Parakeet TDT v3 local ou nuvem). Só no PC roda 100% local e privado.<br><b style="color:var(--fg)">${via}</b></span></div>
-      <div class="seg">${[['auto', 'Melhor qualidade'], ['offline', 'Só no PC']].map(([x, l]) => `<button class="${(cur === 'offline' ? 'offline' : 'auto') === x ? 'on' : ''}" data-set="voice.stt" data-v="${x}">${l}</button>`).join('')}</div></div>
+  const v = S.settings.voice; const cur = v.stt || 'groq'; const learnedN = Object.keys(v.vocab || {}).length;
+  const via = STTW === 'groq' ? '✅ Usando Groq Whisper API (whisper-large-v3-turbo · padrão)' : STTW === 'venice' ? '✅ Usando Venice AI Whisper API' : STTW === 'openai' ? '✅ Usando OpenAI Whisper API' : STTW === 'local' ? '✅ Usando Whisper local no PC' : STTW === 'kobi' ? '✅ Usando a voz na nuvem do ' + esc(name()) : cur === 'offline' ? 'Usando só o PC' : 'Conecte sua chave gratuita da Groq em Cérebro para ativar o Groq Whisper API';
+  return `<div class="row"><div class="lbl"><b>Como ele entende o que você fala</b><span>O motor padrão é a <b>API da Groq (Whisper large-v3-turbo)</b>: ultrarrápido, alta precisão em português e gratuito.<br><b style="color:var(--fg)">${via}</b></span></div>
+      <div class="seg">${[['groq', 'Groq API (Padrão)'], ['offline', 'Só no PC']].map(([x, l]) => `<button class="${(cur === 'offline' ? 'offline' : 'groq') === x ? 'on' : ''}" data-set="voice.stt" data-v="${x}">${l}</button>`).join('')}</div></div>
     <div class="row"><div class="lbl"><b>🎯 Modo ditado preciso</b><span>Para ditar textos longos: espera mais tempo você terminar de falar. As respostas demoram um pouco mais.</span></div>${sw('voice.dictation', !!v.dictation)}</div>
     <div class="row"><div class="lbl"><b>🧠 Aprender com o uso</b><span>Guarda os nomes que você usa (contatos, apps, músicas) para acertar da próxima vez. Sempre em português.${learnedN ? ` Já aprendeu ${learnedN}.` : ''}</span></div>${sw('voice.learn', v.learn !== false)}${learnedN ? '<button class="btn sm" data-act="vocabclear">Apagar</button>' : ''}</div>
-    <div class="row"><div class="lbl"><b>Forçar um serviço</b><span>Normalmente o automático já escolhe o melhor (Parakeet local).</span></div><div class="seg">${[['auto', 'Automático'], ['local', 'Parakeet local'], ['kobi', 'Furana nuvem'], ['groq', 'Groq'], ['openai', 'ChatGPT']].map(([x, l]) => `<button class="${cur === x ? 'on' : ''}" data-set="voice.stt" data-v="${x}">${l}</button>`).join('')}</div></div>
+    <div class="row"><div class="lbl"><b>Forçar um serviço</b><span>Padrão recomendado: Groq API (Whisper large-v3-turbo).</span></div><div class="seg">${[['groq', 'Groq API'], ['auto', 'Automático'], ['venice', 'Venice AI'], ['openai', 'ChatGPT'], ['local', 'Local'], ['kobi', 'Furana nuvem']].map(([x, l]) => `<button class="${cur === x ? 'on' : ''}" data-set="voice.stt" data-v="${x}">${l}</button>`).join('')}</div></div>
     <div class="row"><div class="lbl"><b>Botão 🎙️ falar</b><span>Do ${esc(name())} (recomendado) ou a digitação por voz do sistema.</span></div><div class="seg">${[['offline', 'Do ' + esc(name())], ['windows', 'Do sistema']].map(([x, l]) => `<button class="${v.engine === x ? 'on' : ''}" data-set="voice.engine" data-v="${x}">${l}</button>`).join('')}</div></div>`;
 }
 let MIC_RES = null; // resultado do último teste do microfone: { text, html, peak }
@@ -2923,7 +3393,7 @@ api.onTts((x) => { const prev = TTS && TTS.job; // só a porcentagem mudou: atua
 /* voz de assistente estilo mordomo: voz Faber (grave e calma) + efeito de "voz de sistema" + personalidade educada */
 let MORDOMO_WAIT = false;
 async function applyMordomo() {
-  await setS('voice.neural', 'faber'); await setS('voice.style', 'mordomo'); await setS('voice.tts', true); await setS('ai.personality', 'mordomo');
+  await setS('voice.neural', 'faber'); await setS('voice.style', 'mordomo'); await setS('voice.tts', true); await setS('ai.personality', 'jarvis');
   render(true); toast('Modo assistente ativado 🎩');
   KVoice.speak(`Às suas ordens, senhor. Sistemas prontos. Em que posso ajudar?`, { ...S.settings.voice, neural: 'faber', style: 'mordomo' });
 }

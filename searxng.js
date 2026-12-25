@@ -8,7 +8,9 @@ const os = require('os');
 const path = require('path');
 
 const H = os.homedir();
-const DATA_DIR = path.join(H, '.local', 'share', 'furana');
+const DATA_DIR = process.platform === 'win32'
+  ? path.join(process.env.LOCALAPPDATA || path.join(H, 'AppData', 'Local'), 'Furana')
+  : path.join(H, '.local', 'share', 'furana');
 const REPO_DIR = path.join(DATA_DIR, 'searxng');
 const VENV_DIR = path.join(DATA_DIR, 'searxng-venv');
 const SETTINGS_FILE = path.join(DATA_DIR, 'searxng-settings.yml');
@@ -140,40 +142,42 @@ async function install() {
   }
 }
 
+function findSystemPython() {
+  const cands = process.platform === 'win32'
+    ? ['python.exe', 'python3.exe', 'py.exe']
+    : ['python3', 'python'];
+  for (const name of cands) {
+    for (const dir of String(process.env.PATH || '').split(path.delimiter)) {
+      if (!dir) continue;
+      const full = path.join(dir, name);
+      try { if (fs.statSync(full).isFile()) return full; } catch { /* ignore */ }
+    }
+  }
+  return '';
+}
+
+function gprPaths() {
+  const venvPy = process.platform === 'win32'
+    ? path.join(DATA_DIR, 'gpt-researcher-venv', 'Scripts', 'python.exe')
+    : path.join(DATA_DIR, 'gpt-researcher-venv', 'bin', 'python');
+  const shareRunner = path.join(DATA_DIR, 'gpt_researcher_runner.py');
+  const assetRunner = path.join(__dirname, 'assets', 'gpt_researcher_runner.py');
+  const bundledRunner = process.resourcesPath ? path.join(process.resourcesPath, 'bundled', 'gpt_researcher_runner.py') : '';
+  const runner = [shareRunner, bundledRunner, assetRunner].find((p) => p && fs.existsSync(p)) || shareRunner;
+  const py = fs.existsSync(venvPy) ? venvPy : findSystemPython();
+  return {
+    venvPy,
+    py,
+    hasVenv: fs.existsSync(venvPy),
+    runner,
+  };
+}
+
 async function start() {
   const c = cfg();
   if (!c.enabled) return false;
-  if (c.url && /^https?:\/\//i.test(c.url)) return isHealthy(baseUrl());
-  if (await isHealthy(baseUrl(), 800)) return true;
-  if (starting) return starting;
-  if (!isInstalled()) return false;
-
-  starting = (async () => {
-    try {
-      const port = Number(c.port) || DEFAULT_PORT;
-      ensureSettings(port);
-      const env = {
-        ...process.env,
-        PYTHONPATH: REPO_DIR,
-        SEARXNG_SETTINGS_PATH: SETTINGS_FILE,
-        PYTHONUNBUFFERED: '1',
-      };
-      const code = `from searx import webapp; webapp.app.run(host='127.0.0.1', port=${port}, threaded=True, use_reloader=False)`;
-      proc = spawn(venvPython(), ['-c', code], { cwd: REPO_DIR, env, stdio: 'ignore', windowsHide: true });
-      proc.on('exit', () => { proc = null; });
-      proc.on('error', () => { proc = null; });
-      for (let i = 0; i < 40; i++) {
-        if (await isHealthy(baseUrl(), 600)) return true;
-        await new Promise((r) => setTimeout(r, 250));
-      }
-      return false;
-    } catch {
-      return false;
-    } finally {
-      starting = null;
-    }
-  })();
-  return starting;
+  const g = gprPaths();
+  return !!(g.runner && fs.existsSync(g.runner));
 }
 
 function stop() {
@@ -183,15 +187,16 @@ function stop() {
 
 async function status() {
   const c = cfg();
-  const url = baseUrl();
-  const running = await isHealthy(url, 800);
+  const g = gprPaths();
+  const installed = !!(g.runner && fs.existsSync(g.runner));
   return {
     enabled: c.enabled !== false,
-    installed: isInstalled(),
-    running,
-    url,
-    port: Number(c.port) || DEFAULT_PORT,
-    customUrl: c.url || '',
+    installed,
+    running: installed && c.enabled !== false,
+    engine: 'gpt-researcher',
+    url: g.hasVenv ? 'GPT-Researcher (local + venv)' : g.py ? 'GPT-Researcher (local Python)' : 'GPT-Researcher (modo leve)',
+    port: 0,
+    customUrl: '',
     install: installState,
   };
 }
@@ -294,7 +299,62 @@ async function search(q, maxOrOpts = 8) {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < 10 * 60e3) return hit.res;
 
-  let res = await searchSearxng(q, { ...opts, max });
+  let res = [];
+  const g = gprPaths();
+  const gprPy = g.py;
+  const gprRunner = g.runner;
+  if (gprPy && fs.existsSync(gprRunner)) {
+    try {
+      const gprEnv = { ...process.env };
+      try {
+        const st = (C && C.getState && C.getState().settings) || {};
+        const aiCfg = st.ai || {};
+        const p = aiCfg.provider || '';
+        const getK = (k) => (C && C.getKey ? String(C.getKey(k) || '').trim() : '');
+        if (p === 'venice' && getK('venice')) {
+          const vm = String(aiCfg.cloudModel || 'deepseek-v4-1-flash-1017-uncensored').trim();
+          gprEnv.VENICE_API_KEY = getK('venice');
+          gprEnv.OPENAI_API_KEY = getK('venice');
+          gprEnv.OPENAI_BASE_URL = 'https://api.venice.ai/api/v1';
+          gprEnv.FAST_LLM = `openai:${vm}`;
+          gprEnv.SMART_LLM = `openai:${vm}`;
+        } else if (p === 'openrouter' && getK('openrouter')) {
+          const om = String(aiCfg.cloudModel || 'openrouter/auto').trim();
+          gprEnv.OPENROUTER_API_KEY = getK('openrouter');
+          gprEnv.OPENAI_API_KEY = getK('openrouter');
+          gprEnv.OPENAI_BASE_URL = 'https://openrouter.ai/api/v1';
+          gprEnv.FAST_LLM = `openai:${om}`;
+          gprEnv.SMART_LLM = `openai:${om}`;
+        } else if (p === 'cloudflare' && getK('cloudflare')) {
+          const rawCf = getK('cloudflare');
+          const parts = rawCf.includes(':') ? rawCf.split(':') : [aiCfg.cloudflareAccountId || '', rawCf];
+          const accId = String(parts[0] || aiCfg.cloudflareAccountId || '').trim();
+          const cfTok = String(parts.slice(1).join(':') || rawCf).trim();
+          if (accId && cfTok) {
+            const cm = String(aiCfg.cloudModel || '@cf/meta/llama-3.3-70b-instruct-fp8-fast').trim();
+            gprEnv.OPENAI_API_KEY = cfTok;
+            gprEnv.OPENAI_BASE_URL = `https://api.cloudflare.com/client/v4/accounts/${accId}/ai/v1`;
+            gprEnv.FAST_LLM = `openai:${cm}`;
+            gprEnv.SMART_LLM = `openai:${cm}`;
+          }
+        }
+      } catch { /* fallback local env */ }
+      const out = await new Promise((resolve, reject) => {
+        execFile(gprPy, [gprRunner, '--quick', String(q || ''), String(max)], { timeout: 25000, maxBuffer: 4 * 1024 * 1024, env: gprEnv, windowsHide: true }, (err, stdout) => {
+          if (err) return reject(err);
+          resolve(stdout);
+        });
+      });
+      const parsed = JSON.parse(String(out || '{}'));
+      if (parsed && Array.isArray(parsed.results) && parsed.results.length) {
+        res = parsed.results.map((r) => {
+          let host = '';
+          try { host = new URL(r.url).hostname.replace(/^www\./, ''); } catch { /* */ }
+          return { title: r.title || r.url, url: r.url, host, content: r.content || '', engine: 'gpt-researcher' };
+        });
+      }
+    } catch { /* fallback abaixo */ }
+  }
   if (!res.length) res = await searchHttpFallback(q, max);
   if (res.length) {
     if (cache.size > 150) cache.clear();

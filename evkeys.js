@@ -21,18 +21,23 @@ const IS_LINUX = process.platform === 'linux';
 
 // código evdev -> nome usado nas configurações (os mesmos nomes que o painel grava)
 const CODE_NAME = {
+  1: 'Escape',
   2: '1', 3: '2', 4: '3', 5: '4', 6: '5', 7: '6', 8: '7', 9: '8', 10: '9', 11: '0',
+  12: '-', 13: '=', 14: 'Backspace', 15: 'Tab',
   16: 'Q', 17: 'W', 18: 'E', 19: 'R', 20: 'T', 21: 'Y', 22: 'U', 23: 'I', 24: 'O', 25: 'P',
+  26: '[', 27: ']', 28: 'Enter',
   30: 'A', 31: 'S', 32: 'D', 33: 'F', 34: 'G', 35: 'H', 36: 'J', 37: 'K', 38: 'L',
+  39: ';', 40: "'", 41: '`', 43: '\\',
   44: 'Z', 45: 'X', 46: 'C', 47: 'V', 48: 'B', 49: 'N', 50: 'M',
-  57: 'Space', 41: '`',
+  51: ',', 52: '.', 53: '/',
+  57: 'Space',
   59: 'F1', 60: 'F2', 61: 'F3', 62: 'F4', 63: 'F5', 64: 'F6', 65: 'F7', 66: 'F8', 67: 'F9', 68: 'F10',
   87: 'F11', 88: 'F12',
   110: 'Insert', 102: 'Home', 107: 'End', 104: 'PageUp', 109: 'PageDown', 119: 'Pause',
   103: 'Up', 108: 'Down', 105: 'Left', 106: 'Right', 111: 'Delete',
   82: 'num0', 79: 'num1', 80: 'num2', 81: 'num3', 75: 'num4', 76: 'num5', 77: 'num6',
   71: 'num7', 72: 'num8', 73: 'num9',
-  113: 'Mouse4', 114: 'Mouse5', // botões laterais do mouse (voltar/avançar)
+  275: 'Mouse4', 276: 'Mouse5', 113: 'Mouse4', 114: 'Mouse5', // botões laterais do mouse (BTN_SIDE/BTN_EXTRA)
 };
 // teclas modificadoras -> nome usado no atalho
 const MOD_CODE = {
@@ -45,7 +50,19 @@ const NAME_CODES = {};
 for (const [code, name] of Object.entries(CODE_NAME)) (NAME_CODES[name] || (NAME_CODES[name] = [])).push(Number(code));
 
 const MODS = new Set(['Ctrl', 'Alt', 'Shift', 'Super']);
-const ALIASES = { Control: 'Ctrl', Cmd: 'Super', Command: 'Super', Meta: 'Super', Win: 'Super' };
+const ALIASES = {
+  Control: 'Ctrl',
+  CommandOrControl: 'Ctrl',
+  CmdOrCtrl: 'Ctrl',
+  Option: 'Alt',
+  Cmd: 'Super',
+  Command: 'Super',
+  Meta: 'Super',
+  Win: 'Super',
+  Return: 'Enter',
+  Esc: 'Escape',
+  Plus: '=',
+};
 
 function parseAcc(acc) {
   const parts = String(acc || '').split('+').map((s) => s.trim()).filter(Boolean);
@@ -97,13 +114,27 @@ function create(opts = {}) {
     }
   }
 
+  function activeMods(now) {
+    const out = new Set();
+    for (const d of devices.values()) {
+      for (const [m, ts] of d.mods) {
+        if (now - ts > 15000) d.mods.delete(m); // evita modificador preso se um teclado desconectou
+        else out.add(m);
+      }
+    }
+    return out;
+  }
+
   function handle(dev, code, value) {
+    const now = Date.now();
     const mod = MOD_CODE[code];
     if (mod) {
       if (value === 0) {
         dev.mods.delete(mod);
-        if (dev.fired.size) { for (const acc of [...dev.fired]) { if (!/\+/.test(acc)) continue; fire(acc, null, false); dev.fired.delete(acc); } }
-      } else if (value === 1) dev.mods.add(mod);
+        for (const d of devices.values()) {
+          if (d.fired.size) { for (const acc of [...d.fired]) { if (!/\+/.test(acc)) continue; fire(acc, null, false); d.fired.delete(acc); } }
+        }
+      } else if (value === 1 || value === 2) dev.mods.set(mod, now);
       return;
     }
     const key = CODE_NAME[code];
@@ -117,13 +148,14 @@ function create(opts = {}) {
     if (dev.down.has(code)) return;
     dev.down.add(code);
 
-    const now = Date.now();
+    // Une modificadores entre todos os dispositivos (ex.: notebook + teclado USB ou teclado + mouse lateral)
+    const heldMods = activeMods(now);
     for (const [acc] of bindings) {
       const p = parseAcc(acc);
       if (p.key !== key) continue;
-      if (p.mods.size !== dev.mods.size) continue;
+      if (p.mods.size !== heldMods.size) continue;
       let ok = true;
-      for (const m of p.mods) if (!dev.mods.has(m)) { ok = false; break; }
+      for (const m of p.mods) if (!heldMods.has(m)) { ok = false; break; }
       if (!ok) continue;
       if (now - (lastFired.get(acc) || 0) < 250) continue; // dois teclados mandando a mesma tecla
       lastFired.set(acc, now);
@@ -189,7 +221,7 @@ function create(opts = {}) {
     } catch {
       return Promise.resolve(false);
     }
-    const dev = { path: p, fd, buf: Buffer.alloc(0), down: new Set(), mods: new Set(), fired: new Set() };
+    const dev = { path: p, fd, buf: Buffer.alloc(0), down: new Set(), mods: new Map(), fired: new Set() };
     devices.set(p, dev);
     notify();
     return Promise.resolve(true);

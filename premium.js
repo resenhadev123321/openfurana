@@ -10,7 +10,7 @@ const FISH = process.env.KOBI_FISH_TEST_URL || 'https://api.fish.audio/v1/tts'; 
 const MODEL = 's2.1-pro';
 const MAX_WAIT = 7000; // passou disso sem áudio: desiste e o Furana fala com a voz padrão (era 4 s: caía na voz padrão à toa)
 const GAP_WAIT = 15000; // pausa no MEIO do áudio (o servidor ainda gerando o resto): espera mais antes de cortar
-const MAX_CHARS = 520; // perguntas agora têm resposta falada de 3 a 5 frases (antes 200 = só 1 frase + "o resto está na tela")
+const MAX_CHARS = 4000; // permite falar respostas longas completas sem cortar no meio
 // ElevenLabs: voz premium alternativa com a API key do próprio usuário (não passa pelo servidor do Furana)
 const EL_API = 'https://api.elevenlabs.io/v1';
 // modelo rápido por padrão (flash v2.5): primeira fala em ~1 s. multilingual v2 é mais bonito, porém lento.
