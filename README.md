@@ -8,7 +8,6 @@
   [![Versão](https://img.shields.io/badge/versão-5.2.0-blue)](https://github.com/resenhadev123321/openfurana/releases)
   [![Plataformas](https://img.shields.io/badge/plataformas-Linux%20%7C%20Windows-informational)](#-requisitos)
   [![Electron](https://img.shields.io/badge/Electron-JavaScript-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
-  [![Licença](https://img.shields.io/badge/licença-MITNC--1.1-orange)](LICENSE)
 </div>
 
 ## 📖 Sobre o projeto
@@ -30,7 +29,6 @@ O projeto foi pensado para ser **modular e extensível**: você pode usar modelo
 - [Atualizações](#-atualizações)
 - [Solução de problemas](#-solução-de-problemas)
 - [Contribuindo](#-contribuindo)
-- [Licença](#-licença)
 - [Créditos](#-créditos)
 
 ## ✨ Recursos
@@ -203,18 +201,12 @@ O atualizador automático consulta as releases de `resenhadev123321/openfurana`,
 Contribuições são bem-vindas! Abra uma *issue* para relatar bugs ou sugerir recursos e envie um *pull request* com mudanças claras e focadas. Antes de enviar:
 
 - não inclua chaves de API, tokens ou dados pessoais;
-- mantenha os avisos de licença e créditos de terceiros;
+- mantenha os créditos e avisos de terceiros;
 - revise os assets de terceiros em `assets/`, `src/logos/` e `src/loja/`;
 - descreva como testar sua alteração.
-
-## 📄 Licença
-
-Distribuído sob a **MIT + No Capture License (MITNC-1.1)** — `SPDX-License-Identifier: LicenseRef-MITNC-1.1`, baseada em [the-shop/mitnc](https://github.com/the-shop/mitnc). É uma licença *source-available*: o uso, a modificação e a redistribuição são permitidos, sujeitos às condições de atribuição e às restrições de captura/treinamento descritas no texto. Veja o texto completo em [LICENSE](LICENSE).
-
-Copyright (c) 2026 **resenhadev**.
 
 ## 🙌 Créditos
 
 - Autor e mantenedor: **resenhadev**
-- Projetos de código aberto integrados: [OpenMausBot](https://github.com/milind-soni/OpenMausBot), [Council](https://github.com/mattakins/Council), [diagram-design](https://github.com/cathrynlavery/diagram-design), [humanizer](https://github.com/blader/humanizer), [superpowers](https://github.com/obra/superpowers), [mobile-mcp](https://github.com/mobile-next/mobile-mcp), [DeskDive](https://github.com/lymvista/DeskDive), [yt-dlp](https://github.com/yt-dlp/yt-dlp) e [the-shop/mitnc](https://github.com/the-shop/mitnc).
+- Projetos de código aberto integrados: [OpenMausBot](https://github.com/milind-soni/OpenMausBot), [Council](https://github.com/mattakins/Council), [diagram-design](https://github.com/cathrynlavery/diagram-design), [humanizer](https://github.com/blader/humanizer), [superpowers](https://github.com/obra/superpowers), [mobile-mcp](https://github.com/mobile-next/mobile-mcp), [DeskDive](https://github.com/lymvista/DeskDive) e [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 - Aos demais projetos e comunidades que tornaram o Furana possível.

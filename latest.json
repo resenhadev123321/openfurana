@@ -10,7 +10,6 @@
     "Novas APIs completas: Venice AI (venice.ai), OpenRouter e Cloudflare Workers AI em todos os sistemas.",
     "Transcrição de voz padrão via API da Groq (Whisper large-v3-turbo).",
     "Atalhos globais corrigidos para Windows (GetAsyncKeyState + foco garantido) e Linux (evkeys multi-dispositivo).",
-    "Atualizador automático nativo via GitHub Releases (resenhadev123321/openfurana).",
-    "Licença MIT + No Capture License (MITNC-1.1)."
+    "Atualizador automático nativo via GitHub Releases (resenhadev123321/openfurana)."
   ]
 }

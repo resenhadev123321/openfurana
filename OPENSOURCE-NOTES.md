@@ -60,7 +60,6 @@ chmod +x Furana-OpenSource.AppImage
 
 ## Antes de publicar
 
-- Escolha uma licença (MIT, Apache-2.0, GPL-3.0...) e coloque o texto em `LICENSE`.
 - Revise os assets de terceiros em `assets/`, `src/logos/` e `src/loja/`.
 - Nenhuma chave privada ou token de API foi encontrado na fonte; as chaves do usuário
   ficam em `secrets.bin` na pasta de dados, não no código.
