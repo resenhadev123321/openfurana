@@ -3184,13 +3184,40 @@ async function start() {
 
     startMcpBridge();
 
-    // Se já houver um OpenMausBot saudável rodando na mesma porta (ex.: aberto fora), reaproveita
+async function probeAuth(port) {
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/config/reload`, {
+      method: 'POST',
+      headers: authHeaders(),
+      signal: AbortSignal.timeout(1500),
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
+function killOrphanOmb() {
+  try {
+    if (process.platform === 'win32') {
+      exec('powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like \'*furana-boot*\' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"', { windowsHide: true }, () => {});
+    } else {
+      exec('pkill -f "furana-boot\\.mjs" 2>/dev/null || true', () => {});
+    }
+  } catch { /* ignore */ }
+}
+
+    // Se já houver um OpenMausBot saudável rodando na mesma porta, só reaproveita se aceitar o nosso desktopToken
     const already = await probeHealth(currentPort);
     if (already) {
-      ready = true;
-      pushLog(`OpenMausBot já estava rodando em ${baseUrl()}`);
-      if (!seededOnce) seedFuranaTeam(false).catch(() => {});
-      return status();
+      const authed = await probeAuth(currentPort);
+      if (authed) {
+        ready = true;
+        pushLog(`OpenMausBot já estava rodando em ${baseUrl()}`);
+        if (!seededOnce) seedFuranaTeam(false).catch(() => {});
+        return status();
+      }
+      pushLog('OpenMausBot órfão na porta ' + currentPort + ' com token antigo — reiniciando com o token atual…');
+      killOrphanOmb();
+      await new Promise((r) => setTimeout(r, 800));
     }
 
     try { fs.mkdirSync(s.dataDir, { recursive: true }); } catch { /* ignore */ }
@@ -3276,12 +3303,14 @@ async function start() {
 
 function stop() {
   stopGemini429Watchdog();
+  ready = false;
   if (child) {
     const p = child;
     child = null;
-    ready = false;
     try { p.kill('SIGTERM'); } catch { /* ignore */ }
     setTimeout(() => { try { p.kill('SIGKILL'); } catch { /* ignore */ } }, 3000).unref();
+  } else {
+    killOrphanOmb();
   }
   if (mcpServer) {
     try { mcpServer.close(); } catch { /* ignore */ }
@@ -3601,5 +3630,6 @@ module.exports = {
   triggerGemini429Failover,
   sendToFurana,
   askAndWait,
+  authHeaders,
   baseUrl,
 };

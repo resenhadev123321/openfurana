@@ -116,6 +116,7 @@ let pyBuf = '';
 let pyReqId = 0;
 const pyPending = new Map();
 let portalReady = false;
+let initPortalPromise = null;
 let inputMode = 'portal';
 // No Wayland o mouse/teclado só funcionam pela sessão do portal (ou pelo uinput, plano B). Antes só a captura de tela
 // iniciava essa sessão: se o mouse/teclado fossem usados antes ou depois de o helper reiniciar, caíam no X11 (que não
@@ -157,9 +158,14 @@ function emitEvent(ev) {
 function ensurePyBridge() {
   if (pyProc && !pyProc.killed) return pyProc;
   const rawScript = path.join(__dirname, 'opencomputer-linux.py');
-  const script = rawScript.includes('app.asar' + path.sep)
+  let script = rawScript.includes('app.asar' + path.sep)
     ? rawScript.replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep)
     : rawScript;
+  if (!fs.existsSync(script)) {
+    const tmpScript = path.join(os.tmpdir(), 'furana-opencomputer-linux.py');
+    fs.writeFileSync(tmpScript, fs.readFileSync(rawScript));
+    script = tmpScript;
+  }
   pyProc = spawn('python3', [script], { stdio: ['pipe', 'pipe', 'pipe'] });
   pyBuf = '';
   pyProc.stdout.on('data', (chunk) => {
@@ -210,16 +216,25 @@ function pyCall(cmd, args = {}, timeoutMs = 95000) {
 
 async function initPortal() {
   if (!IS_WAYLAND) return { ok: true, mode: IS_LINUX ? 'x11' : process.platform };
-  const c = cfg();
-  let dw = 1920, dh = 1080;
-  try { const d = screen.getPrimaryDisplay(); dw = Math.round(d.size.width * (d.scaleFactor || 1)); dh = Math.round(d.size.height * (d.scaleFactor || 1)); } catch { /* */ }
-  const r = await pyCall('init', { restore_token: c.restoreToken || '', width: dw, height: dh }, 95000);
-  portalReady = true;
-  inputMode = r.mode || 'portal';
-  if (r.restore_token && r.restore_token !== c.restoreToken && C && C.apply) {
-    C.apply('settings', { opencomputer: { restoreToken: r.restore_token } });
+  if (portalReady) return { ok: true, mode: inputMode };
+  if (initPortalPromise) return initPortalPromise;
+  initPortalPromise = (async () => {
+    const c = cfg();
+    let dw = 1920, dh = 1080;
+    try { const d = screen.getPrimaryDisplay(); dw = Math.round(d.size.width * (d.scaleFactor || 1)); dh = Math.round(d.size.height * (d.scaleFactor || 1)); } catch { /* */ }
+    const r = await pyCall('init', { restore_token: c.restoreToken || '', width: dw, height: dh }, 95000);
+    portalReady = true;
+    inputMode = r.mode || 'portal';
+    if (r.restore_token && r.restore_token !== c.restoreToken && C && C.apply) {
+      C.apply('settings', { opencomputer: { restoreToken: r.restore_token } });
+    }
+    return r;
+  })();
+  try {
+    return await initPortalPromise;
+  } finally {
+    initPortalPromise = null;
   }
-  return r;
 }
 
 /* ---------- Driver X11 (libXtst via koffi) / Windows (user32.dll via koffi) ---------- */
@@ -290,34 +305,39 @@ function X11KeyName(k) {
 }
 
 /* ---------- Captura de tela (Wayland Portal + desktopCapturer fallback) ---------- */
+let captureInFlight = null;
 async function captureScreenBuffer() {
-  const display = screen.getPrimaryDisplay();
-  const bounds = display.bounds;
+  if (captureInFlight) return captureInFlight;
+  captureInFlight = (async () => {
+    const display = screen.getPrimaryDisplay();
+    const bounds = display.bounds;
 
-  // Tenta primeiro o Portal ScreenCast no Wayland (captura todas as janelas nativas + XWayland em tempo real)
-  if (IS_WAYLAND) {
-    try {
+    // No Wayland usa SOMENTE o Portal PipeWire persistente (nunca cai no desktopCapturer do Electron que abre popup toda hora)
+    if (IS_WAYLAND) {
+      if (!portalReady) await initPortal();
       const c = cfg();
       const r = await pyCall('capture', { restore_token: c.restoreToken || '', timeout_ms: 4000 }, 95000);
       if (!portalReady) portalReady = true;
       const buf = Buffer.from(r.jpeg_b64, 'base64');
       return { buf, width: r.width || bounds.width, height: r.height || bounds.height, bounds, source: 'wayland-portal' };
-    } catch (e) {
-      // Se o usuário recusou ou falhou, tenta desktopCapturer do Electron como fallback
-      if (/recusado|negada|cancelad/i.test(String(e && e.message))) throw e;
     }
-  }
 
-  const sf = display.scaleFactor || 1;
-  const thumbW = Math.max(640, Math.round(display.size.width * Math.min(sf, 1.5)));
-  const thumbH = Math.max(360, Math.round(display.size.height * Math.min(sf, 1.5)));
-  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: thumbW, height: thumbH }, fetchWindowIcons: false });
-  const source = sources.find((s) => s.display_id === String(display.id)) || sources[0];
-  if (!source || source.thumbnail.isEmpty()) {
-    throw new Error('Não consegui capturar a tela. No Linux Wayland, autorize o compartilhamento de tela.');
+    const sf = display.scaleFactor || 1;
+    const thumbW = Math.max(640, Math.round(display.size.width * Math.min(sf, 1.5)));
+    const thumbH = Math.max(360, Math.round(display.size.height * Math.min(sf, 1.5)));
+    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: thumbW, height: thumbH }, fetchWindowIcons: false });
+    const source = sources.find((s) => s.display_id === String(display.id)) || sources[0];
+    if (!source || source.thumbnail.isEmpty()) {
+      throw new Error('Não consegui capturar a tela.');
+    }
+    const sz = source.thumbnail.getSize();
+    return { buf: source.thumbnail.toJPEG(78), width: sz.width, height: sz.height, bounds, source: 'electron' };
+  })();
+  try {
+    return await captureInFlight;
+  } finally {
+    captureInFlight = null;
   }
-  const sz = source.thumbnail.getSize();
-  return { buf: source.thumbnail.toJPEG(78), width: sz.width, height: sz.height, bounds, source: 'electron' };
 }
 
 async function capturePrimaryScreen(region = null) {
@@ -1087,6 +1107,112 @@ function shutdown() {
   } catch { /* */ }
 }
 
+async function remoteInput(cmd) {
+  const c = cmd || {};
+  const act = String(c.action || '').toLowerCase();
+  const disp = screen.getPrimaryDisplay();
+  const b = (disp && disp.bounds) || { x: 0, y: 0, width: 1920, height: 1080 };
+  const scale = (disp && disp.scaleFactor) || 1;
+  const toAbs = (rawX, rawY, isNorm01) => {
+    const x = isNorm01 ? Math.max(0, Math.min(1, Number(rawX))) * 1000 : Math.max(0, Math.min(1000, Number(rawX)));
+    const y = isNorm01 ? Math.max(0, Math.min(1, Number(rawY))) * 1000 : Math.max(0, Math.min(1000, Number(rawY)));
+    if (lastCapture && lastCapture.targetWidth > 0 && lastCapture.targetHeight > 0) {
+      return {
+        x: Math.round(lastCapture.targetLeft + scaleCoordinate(x, 1001, lastCapture.targetWidth)),
+        y: Math.round(lastCapture.targetTop + scaleCoordinate(y, 1001, lastCapture.targetHeight)),
+      };
+    }
+    return {
+      x: Math.round(b.x + (x / 1000) * b.width * (IS_WIN ? scale : 1)),
+      y: Math.round(b.y + (y / 1000) * b.height * (IS_WIN ? scale : 1)),
+    };
+  };
+  const readPoint = () => {
+    if (c.nx != null && c.ny != null) return toAbs(c.nx, c.ny, true);
+    if (c.x != null && c.y != null) return toAbs(c.x, c.y, false);
+    return null;
+  };
+
+  if (act === 'move') {
+    const p = readPoint();
+    if (!p) return { ok: false, error: 'Coordenadas ausentes' };
+    await nativeMove(p.x, p.y);
+    return { ok: true, x: p.x, y: p.y };
+  }
+  if (act === 'move_rel') {
+    const cur = screen.getCursorScreenPoint ? screen.getCursorScreenPoint() : { x: Math.round(b.width / 2), y: Math.round(b.height / 2) };
+    const nx = Math.max(b.x, Math.min(b.x + b.width - 1, Math.round(cur.x + (Number(c.dx) || 0))));
+    const ny = Math.max(b.y, Math.min(b.y + b.height - 1, Math.round(cur.y + (Number(c.dy) || 0))));
+    await nativeMove(nx, ny);
+    return { ok: true, x: nx, y: ny };
+  }
+  if (act === 'click') {
+    const coords = readPoint();
+    const btn = c.button === 'right' ? 'right' : c.button === 'middle' ? 'middle' : 'left';
+    await nativeClick(btn, 1, coords);
+    return { ok: true };
+  }
+  if (act === 'double_click') {
+    const coords = readPoint();
+    await nativeClick('left', 2, coords);
+    return { ok: true };
+  }
+  if (act === 'drag') {
+    const p1 = (c.nx1 != null && c.ny1 != null) ? toAbs(c.nx1, c.ny1, true) : toAbs(c.x1, c.y1, false);
+    const p2 = (c.nx2 != null && c.ny2 != null) ? toAbs(c.nx2, c.ny2, true) : toAbs(c.x2, c.y2, false);
+    await nativeDrag(p1.x, p1.y, p2.x, p2.y);
+    return { ok: true };
+  }
+  if (act === 'scroll') {
+    const coords = readPoint();
+    const dy = c.dy != null ? Number(c.dy) : (c.delta != null ? -Number(c.delta) : 0);
+    const dx = Number(c.dx) || 0;
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      const dir = c.direction || (dy < 0 ? 'up' : 'down');
+      await nativeScroll(dir, Math.min(12, Math.max(1, Math.round(Math.abs(dy) || Number(c.amount) || 3))), coords);
+    } else {
+      const dir = c.direction || (dx < 0 ? 'left' : 'right');
+      await nativeScroll(dir, Math.min(12, Math.max(1, Math.round(Math.abs(dx) || Number(c.amount) || 3))), coords);
+    }
+    return { ok: true };
+  }
+  if (act === 'type') {
+    const txt = String(c.text || '');
+    if (!txt) return { ok: true };
+    // Para textos com acentos/UTF-8 (PT-BR, emojis) ou textos longos, usa clipboard + Ctrl+V para 100% de fidelidade
+    if (/[^\x20-\x7e]/.test(txt) || txt.length > 24) {
+      try {
+        const { clipboard } = require('electron');
+        if (clipboard && typeof clipboard.writeText === 'function') {
+          const prev = clipboard.readText();
+          clipboard.writeText(txt);
+          await new Promise((r) => setTimeout(r, 35));
+          await nativePressKey('v', ['ctrl']);
+          setTimeout(() => { try { if (prev !== undefined) clipboard.writeText(prev); } catch { /* */ } }, 350);
+          return { ok: true, mode: 'clipboard' };
+        }
+      } catch { /* fallback nativeType */ }
+    }
+    await nativeType(txt);
+    return { ok: true, mode: 'native' };
+  }
+  if (act === 'key') {
+    const raw = String(c.combo || c.key || '').trim();
+    if (!raw) return { ok: false, error: 'Tecla vazia' };
+    const parts = raw.split('+').map((s) => s.trim()).filter(Boolean);
+    const key = parts.pop();
+    const mods = parts.map((m) => {
+      const l = m.toLowerCase();
+      if (l === 'control') return 'ctrl';
+      if (l === 'win' || l === 'meta' || l === 'cmd') return 'super';
+      return l;
+    });
+    await nativePressKey(key, mods);
+    return { ok: true };
+  }
+  return { ok: false, error: 'Ação remota desconhecida: ' + act };
+}
+
 function init(ctx) {
   C = ctx;
 }
@@ -1101,6 +1227,7 @@ module.exports = {
   analyzeImageWithPrompt,
   runTask,
   executeTool,
+  remoteInput,
   resolveApproval,
   abort,
   startLive,

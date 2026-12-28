@@ -106,6 +106,11 @@ class PortalController:
         self.pipeline = None
         self.appsink = None
         self.pw_fd = None
+        self._cap_stop = threading.Event()
+        self._cap_thread = None
+        self._frame_lock = threading.Lock()
+        self._first_frame = threading.Event()
+        self.last_frame_b64 = ""
         self.loop = GLib.MainLoop()
         self._loop_thread = threading.Thread(target=self.loop.run, daemon=True)
         self._loop_thread.start()
@@ -162,8 +167,31 @@ class PortalController:
                 "restore_token": self.restore_token,
             }
 
+        token_file = os.path.expanduser("~/.config/furana/wayland_remotedesktop.token")
+        os.makedirs(os.path.dirname(token_file), exist_ok=True)
+        tok = str(restore_token or "").strip()
+        if not tok and os.path.exists(token_file):
+            try:
+                tok = open(token_file, "r", encoding="utf-8").read().strip()
+            except Exception:
+                tok = ""
+
+        try:
+            return self._open_portal_session(tok)
+        except Exception:
+            if tok:
+                try:
+                    if os.path.exists(token_file):
+                        os.remove(token_file)
+                except Exception:
+                    pass
+                return self._open_portal_session("")
+            raise
+
+    def _open_portal_session(self, restore_token: str = ""):
         self.close()
         sess_tok = "fsess_" + uuid.uuid4().hex[:10]
+        token_file = os.path.expanduser("~/.config/furana/wayland_remotedesktop.token")
 
         data = self._portal_req(
             RD_IFACE,
@@ -226,6 +254,12 @@ class PortalController:
             ),
         )
         self.restore_token = str(start_data.get("restore_token") or restore_token or "")
+        if self.restore_token:
+            try:
+                with open(token_file, "w", encoding="utf-8") as tf:
+                    tf.write(self.restore_token)
+            except Exception:
+                pass
         streams = start_data.get("streams") or []
         if not streams:
             raise RuntimeError("Nenhum monitor foi compartilhado pelo portal.")
@@ -253,13 +287,18 @@ class PortalController:
         pipe_str = (
             f"pipewiresrc fd={self.pw_fd} path={self.stream_id} do-timestamp=true "
             f"! videoconvert ! video/x-raw,format=RGB "
-            f"! jpegenc quality=80 ! appsink name=sink emit-signals=false max-buffers=1 drop=true"
+            f"! jpegenc quality=76 ! appsink name=sink emit-signals=false max-buffers=1 drop=true sync=false"
         )
         self.pipeline = Gst.parse_launch(pipe_str)
         self.appsink = self.pipeline.get_by_name("sink")
+        self._cap_stop.clear()
+        self._first_frame.clear()
+        self.last_frame_b64 = ""
         self.pipeline.set_state(Gst.State.PLAYING)
+        self._cap_thread = threading.Thread(target=self._capture_loop, daemon=True)
+        self._cap_thread.start()
         # Aquece o primeiro frame
-        self.grab_frame(timeout_ms=4000)
+        self.grab_frame(timeout_ms=5000)
         return {
             "ok": True,
             "stream_id": self.stream_id,
@@ -268,41 +307,48 @@ class PortalController:
             "restore_token": self.restore_token,
         }
 
+    def _capture_loop(self):
+        while not self._cap_stop.is_set() and self.appsink:
+            sample = self.appsink.emit("try-pull-sample", 200 * Gst.MSECOND)
+            if sample is None:
+                continue
+            # Drena se já houver frame mais novo na fila
+            while not self._cap_stop.is_set():
+                nxt = self.appsink.emit("try-pull-sample", 0)
+                if not nxt:
+                    break
+                sample = nxt
+            buf = sample.get_buffer()
+            caps = sample.get_caps()
+            st = caps.get_structure(0) if caps and caps.get_size() > 0 else None
+            w = st.get_int("width")[1] if st and st.has_field("width") else self.stream_w
+            h = st.get_int("height")[1] if st and st.has_field("height") else self.stream_h
+            ok, mapinfo = buf.map(Gst.MapFlags.READ)
+            if not ok:
+                continue
+            try:
+                b64 = base64.b64encode(bytes(mapinfo.data)).decode("ascii")
+            finally:
+                buf.unmap(mapinfo)
+            with self._frame_lock:
+                self.stream_w = int(w)
+                self.stream_h = int(h)
+                self.last_frame_b64 = b64
+            self._first_frame.set()
+
     def grab_frame(self, timeout_ms: int = 2500):
         if not self.appsink:
             raise RuntimeError("PipeWire stream não iniciado.")
-        # Drena frame antigo se houver um mais recente disponível
-        sample = self.appsink.emit("try-pull-sample", 50 * Gst.MSECOND)
-        latest = sample
-        while True:
-            nxt = self.appsink.emit("try-pull-sample", 0)
-            if not nxt:
-                break
-            latest = nxt
-        if not latest:
-            latest = self.appsink.emit("try-pull-sample", timeout_ms * Gst.MSECOND)
-        if not latest:
-            raise TimeoutError("Não foi possível capturar um frame da tela.")
-        buf = latest.get_buffer()
-        caps = latest.get_caps()
-        st = caps.get_structure(0) if caps and caps.get_size() > 0 else None
-        w = st.get_int("width")[1] if st and st.has_field("width") else self.stream_w
-        h = st.get_int("height")[1] if st and st.has_field("height") else self.stream_h
-        ok, mapinfo = buf.map(Gst.MapFlags.READ)
-        if not ok:
-            raise RuntimeError("Falha ao ler buffer de imagem.")
-        try:
-            raw = bytes(mapinfo.data)
-        finally:
-            buf.unmap(mapinfo)
-        self.stream_w = int(w)
-        self.stream_h = int(h)
-        return {
-            "ok": True,
-            "width": self.stream_w,
-            "height": self.stream_h,
-            "jpeg_b64": base64.b64encode(raw).decode("ascii"),
-        }
+        if not self._first_frame.is_set():
+            if not self._first_frame.wait(max(0.5, float(timeout_ms) / 1000.0)):
+                raise TimeoutError("Não foi possível capturar o primeiro frame da tela.")
+        with self._frame_lock:
+            return {
+                "ok": True,
+                "width": self.stream_w,
+                "height": self.stream_h,
+                "jpeg_b64": self.last_frame_b64,
+            }
 
     def move(self, x: float, y: float):
         self.bus.call_sync(
@@ -402,6 +448,9 @@ class PortalController:
             self.keysym(m, False)
 
     def close(self):
+        self._cap_stop.set()
+        self._first_frame.clear()
+        self.last_frame_b64 = ""
         if self.pipeline:
             try:
                 self.pipeline.set_state(Gst.State.NULL)

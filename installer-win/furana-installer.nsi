@@ -2,7 +2,7 @@ Unicode True
 SetCompressor zlib
 
 !define APP_NAME "Furana"
-!define APP_VERSION "5.2.0"
+!define APP_VERSION "5.3.0"
 !define APP_PUBLISHER "resenhadev"
 !define APP_EXE "Furana.exe"
 !define REG_APP_KEY "Software\Furana"
@@ -18,7 +18,7 @@ InstallDirRegKey HKCU "${REG_APP_KEY}" "InstallDir"
 RequestExecutionLevel user
 BrandingText "${APP_NAME} v${APP_VERSION} - Windows 10 / 11 (x64)"
 
-VIProductVersion "5.2.0.0"
+VIProductVersion "5.3.0.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "CompanyName" "${APP_PUBLISHER}"
 VIAddVersionKey "FileDescription" "Instalador do ${APP_NAME} (App + Skills + Repos + Ferramentas)"

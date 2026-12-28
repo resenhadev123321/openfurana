@@ -12,7 +12,7 @@ let IDXING = false; // a busca está lendo as telas para montar o índice: nessa
 const TAB_COLOR = { suporte: '#5AD8FF', home: '#A855F7', chat: '#5AD8FF', look: '#FF7AC8', brain: '#B78CFF', vision: '#3DDC97', feats: '#FF8A5A', voice: '#FF5A6E', routines: '#FFD25A', notch: '#7A8CFF', phone: '#3DDC97', integr: '#FFB340', upd: '#A855F7', secure: '#5AD8FF', keys: '#9AA0B4', more: '#C9CED9', alarms: '#FFB340' };
 const TAB_SUB = { suporte: 'Fale com a equipe do Furana', integr: 'Conecte o Furana a outros apps', upd: 'Versão nova e novidades', home: 'Resumo do seu Furana', chat: 'OpenMausBot · Equipe multi-agente', look: 'Cores, acessórios e jeito do Furana', brain: 'Qual IA o Furana usa para pensar', vision: 'Pesquisa com GPT-Researcher, controle de tela DeskDive e webcam Jase Vision AI', feats: 'O que o Furana sabe fazer', voice: 'Microfone, chamado e voz', routines: 'Várias ações com uma frase', notch: 'Layout, notificações e visual do entalho', phone: 'Celular, iPhone e Google Agenda', secure: 'Destravar o PC com o seu rosto', keys: 'Teclas de atalho', more: 'Entalho, atalhos, proteção, atualizações e opções gerais', alarms: 'Despertador com aviso no entalho' };
 // palavras para a busca → aba
-const SEARCH = [['mcp', 'mcp conexoes conexao conector conectores discord bot telegram bot notion github zapier home assistant arquivos context7 deepwiki servidor'], ['vision', 'visao tela controle tempo real deskdive webcam camera jase vision gpt researcher busca rapida pesquisa internet'], ['suporte', 'suporte ajuda problema bug erro falar equipe atendimento duvida'], ['integr', 'integracao integracoes conector conectores webhook zapier make ifttt n8n todoist home assistant casa inteligente luz telegram'], ['brain', 'ia cerebro chave api groq claude chatgpt gemini venice openrouter cloudflare workers ai ollama antigravity agy modelo memoria personalidade'], ['voice', 'voz microfone chamado ei kobi whisper elevenlabs falar ouvir volume interromper conversa continua'], ['notch', 'entalho layout notificacao whatsapp invisivel cor brilho posicao tela inicial cartoes'], ['look', 'visual aparencia cor olhos acessorio corpo personalizar roupa'], ['feats', 'funcoes clima cotacao agua pausa alertas textos notas widgets spotify musica tarefas ensinar frase frases personalizadas palavra gatilho resposta gravar'], ['alarms', 'alarme alarmes despertador acordar hora soneca'], ['routines', 'rotina modo estudo bom dia'], ['phone', 'celular qr iphone google agenda calendario email'], ['secure', 'rosto face id webcam camera senha bloqueio protecao seguranca'], ['keys', 'atalho tecla teclado garantido'], ['more', 'ajustes configuracoes geral nome iniciar windows boas vindas pasta dados claude code sobre sair'], ['upd', 'atualizacao atualizar versao nova novidades'], ['chat', 'conversar chat mensagem'], ['conta', 'conta perfil foto compra licenca plano email']];
+const SEARCH = [['mcp', 'mcp conexoes conexao conector conectores app mobile celular apk codigo verificacao qr controle remoto discord bot telegram bot notion github zapier home assistant arquivos context7 deepwiki servidor'], ['vision', 'visao tela controle tempo real deskdive webcam camera jase vision gpt researcher busca rapida pesquisa internet'], ['suporte', 'suporte ajuda problema bug erro falar equipe atendimento duvida'], ['integr', 'integracao integracoes conector conectores webhook zapier make ifttt n8n todoist home assistant casa inteligente luz telegram'], ['brain', 'ia cerebro chave api groq claude chatgpt gemini venice openrouter cloudflare workers ai ollama antigravity agy modelo memoria personalidade'], ['voice', 'voz microfone chamado ei kobi whisper elevenlabs falar ouvir volume interromper conversa continua'], ['notch', 'entalho layout notificacao whatsapp invisivel cor brilho posicao tela inicial cartoes'], ['look', 'visual aparencia cor olhos acessorio corpo personalizar roupa'], ['feats', 'funcoes clima cotacao agua pausa alertas textos notas widgets spotify musica tarefas ensinar frase frases personalizadas palavra gatilho resposta gravar'], ['alarms', 'alarme alarmes despertador acordar hora soneca'], ['routines', 'rotina modo estudo bom dia'], ['phone', 'celular qr iphone google agenda calendario email'], ['secure', 'rosto face id webcam camera senha bloqueio protecao seguranca'], ['keys', 'atalho tecla teclado garantido'], ['more', 'ajustes configuracoes geral nome iniciar windows boas vindas pasta dados claude code sobre sair'], ['upd', 'atualizacao atualizar versao nova novidades'], ['chat', 'conversar chat mensagem'], ['conta', 'conta perfil foto compra licenca plano email']];
 // todas as telas: [ícone, nome]. A barra fina da esquerda mostra as de NAVS, e Ajustes fica no rodapé (NAV_FOOT).
 // As outras ficam dentro de Funções ou de Ajustes (PARENT diz qual aba da barra fica acesa) e também aparecem na busca.
 const TABS = { home: ['home', 'Início'], suporte: ['help', 'Suporte'], brain: ['brain', 'Cérebro'], vision: ['eye', 'Visão & PC'], mem: ['star', 'Memória'], voice: ['mic', 'Voz'], feats: ['grid', 'Funções'], look: ['palette', 'Visual'], phone: ['phone', 'Celular'], music: ['music', 'Música'], mcp: ['plug', 'Conexões'], more: ['gear', 'Ajustes'],
@@ -2095,8 +2095,122 @@ function tgSec() {
     <div class="row"><div class="lbl"><b>Usuários permitidos</b><span>Opcional: IDs ou @usernames separados por vírgula. Vazio = qualquer pessoa.</span></div><input class="inp" data-setchange="telegramBot.allowedUsers" value="${esc(tb.allowedUsers || '')}" placeholder="Ex.: 123456789, @usuario" style="width:240px"></div>
   </div></div>`;
 }
+/* ---------- App Mobile Furana (APK Android: Código 6 dígitos + QR + Túnel + Meu PC) ---------- */
+let MOB = null, MOBLOAD = false, MOBOPEN = false;
+async function loadMob(force) {
+  if (MOBLOAD && !force) return;
+  MOBLOAD = true;
+  try {
+    MOB = (api.mobStatus ? await api.mobStatus() : null) || { running: false, devices: [] };
+  } catch { MOB = { running: false, devices: [] }; }
+  MOBLOAD = false;
+  if (tab === 'mcp') render(true);
+}
+function mobileTile() {
+  const on = !!(MOB && MOB.running);
+  const devs = (MOB && Array.isArray(MOB.devices)) ? MOB.devices.length : 0;
+  const sel = MOBOPEN;
+  const tag = on
+    ? ` <span class="tag ok">✓ Online${devs ? ` · ${devs} celular${devs === 1 ? '' : 'es'}` : ''}</span>`
+    : ' <span class="tag">Desligado</span>';
+  return `<button class="opt" data-act="mobtile" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${on || sel ? 'var(--acc,#A855F7)' : '#A855F766'};background:${on || sel ? '#A855F71c' : '#A855F710'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
+    <b style="font-size:15px">📱 App Mobile${tag}</b><span style="opacity:.78;font-size:13px">Conecte o app Android da ${esc(name())} (APK) por código de verificação ou QR Code: chat multi-agente, voz, arquivos e controle remoto “Meu PC”.</span></button>`;
+}
+function mobileSec() {
+  if (MOB === null && !MOBLOAD) {
+    loadMob(false);
+    return `<h2 id="mobsec">📱 App Mobile</h2><div class="group"><div class="row muted">Carregando servidor do App Mobile…</div></div>`;
+  }
+  const m = MOB || {};
+  const on = !!m.running;
+  const devs = Array.isArray(m.devices) ? m.devices : [];
+  const minsLeft = m.codeExpiresAt ? Math.max(0, Math.ceil((m.codeExpiresAt - Date.now()) / 60000)) : 0;
+  const tunnelBadge = !m.remoteTunnel
+    ? '<span class="tag">Só Wi-Fi local</span>'
+    : m.tunnelState === 'ready' && m.tunnelUrl
+      ? '<span class="connected"><i>✓</i>Túnel remoto ativo</span>'
+      : m.tunnelState === 'starting'
+        ? '<span class="tag">⏳ Ligando túnel Cloudflare…</span>'
+        : m.tunnelState === 'error'
+          ? `<span class="tag warn">Túnel: ${esc(m.tunnelError || 'erro')}</span>`
+          : '<span class="tag">Túnel pronto ao ligar</span>';
+  const statusBadge = on
+    ? `<span class="connected"><i>✓</i>Servidor ativo (porta ${esc(m.port || 8778)})</span>`
+    : '<span class="tag">Desligado</span>';
+
+  const devRows = devs.length
+    ? devs.map((d) => {
+        const ago = d.lastSeen ? new Date(d.lastSeen).toLocaleString('pt-BR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—';
+        return `<div class="row" style="padding:10px 0">
+          <div class="lbl"><b>📱 ${esc(d.name || 'Celular')}</b><span>${esc(d.platform || 'android')}${d.ip ? ` · ${esc(d.ip)}` : ''} · último acesso: ${esc(ago)}</span></div>
+          <button class="btn sm red" data-act="mobrevoke" data-id="${esc(d.id)}">Revogar</button>
+        </div>`;
+      }).join('')
+    : '<div class="muted" style="font-size:13px;padding:6px 0">Nenhum celular pareado ainda. Ative o servidor e digite o código ou escaneie o QR Code no app Furana Mobile.</div>';
+
+  return `<h2 id="mobsec">📱 App Mobile (${esc(name())} APK)</h2>
+  <div class="group"><div class="row" style="display:block">
+    <div class="lbl" style="margin-bottom:10px">
+      <b>Conectar pelo celular (Android APK)</b>
+      <span>Converse com toda a equipe OpenMausBot da ${esc(name())}, envie e baixe arquivos, mande áudio (Groq Whisper) e controle a tela do PC em tempo real (zoom, teclado, trackpad e tela cheia).</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      ${statusBadge}
+      ${tunnelBadge}
+      <button class="btn sm ${on ? 'red' : 'pri'}" data-act="${on ? 'mobstop' : 'mobstart'}">${on ? '⏹ Desligar servidor' : '▶ Ativar App Mobile'}</button>
+      <button class="btn sm" data-act="mobgencode">🔑 Gerar novo código</button>
+      <button class="btn sm" data-act="mobload">${MOBLOAD ? '⏳…' : 'Atualizar'}</button>
+      ${m.apkExists ? '<button class="btn sm" data-act="mobopenapk">📦 Mostrar APK</button>' : ''}
+    </div>
+
+    ${on ? `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:center;padding:16px;border-radius:16px;background:linear-gradient(135deg,#A855F718,#38BDF814);border:1px solid #A855F744;margin-bottom:14px">
+      <div>
+        <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;opacity:.7;margin-bottom:6px">Código de verificação (uso único${minsLeft ? ` · ${minsLeft} min` : ''})</div>
+        <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:.14em;color:#fff;margin-bottom:10px">${esc(m.code || '— — —')}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          ${m.code ? `<button class="btn pri sm" data-act="mobcopy" data-text="${esc(m.codeRaw || m.code)}">📋 Copiar código</button>` : ''}
+          <button class="btn sm" data-act="mobgencode">🔄 Novo código</button>
+        </div>
+        <div style="font-size:12.5px;display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span style="opacity:.65">Wi-Fi local:</span>
+            <code style="font-size:12px;padding:2px 6px;border-radius:6px;background:#00000033">${esc(m.lanUrl || '')}</code>
+            <button class="btn sm" style="padding:3px 8px;font-size:11.5px" data-act="mobcopy" data-text="${esc(m.lanUrl || '')}">Copiar</button>
+          </div>
+          ${m.tunnelUrl ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span style="opacity:.65">Fora de casa:</span>
+            <code style="font-size:12px;padding:2px 6px;border-radius:6px;background:#00000033;word-break:break-all">${esc(m.tunnelUrl)}</code>
+            <button class="btn sm" style="padding:3px 8px;font-size:11.5px" data-act="mobcopy" data-text="${esc(m.tunnelUrl)}">Copiar</button>
+          </div>` : (m.remoteTunnel ? `<div style="opacity:.65;font-size:12px">⏳ Gerando link seguro para acesso fora de casa (Cloudflare Tunnel)…</div>` : '')}
+        </div>
+      </div>
+      ${m.qr ? `<div style="text-align:center">
+        <img src="${m.qr}" alt="QR Code App Mobile" style="width:176px;height:176px;border-radius:14px;background:#fff;padding:8px;box-shadow:0 12px 30px #00000044">
+        <div style="font-size:11.5px;opacity:.7;margin-top:6px">Escaneie no app Furana Mobile</div>
+      </div>` : ''}
+    </div>` : `
+    <div style="padding:14px;border-radius:12px;background:#ffffff08;border:1px dashed #ffffff22;margin-bottom:12px;font-size:13px;opacity:.85">
+      Toque em <b>▶ Ativar App Mobile</b> acima para ligar o servidor e gerar o <b>código de 6 dígitos</b> + <b>QR Code</b> para conectar seu celular.
+    </div>`}
+
+    <div class="row" style="padding:10px 0;border-top:1px solid var(--line,#ffffff14)">
+      <div class="lbl"><b>Acesso fora de casa (4G / 5G · Túnel Cloudflare)</b><span>Cria um endereço HTTPS temporário gratuito automaticamente para conectar no seu PC mesmo fora do Wi-Fi (sem abrir portas no roteador).</span></div>
+      <button class="btn sm ${m.remoteTunnel ? 'pri' : ''}" data-act="${m.remoteTunnel ? 'mobtunneloff' : 'mobtunnelon'}">${m.remoteTunnel ? '✓ Ativado' : 'Ativar'}</button>
+    </div>
+
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#ffffff14)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <b style="font-size:13.5px">Dispositivos conectados (${devs.length})</b>
+        ${devs.length > 1 ? '<button class="btn sm red" data-act="mobrevoke" data-id="*">Revogar todos</button>' : ''}
+      </div>
+      ${devRows}
+    </div>
+  </div></div>`;
+}
 function vMcp() {
   mcpLoad();
+  if (MOB === null && !MOBLOAD) loadMob(false);
   if (DC === null && !DCLOAD) loadDC(false);
   if (TGBOT === null && !TGLOAD) loadTG(false);
   const st = (id) => (MCPST || []).find((x) => x.id === id) || {};
@@ -2105,10 +2219,11 @@ function vMcp() {
     return `<div class="group"><div class="row"><div class="lbl"><b>${logoHTML(x.cat, c.icon || '🔌')} ${esc(x.name)}</b><span>${tag(s)}</span>${s.status === 'ok' && s.tools.length ? `<details style="margin-top:6px"><summary style="cursor:pointer;opacity:.75;font-size:12.5px">Ver o que ele faz</summary><div style="font-size:12.5px;opacity:.75;margin-top:6px;line-height:1.5">${s.tools.slice(0, 40).map((t) => `• <b>${esc(t.name)}</b> ${esc(t.desc)}`).join('<br>')}</div></details>` : ''}</div>
       <div style="display:flex;gap:6px;flex-shrink:0"><button class="btn sm" data-mcp="toggle" data-i="${i}">${x.on === false ? 'Ligar' : 'Desligar'}</button><button class="btn sm red" data-mcp="del" data-i="${i}">Remover</button></div></div></div>`; }).join('');
   const cat = (MCPCAT || []).map((c) => `<button class="opt" data-mcp="pick" data-cat="${c.cat}" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${MCPF && MCPF.cat === c.cat ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${MCPF && MCPF.cat === c.cat ? '#A855F714' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px"><b style="font-size:15px">${logoHTML(c.cat, c.icon)} ${esc(c.name)}${mcpList().some((x) => x.cat === c.cat) ? ' <span class="tag ok">✓ Adicionado</span>' : ''}</b><span style="opacity:.7;font-size:13px">${esc(c.desc)}</span></button>`).join('');
-  return `<h1>Conexões</h1><div class="lead">Ligue o ${esc(name())} a outros apps pelo padrão <b>MCP</b>, o mesmo que o Claude usa. Cada conexão dá funções novas para o ${esc(name())}, e você usa falando: <b>“anota no Notion…”</b>, <b>“quais issues abertas no GitHub?”</b>, <b>“liga a luz da sala”</b>.</div>
+  return `<h1>Conexões</h1><div class="lead">Ligue o ${esc(name())} ao <b>App Mobile</b> (Android APK) e a outros apps pelo padrão <b>MCP</b>. Cada conexão dá funções novas para o ${esc(name())}, e você usa falando: <b>“anota no Notion…”</b>, <b>“quais issues abertas no GitHub?”</b>, <b>“liga a luz da sala”</b>.</div>
   ${mine ? `<h2>Suas conexões</h2>${mine}` : ''}
   <h2>Adicionar conexão</h2><div class="muted" style="font-size:12.5px;margin:-4px 0 10px">Lista aprovada pela equipe do ${esc(name())}: só conectores oficiais e conhecidos.</div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">${dcTile()}${tgTile()}${waTile()}${mailTile()}${MCPCAT && MCPCAT.length ? cat : '<div class="muted">Carregando…</div>'}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">${mobileTile()}${dcTile()}${tgTile()}${waTile()}${mailTile()}${MCPCAT && MCPCAT.length ? cat : '<div class="muted">Carregando…</div>'}</div>
+  ${MOBOPEN ? mobileSec() : ''}
   ${DCOPEN ? dcSec() : ''}
   ${TGOPEN ? tgSec() : ''}
   ${MAILF ? `<h2 id="mailsec">${logoHTML('gmail', '📧', 18)} E-mail</h2>${mailFormHTML()}` : ''}
@@ -2746,8 +2861,18 @@ view.addEventListener('click', async (e) => {
     }
     case 'dcportal': { const ok = await api.dcOpen('https://discord.com/developers/applications').catch(() => false); toast(ok ? 'Abrindo o Portal do Discord…' : 'Não consegui abrir o navegador agora.'); break; }
     case 'dcedit': DCEDIT = true; render(true); break;
-    case 'dctile': { DCOPEN = !DCOPEN; TGOPEN = false; MAILF = false; MCPF = null; render(true); if (DCOPEN) setTimeout(() => { const h = document.getElementById('dcsec'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); break; }
-    case 'tgtile': { TGOPEN = !TGOPEN; DCOPEN = false; MAILF = false; MCPF = null; render(true); if (TGOPEN) setTimeout(() => { const h = document.getElementById('tgsec'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); break; }
+    case 'dctile': { DCOPEN = !DCOPEN; MOBOPEN = false; TGOPEN = false; MAILF = false; MCPF = null; render(true); if (DCOPEN) setTimeout(() => { const h = document.getElementById('dcsec'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); break; }
+    case 'tgtile': { TGOPEN = !TGOPEN; MOBOPEN = false; DCOPEN = false; MAILF = false; MCPF = null; render(true); if (TGOPEN) setTimeout(() => { const h = document.getElementById('tgsec'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); break; }
+    case 'mobtile': { MOBOPEN = !MOBOPEN; DCOPEN = false; TGOPEN = false; MAILF = false; MCPF = null; if (MOBOPEN) loadMob(true); render(true); if (MOBOPEN) setTimeout(() => { const h = document.getElementById('mobsec'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); break; }
+    case 'mobload': { await loadMob(true); break; }
+    case 'mobstart': { toast('Ativando servidor App Mobile…'); MOB = await api.mobStart().catch(() => MOB); render(true); toast(MOB && MOB.running ? `App Mobile ativo · código ${MOB.code || ''} ✅` : 'Não consegui ligar o servidor App Mobile'); break; }
+    case 'mobstop': { MOB = await api.mobStop().catch(() => MOB); render(true); toast('Servidor App Mobile desligado'); break; }
+    case 'mobgencode': { MOB = await api.mobGenCode().catch(() => MOB); render(true); toast(MOB && MOB.code ? `Novo código gerado: ${MOB.code} 🔑` : 'Não consegui gerar código'); break; }
+    case 'mobtunnelon': { MOB = await api.mobTunnel(true).catch(() => MOB); render(true); toast('Túnel Cloudflare ativado (acesso fora de casa) 🌐'); break; }
+    case 'mobtunneloff': { MOB = await api.mobTunnel(false).catch(() => MOB); render(true); toast('Túnel Cloudflare desligado (só Wi-Fi local)'); break; }
+    case 'mobrevoke': { MOB = await api.mobRevoke(d.id || '').catch(() => MOB); render(true); toast(d.id === '*' ? 'Todos os dispositivos revogados' : 'Dispositivo revogado ✓'); break; }
+    case 'mobcopy': { if (d.text) { api.copyClip(d.text); toast('Copiado ✓'); } break; }
+    case 'mobopenapk': { const r = await api.mobOpenApk().catch(() => ({ ok: false })); toast(r && r.ok ? 'Pasta do APK aberta 📦' : 'APK não encontrado ainda.'); break; }
     case 'elkeysave': { const i = document.getElementById('elkey'); const k = i ? i.value.trim() : ''; if (!k) { toast('Cole a API key primeiro'); break; } const prevProv = S.settings.voice.premiumProvider; await api.elSetKey(k); ELKEY = undefined; await setS('voice.premiumProvider', 'elevenlabs'); await setS('voice.premium', true); await setS('voice.tts', true); if (!S.settings.voice.premiumVoice || prevProv !== 'elevenlabs') await setS('voice.premiumVoice', '21m00Tcm4TlvDq8ikWAM'); toast('API key salva ✅ Voz ElevenLabs ligada'); render(true); break; }
     case 'elkeydel': await api.elSetKey(''); ELKEY = undefined; ELVL = null; if (S.settings.voice.premiumProvider === 'elevenlabs') { await setS('voice.premium', false); await setS('voice.premiumProvider', ''); } toast('API key removida'); render(true); break;
     case 'ellist': ELVL = { busy: true }; render(true); ELVL = await api.elVoices(); render(true); break;
@@ -3405,6 +3530,7 @@ function mordomoCard() {
 }
 api.onUpd((x) => { UPD = x; if (tab === 'more' || tab === 'upd') render(true); else if (tab === 'home') softRender(); else renderNav(); });
 api.updStatus().then((x) => { UPD = x; if (!S) return; if (tab === 'home') softRender(); else renderNav(); }).catch(() => { /* */ });
+if (api.onMob) api.onMob((st) => { MOB = st; if (tab === 'mcp') render(true); });
 api.onChat((c) => { CHAT = c; chatBusy = false; if (tab === 'chat') render(true); });
 api.onOcEvent && api.onOcEvent((ev) => {
   if (!ev) return;

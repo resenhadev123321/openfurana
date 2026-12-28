@@ -12,3 +12,8 @@ build/
 .DS_Store
 __pycache__/
 *.pyc
+*.apk
+*.jks
+*.keystore
+mobile-app/build/
+mobile-app/dist/

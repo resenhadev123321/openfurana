@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-style="moderno" data-mode="dark" data-bubble="glass" data-density="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Furana Mobile</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Procedural Background Stack -->
+  <div id="bgLayer" class="bg-layer" aria-hidden="true">
+    <div id="bgPhoto" class="bg-photo"></div>
+    <canvas id="bgCanvas" class="bg-canvas"></canvas>
+    <div id="bgGrid" class="bg-grid"></div>
+    <div id="bgGrain" class="bg-grain"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ==================== SCREEN 0: VERIFICATION GATE ==================== -->
+  <section id="gateView" class="gate-view">
+    <div class="gate-scroll">
+      <div class="gate-brand">
+        <div class="orb-wrap">
+          <div class="orb-ring"></div>
+          <div class="orb-core">
+            <img src="furana-icon.png" alt="Furana" width="46" height="46" style="display:block;object-fit:contain" />
+          </div>
+        </div>
+        <div class="gate-eyebrow">FURANA · COMPACT STUDIO</div>
+        <h1 class="gate-title">Conecte ao seu PC</h1>
+        <p class="gate-sub">No PC, abra <b>Conexões → App Mobile</b> e gere o código de 6 dígitos ou escaneie o QR Code.</p>
+      </div>
+
+      <div class="gate-card glass">
+        <button id="btnScanQr" class="btn-qr" type="button">
+          <span class="btn-qr-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+              <rect x="7" y="7" width="4" height="4" rx="1" />
+              <rect x="13" y="7" width="4" height="4" rx="1" />
+              <rect x="7" y="13" width="4" height="4" rx="1" />
+              <path d="M13 13h4v4h-4z" />
+            </svg>
+          </span>
+          <span>Escanear QR Code do PC</span>
+          <span class="btn-qr-arrow">→</span>
+        </button>
+
+        <div class="gate-divider"><span>ou digite o código de verificação</span></div>
+
+        <!-- 6-Digit OTP Boxes -->
+        <div class="otp-wrap" id="otpWrap">
+          <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" data-idx="0" autocomplete="one-time-code" aria-label="Dígito 1" />
+          <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" data-idx="1" aria-label="Dígito 2" />
+          <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" data-idx="2" aria-label="Dígito 3" />
+          <span class="otp-sep">–</span>
+          <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" data-idx="3" aria-label="Dígito 4" />
+          <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" data-idx="4" aria-label="Dígito 5" />
+          <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" data-idx="5" aria-label="Dígito 6" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-lbl" for="inpHostUrl">Endereço do PC (Wi-Fi local ou Túnel Cloudflare)</label>
+          <input id="inpHostUrl" class="field-inp" type="url" placeholder="http://192.168.0.15:8778 ou https://....trycloudflare.com" autocomplete="off" spellcheck="false" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-lbl" for="inpRemoteUrl">Link remoto reserva <span class="muted">(opcional · preenchido pelo QR)</span></label>
+          <input id="inpRemoteUrl" class="field-inp" type="url" placeholder="https://xxxx.trycloudflare.com" autocomplete="off" spellcheck="false" />
+        </div>
+
+        <div id="gateErr" class="gate-err hidden"></div>
+
+        <button id="btnPair" class="btn-primary full" type="button">
+          <span id="btnPairTxt">Verificar e Conectar</span>
+        </button>
+      </div>
+
+      <div class="gate-foot">
+        <button id="btnGateTheme" class="chip-ghost" type="button">🎨 Personalizar visual</button>
+        <span class="gate-sig">Furana Mobile · resenhadev</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="app-shell hidden">
+
+    <!-- Top Header -->
+    <header id="topHeader" class="top-header glass">
+      <div class="hdr-left">
+        <div class="hdr-avatar" id="hdrAvatar"><img src="furana-icon.png" alt="Furana" width="32" height="32" style="display:block;object-fit:contain" /></div>
+        <div class="hdr-meta">
+          <div class="hdr-title-row">
+            <span id="hdrTitle" class="hdr-title">Furana</span>
+            <span id="hdrStyleTag" class="hdr-index">01</span>
+          </div>
+          <div class="hdr-sub" id="hdrSub">
+            <span id="connDot" class="status-dot"></span>
+            <span id="connText">Conectando…</span>
+          </div>
+        </div>
+      </div>
+      <div class="hdr-actions">
+        <button id="btnOpenFiles" class="icon-btn" type="button" title="Arquivos do PC" aria-label="Arquivos do PC">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          </svg>
+        </button>
+        <button id="btnRefreshNow" class="icon-btn" type="button" title="Atualizar" aria-label="Atualizar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Tab Views -->
+    <main id="mainViews" class="main-views">
+
+      <!-- ============ TAB 1: CHAT (OPENMAUSBOT MULTI-AGENT) ============ -->
+      <section id="tabChat" class="tab-panel active" data-tab="chat">
+        <!-- Agent Strip -->
+        <div id="agentStrip" class="agent-strip" role="tablist" aria-label="Agentes OpenMausBot"></div>
+
+        <!-- Busy / Delegation Banner -->
+        <div id="busyBanner" class="busy-banner hidden">
+          <span class="pulse-dot"></span>
+          <span id="busyText">Furana pensando…</span>
+        </div>
+
+        <!-- Messages List -->
+        <div id="chatFeed" class="chat-feed">
+          <div class="empty-chat" id="emptyChat">
+            <div class="empty-kicker">EQUIPE MULTI-AGENTE · OPENMAUSBOT</div>
+            <h2 class="empty-title">Como posso ajudar no seu PC agora?</h2>
+            <p class="empty-desc">Fale por texto, áudio ou mande arquivos. A Furana delega automaticamente para Dev, Cybersegurança, Pesquisador, Operador PC ou Criativo.</p>
+            <div class="quick-prompts">
+              <button class="prompt-chip" data-prompt="Veja a tela do meu PC e me diga o que está aberto agora.">🖥️ Ver tela do PC</button>
+              <button class="prompt-chip" data-prompt="Liste todos os apps abertos no PC agora (incluindo AppImages).">📋 Apps abertos</button>
+              <button class="prompt-chip" data-prompt="Qual o uso atual de CPU, memória RAM e disco do meu PC?">⚡ Status do PC</button>
+              <button class="prompt-chip" data-prompt="Pesquise as novidades mais importantes de IA hoje e faça um resumo objetivo.">🔎 Pesquisar na web</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pending Attachments Strip -->
+        <div id="attachPreview" class="attach-preview hidden"></div>
+
+        <!-- Voice Recording Overlay Strip -->
+        <div id="voiceBar" class="voice-bar glass hidden">
+          <button id="btnVoiceCancel" class="icon-btn danger" type="button" title="Cancelar gravação">✕</button>
+          <div class="voice-wave">
+            <span class="rec-dot"></span>
+            <span id="voiceTimer">00:00</span>
+            <span class="voice-hint">Gravando · Groq Whisper Turbo</span>
+          </div>
+          <button id="btnVoiceSend" class="btn-primary sm" type="button">Enviar ↑</button>
+        </div>
+
+        <!-- Composer -->
+        <div id="composerBar" class="composer-bar glass">
+          <input id="fileInput" type="file" multiple class="hidden" />
+          <button id="btnAttach" class="icon-btn" type="button" title="Enviar arquivo / foto pro PC" aria-label="Anexar arquivo">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+            </svg>
+          </button>
+          <textarea id="chatInput" class="chat-input" rows="1" placeholder="Mensagem para a Furana…"></textarea>
+          <button id="btnMic" class="icon-btn" type="button" title="Gravar mensagem de voz" aria-label="Microfone">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="2" width="6" height="12" rx="3" />
+              <path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8" />
+            </svg>
+          </button>
+          <button id="btnSend" class="send-btn" type="button" aria-label="Enviar">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: MEU PC (REMOTE DESKTOP) ============ -->
+      <section id="tabPc" class="tab-panel" data-tab="pc">
+        <!-- Remote Toolbar -->
+        <div id="pcToolbar" class="pc-toolbar glass">
+          <div class="pc-tb-group">
+            <button id="btnPcMode" class="pill-btn active" type="button">👆 Toque</button>
+            <button id="btnPcZoomReset" class="pill-btn" type="button">🔍 1.0×</button>
+            <span id="pcTelemetry" class="pc-fps">– ms</span>
+          </div>
+          <div class="pc-tb-group">
+            <button id="btnPcKb" class="icon-btn sm" type="button" title="Teclado do celular">⌨️</button>
+            <button id="btnPcRotate" class="icon-btn sm" type="button" title="Girar tela">🔄</button>
+            <button id="btnPcFullscreen" class="icon-btn sm accent" type="button" title="Tela cheia">⛶</button>
+          </div>
+        </div>
+
+        <!-- Remote Screen Viewport -->
+        <div id="pcViewport" class="pc-viewport">
+          <div id="pcStage" class="pc-stage">
+            <img id="pcScreenImg" class="pc-screen-img" alt="Tela do PC ao vivo" draggable="false" />
+            <div id="pcCursor" class="pc-cursor hidden"></div>
+            <div id="pcRipple" class="pc-ripple hidden"></div>
+          </div>
+          <div id="pcOverlayMsg" class="pc-overlay-msg">Conectando à tela do PC…</div>
+
+          <!-- Floating Fullscreen HUD (shown only in Fullscreen) -->
+          <div id="fsHud" class="fs-hud glass hidden">
+            <button id="fsBtnMode" class="fs-chip" type="button">👆 Toque</button>
+            <button id="fsBtnKb" class="fs-chip" type="button">⌨️</button>
+            <button id="fsBtnRotate" class="fs-chip" type="button">🔄</button>
+            <button id="fsBtnZoom" class="fs-chip" type="button">1.0×</button>
+            <button id="fsBtnExit" class="fs-chip danger" type="button">✕ Sair</button>
+          </div>
+        </div>
+
+        <!-- Virtual Trackpad Controls (shown when Trackpad mode is active) -->
+        <div id="trackpadBar" class="trackpad-bar glass hidden">
+          <button id="tpLeft" class="tp-btn" type="button">Clique Esq</button>
+          <button id="tpRight" class="tp-btn" type="button">Clique Dir</button>
+          <button id="tpScrollUp" class="tp-btn sm" type="button">▲</button>
+          <button id="tpScrollDown" class="tp-btn sm" type="button">▼</button>
+        </div>
+
+        <!-- Keyboard Input Drawer + Special Keys Strip -->
+        <div id="pcKbDrawer" class="pc-kb-drawer glass hidden">
+          <div class="pc-kb-row">
+            <input id="pcKbInput" class="pc-kb-input" type="text" placeholder="Digite aqui para escrever no PC (acentos PT-BR OK)…" autocomplete="off" autocorrect="off" />
+            <button id="btnPcKbSend" class="btn-primary sm" type="button">Digitar</button>
+            <button id="btnPcKbEnter" class="pill-btn" type="button">↵</button>
+          </div>
+          <div id="specialKeys" class="special-keys">
+            <button class="keycap" data-key="escape">Esc</button>
+            <button class="keycap" data-key="tab">Tab</button>
+            <button class="keycap" data-key="backspace">⌫</button>
+            <button class="keycap" data-key="delete">Del</button>
+            <button class="keycap" data-key="enter">Enter</button>
+            <button class="keycap mod" data-mod="ctrl">Ctrl</button>
+            <button class="keycap mod" data-mod="alt">Alt</button>
+            <button class="keycap mod" data-mod="win">Win</button>
+            <button class="keycap" data-key="up">↑</button>
+            <button class="keycap" data-key="down">↓</button>
+            <button class="keycap" data-key="left">←</button>
+            <button class="keycap" data-key="right">→</button>
+            <button class="keycap combo" data-key="ctrl+c">Ctrl+C</button>
+            <button class="keycap combo" data-key="ctrl+v">Ctrl+V</button>
+            <button class="keycap combo" data-key="ctrl+z">Ctrl+Z</button>
+            <button class="keycap combo" data-key="ctrl+a">Ctrl+A</button>
+            <button class="keycap combo" data-key="alt+tab">Alt+Tab</button>
+            <button class="keycap combo" data-key="alt+f4">Alt+F4</button>
+            <button class="keycap combo" data-key="win+d">Área Trab.</button>
+          </div>
+        </div>
+
+        <!-- Quick PC Controls Bar -->
+        <div id="pcQuickDeck" class="pc-quick-deck">
+          <!-- Telemetry + Media + Volume Row -->
+          <div class="pc-card glass">
+            <div class="pc-stats-row">
+              <div class="stat-pill"><span class="stat-k">CPU</span><b id="statCpu">–%</b></div>
+              <div class="stat-pill"><span class="stat-k">RAM</span><b id="statRam">–%</b></div>
+              <div class="pc-media-btns">
+                <button class="mini-btn" data-media="prev" title="Anterior">⏮</button>
+                <button class="mini-btn pri" data-media="toggle" title="Play/Pausa">⏯</button>
+                <button class="mini-btn" data-media="next" title="Próxima">⏭</button>
+              </div>
+            </div>
+            <div class="pc-vol-row">
+              <button id="btnPcMute" class="mini-btn" title="Mutar">🔊</button>
+              <input id="rngPcVol" type="range" min="0" max="100" value="50" class="slider" />
+              <span id="lblPcVol" class="vol-val">50%</span>
+            </div>
+            <div class="pc-quick-actions">
+              <button id="btnPcShotHd" class="chip-btn" type="button">📸 Print HD</button>
+              <button id="btnPcAppsRefresh" class="chip-btn" type="button">🔄 Apps</button>
+              <button id="btnPcLock" class="chip-btn danger" type="button">🔒 Bloquear PC</button>
+            </div>
+          </div>
+
+          <!-- Open Apps Strip (includes .AppImage) -->
+          <div class="pc-card glass">
+            <div class="card-head">
+              <span class="card-kicker">APPS ABERTOS NO PC (INCLUI .APPIMAGE)</span>
+              <span id="appsCount" class="badge-sm">0</span>
+            </div>
+            <div id="pcAppsList" class="apps-chips">
+              <span class="muted small">Carregando janelas abertas…</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3: VISUAL (CUSTOMIZATION STUDIO) ============ -->
+      <section id="tabVisual" class="tab-panel" data-tab="visual">
+        <div class="studio-scroll">
+          <div class="studio-head">
+            <div class="studio-eyebrow">03 / ESTÚDIO DE DESIGN</div>
+            <h2 class="studio-title">Personalize tudo</h2>
+            <p class="studio-sub">Alterne entre <b>Moderno Clean</b> e <b>Awwwards Editorial / Kinetic</b> ou molde cada detalhe de fundo, cores, vidro e tipografia.</p>
+          </div>
+
+          <!-- Live Mini Preview -->
+          <div class="preview-card glass">
+            <div class="preview-top">
+              <span class="preview-dot"></span>
+              <span class="preview-label">Prévia ao vivo</span>
+              <span id="previewBadge" class="badge-sm">Moderno Clean</span>
+            </div>
+            <div class="preview-msgs">
+              <div class="msg-row bot"><div class="bubble bot">Design atualizado em tempo real. Tudo salvo no seu aparelho.</div></div>
+              <div class="msg-row user"><div class="bubble user">Ficou insano! Estilo régua Awwwards ✨</div></div>
+            </div>
+          </div>
+
+          <!-- 1-Tap Presets -->
+          <div class="studio-section glass">
+            <div class="sec-title">Presets instantâneos</div>
+            <div id="presetGrid" class="preset-grid"></div>
+          </div>
+
+          <!-- Base Style & Mode -->
+          <div class="studio-section glass">
+            <div class="sec-title">Estilo &amp; Polaridade</div>
+            <div class="seg-control" id="segStyle">
+              <button class="seg-btn" data-style-pick="moderno">Moderno Clean</button>
+              <button class="seg-btn" data-style-pick="awwwards">Awwwards Editorial</button>
+              <button class="seg-btn" data-style-pick="kinetic">Kinetic Neon</button>
+            </div>
+            <div class="seg-control mt8" id="segMode">
+              <button class="seg-btn" data-mode-pick="dark">🌙 Escuro</button>
+              <button class="seg-btn" data-mode-pick="light">☀️ Claro</button>
+            </div>
+          </div>
+
+          <!-- Background Studio -->
+          <div class="studio-section glass">
+            <div class="sec-title">Fundo do App</div>
+            <div class="pill-grid" id="bgTypeGrid">
+              <button class="pill-opt" data-bg-type="solid">Sólido</button>
+              <button class="pill-opt" data-bg-type="gradient">Gradiente</button>
+              <button class="pill-opt" data-bg-type="aurora">Aurora Animada</button>
+              <button class="pill-opt" data-bg-type="grid">Grade Técnica</button>
+              <button class="pill-opt" data-bg-type="photo">Foto da Galeria</button>
+            </div>
+
+            <div id="photoControls" class="photo-controls hidden">
+              <input id="bgPhotoInput" type="file" accept="image/*" class="hidden" />
+              <div class="row-gap mt10">
+                <button id="btnPickBgPhoto" class="btn-primary sm" type="button">🖼️ Escolher foto</button>
+                <button id="btnClearBgPhoto" class="chip-btn danger" type="button">Remover foto</button>
+              </div>
+              <label class="slider-row mt10">
+                <span>Desfoque da foto <b id="lblBgBlur">8px</b></span>
+                <input id="rngBgBlur" type="range" min="0" max="28" value="8" class="slider" />
+              </label>
+              <label class="slider-row">
+                <span>Escurecimento <b id="lblBgDim">55%</b></span>
+                <input id="rngBgDim" type="range" min="0" max="85" value="55" class="slider" />
+              </label>
+            </div>
+
+            <label class="toggle-row mt10">
+              <span>Granulação fílmica sutil (Awwwards Grain)</span>
+              <input id="chkGrain" type="checkbox" />
+            </label>
+          </div>
+
+          <!-- Colors Studio -->
+          <div class="studio-section glass">
+            <div class="sec-title">Paleta de Cores</div>
+            <div class="swatches" id="accentSwatches"></div>
+            <div class="color-grid mt10">
+              <label class="color-item"><span>Destaque</span><input id="colAccent" type="color" /></label>
+              <label class="color-item"><span>Fundo 1</span><input id="colBg1" type="color" /></label>
+              <label class="color-item"><span>Fundo 2</span><input id="colBg2" type="color" /></label>
+              <label class="color-item"><span>Bolha Sua</span><input id="colUser" type="color" /></label>
+              <label class="color-item"><span>Bolha Furana</span><input id="colBot" type="color" /></label>
+              <label class="color-item"><span>Texto</span><input id="colText" type="color" /></label>
+            </div>
+          </div>
+
+          <!-- Glass, Radius, Bubbles & Typography -->
+          <div class="studio-section glass">
+            <div class="sec-title">Vidro, Forma &amp; Tipografia</div>
+            <label class="slider-row">
+              <span>Glassmorphism (Blur) <b id="lblGlass">18px</b></span>
+              <input id="rngGlass" type="range" min="0" max="32" value="18" class="slider" />
+            </label>
+            <label class="slider-row">
+              <span>Opacidade dos cards <b id="lblSurfaceOp">72%</b></span>
+              <input id="rngSurfaceOp" type="range" min="25" max="100" value="72" class="slider" />
+            </label>
+            <label class="slider-row">
+              <span>Arredondamento <b id="lblRadius">18px</b></span>
+              <input id="rngRadius" type="range" min="2" max="28" value="18" class="slider" />
+            </label>
+            <label class="slider-row">
+              <span>Tamanho da fonte <b id="lblFontSize">15px</b></span>
+              <input id="rngFontSize" type="range" min="13" max="19" value="15" class="slider" />
+            </label>
+
+            <div class="sub-lbl mt10">Estilo das bolhas</div>
+            <div class="pill-grid" id="bubbleGrid">
+              <button class="pill-opt" data-bubble-pick="glass">Vidro</button>
+              <button class="pill-opt" data-bubble-pick="solid">Sólido</button>
+              <button class="pill-opt" data-bubble-pick="outline">Contorno</button>
+              <button class="pill-opt" data-bubble-pick="editorial">Editorial</button>
+            </div>
+
+            <div class="sub-lbl mt10">Tipografia</div>
+            <div class="pill-grid" id="fontGrid">
+              <button class="pill-opt" data-font-pick="sans">Sans Moderna</button>
+              <button class="pill-opt" data-font-pick="editorial">Editorial Serif</button>
+              <button class="pill-opt" data-font-pick="mono">Monospace</button>
+            </div>
+
+            <div class="sub-lbl mt10">Densidade</div>
+            <div class="seg-control" id="segDensity">
+              <button class="seg-btn" data-density-pick="compact">Compacta</button>
+              <button class="seg-btn" data-density-pick="normal">Normal</button>
+              <button class="seg-btn" data-density-pick="relaxed">Confortável</button>
+            </div>
+          </div>
+
+          <!-- Reset & Backup -->
+          <div class="studio-section glass">
+            <div class="row-gap">
+              <button id="btnExportTheme" class="chip-btn" type="button">📤 Copiar tema JSON</button>
+              <button id="btnResetTheme" class="chip-btn danger" type="button">↺ Restaurar padrão</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 4: CONEXÃO ============ -->
+      <section id="tabConn" class="tab-panel" data-tab="conn">
+        <div class="studio-scroll">
+          <div class="studio-head">
+            <div class="studio-eyebrow">04 / PONTE PC ↔ CELULAR</div>
+            <h2 class="studio-title">Conexão</h2>
+            <p class="studio-sub">Failover automático entre Wi-Fi local (rápido) e Túnel Cloudflare HTTPS (4G/5G fora de casa).</p>
+          </div>
+
+          <div class="studio-section glass">
+            <div class="conn-grid">
+              <div class="conn-kv"><span>PC Conectado</span><b id="infoPc">—</b></div>
+              <div class="conn-kv"><span>Rota Ativa</span><b id="infoRoute">—</b></div>
+              <div class="conn-kv"><span>Latência</span><b id="infoPing">—</b></div>
+              <div class="conn-kv"><span>Dispositivo</span><b id="infoDev">—</b></div>
+            </div>
+            <div class="row-gap mt12">
+              <button id="btnTestConn" class="btn-primary sm" type="button">⚡ Testar conexão</button>
+              <button id="btnRepairQr" class="chip-btn" type="button">📷 Escanear novo QR</button>
+            </div>
+          </div>
+
+          <div class="studio-section glass">
+            <div class="sec-title">Endereços salvos</div>
+            <div class="field-group">
+              <label class="field-lbl" for="cfgLanUrl">URL Wi-Fi Local (LAN)</label>
+              <input id="cfgLanUrl" class="field-inp" type="url" placeholder="http://192.168.0.15:8778" />
+            </div>
+            <div class="field-group">
+              <label class="field-lbl" for="cfgRemoteUrl">URL Remota (Túnel Cloudflare)</label>
+              <input id="cfgRemoteUrl" class="field-inp" type="url" placeholder="https://xxxx.trycloudflare.com" />
+            </div>
+            <div class="row-gap">
+              <button id="btnSaveUrls" class="btn-primary sm" type="button">Salvar endereços</button>
+            </div>
+          </div>
+
+          <div class="studio-section glass">
+            <div class="sec-title">Sessão</div>
+            <p class="muted small">Desconectar remove o token salvo neste celular e volta para a tela de código de verificação.</p>
+            <button id="btnLogout" class="chip-btn danger mt10" type="button">🚪 Desconectar deste PC</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Floating Navigation Bar -->
+    <nav id="bottomNav" class="bottom-nav glass" role="tablist">
+      <button class="nav-btn active" data-go="chat" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L3 21l1.5-5.5A8.5 8.5 0 1 1 21 12z" />
+        </svg>
+        <span>Chat</span>
+      </button>
+      <button class="nav-btn" data-go="pc" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2.5" />
+          <path d="M8 21h8M12 17v4" />
+        </svg>
+        <span>Meu PC</span>
+      </button>
+      <button class="nav-btn" data-go="visual" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="9.5" cy="9.5" r="1.2" fill="currentColor" />
+          <circle cx="14.5" cy="9.5" r="1.2" fill="currentColor" />
+          <circle cx="9" cy="14" r="1.2" fill="currentColor" />
+          <path d="M14.5 14.5a2 2 0 0 0 2 2" />
+        </svg>
+        <span>Visual</span>
+      </button>
+      <button class="nav-btn" data-go="conn" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" />
+        </svg>
+        <span>Conexão</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: QR SCANNER ==================== -->
+  <div id="qrModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet glass qr-sheet">
+      <div class="modal-head">
+        <b>Escanear QR Code</b>
+        <button id="btnCloseQr" class="icon-btn sm" type="button">✕</button>
+      </div>
+      <div class="qr-cam-wrap">
+        <video id="qrVideo" class="qr-video" playsinline muted></video>
+        <canvas id="qrCanvas" class="hidden"></canvas>
+        <div class="qr-frame">
+          <div class="qr-laser"></div>
+        </div>
+      </div>
+      <p id="qrStatus" class="muted small center mt8">Aponte a câmera para o QR Code em Conexões → App Mobile no PC.</p>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PC FILE BROWSER ==================== -->
+  <div id="filesModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet glass files-sheet">
+      <div class="modal-head">
+        <b>📁 Arquivos do PC</b>
+        <button id="btnCloseFiles" class="icon-btn sm" type="button">✕</button>
+      </div>
+      <div class="files-tabs" id="filesTabs">
+        <button class="pill-btn active" data-fdir="mobile">App Mobile</button>
+        <button class="pill-btn" data-fdir="downloads">Downloads</button>
+        <button class="pill-btn" data-fdir="desktop">Área Trab.</button>
+        <button class="pill-btn" data-fdir="documents">Docs</button>
+        <button class="pill-btn" data-fdir="pictures">Imagens</button>
+      </div>
+      <div id="filesPath" class="files-path muted"></div>
+      <div id="filesList" class="files-list"></div>
+    </div>
+  </div>
+
+  <script src="jsqr.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

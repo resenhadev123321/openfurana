@@ -5,6 +5,9 @@ const {
 } = require('electron');
 /* jogo em tela cheia por cima: o Chromium achava que o entalho/widgets estavam "escondidos" e parava de desenhar (voltava sem animação) */
 try { if (process.platform === 'win32') { app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); app.commandLine.appendSwitch('disable-backgrounding-occluded-windows'); app.commandLine.appendSwitch('disable-renderer-backgrounding'); } } catch { /* */ }
+/* Linux (GNOME/Wayland): no protocolo Wayland puro (xdg-shell) não existe setAlwaysOnTop nem setPosition, então o entalho ia para trás dos apps.
+   Forçando X11/XWayland quando DISPLAY existe, _NET_WM_STATE_ABOVE (alwaysOnTop), setPosition(x,y) nos cantos/topo e cliques transparentes funcionam 100%! */
+try { if (process.platform === 'linux' && process.env.DISPLAY) { app.commandLine.appendSwitch('ozone-platform', 'x11'); } } catch { /* */ }
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -36,6 +39,7 @@ const opencomputer = require('./opencomputer'); // visão de tela + controle do 
 const deskdive = require('./deskdive'); // captura <6ms e controle local nativo em Rust (DeskDive)
 const jasevision = require('./jasevision'); // visão pela webcam (Jase Vision AI)
 const openmausbot = require('./openmausbot'); // chat multi-agente OpenMausBot embutido
+const mobileapp = require('./mobileapp'); // App Mobile Furana (Android APK: código 6 dígitos, chat, arquivos, controle remoto Meu PC)
 const bootstrap = require('./bootstrap'); // auto-provisionamento multiplataforma (OpenMausBot + repos + GPT-Researcher + binários)
 // Linux: alguma função ainda só do Windows não pode derrubar o Furana inteiro (registra e segue)
 if (process.platform === 'linux') { process.on('uncaughtException', (e) => console.error('[kobi]', e && e.message)); process.on('unhandledRejection', (e) => console.error('[kobi]', e && e.message)); }
@@ -85,6 +89,7 @@ const DEFAULT_SETTINGS = {
   jaseVision: { enabled: true, serverOn: true, port: 5055, ollamaModel: 'hf.co/openbmb/MiniCPM-V-4.7-1B-gguf:Q4_K_M', camId: '' },
   openmausbot: { enabled: true, autoStart: true, port: 8799, dataDir: '' },
   telegramBot: { enabled: true, respondGroups: false, allowedUsers: '' },
+  mobileApp: { enabled: false, remoteTunnel: true, port: 8778, devices: [] },
 };
 // mescla padrões em objetos aninhados (para quem já tinha configurações salvas)
 function deepDefaults(def, cur) {
@@ -708,8 +713,11 @@ function apply(type, p = {}) {
 /* ---------------- modo entalho ---------------- */
 let notchWin = null, eyeTimer = null, lastEye = '';
 const NOTCH_W = 840, NOTCH_H = 570;
+const IS_LINUX = process.platform === 'linux';
 // em qual monitor o entalho fica (dá para arrastar para o monitor 2); se o monitor sumir, volta para o principal
 function notchDisplay() { const id = state.settings.notchCfg.displayId; return (id && screen.getAllDisplays().find((d) => String(d.id) === String(id))) || screen.getPrimaryDisplay(); }
+function notchWidth() { return NOTCH_W; }
+function notchHeight() { return NOTCH_H; }
 // o deslocamento salvo nunca joga o entalho para fora da tela (ex.: a resolução diminuiu ou trocou de monitor)
 function notchX() { const b = notchDisplay().bounds; const cor = state.settings.notchCfg.corner; if (cor === 'left') return b.x; if (cor === 'right') return b.x + b.width - NOTCH_W; /* no canto: colado na borda */ const lim = Math.max(0, b.width / 2 - 200); const off = Math.max(-lim, Math.min(lim, Number(state.settings.notchCfg.offsetX) || 0)); return Math.round(b.x + b.width / 2 - NOTCH_W / 2 + off); }
 // MacBook com entalho de câmera (Air/Pro de 2021 em diante): a barra de menus é mais alta (~37 pt contra ~25 pt).
@@ -729,18 +737,23 @@ function notchY() { const b = notchDisplay().bounds; if (!MAC.IS_MAC) return b.y
 let notchDrag = null, shelfHot = false, cornerHot = false, cornerSince = 0, notchAway = 0;
 function syncNotch() {
   if (process.env.DW_CAPTURE) return;
-  if (notchWin && !notchWin.isDestroyed() && !notchDrag) { const [x, y] = notchWin.getPosition(); const ny = notchY(); if (x !== notchX() || y !== ny) notchWin.setPosition(notchX(), ny); }
+  if (notchWin && !notchWin.isDestroyed() && !notchDrag) {
+    const [x, y] = notchWin.getPosition(); const [w, h] = notchWin.getSize();
+    const nx = notchX(), ny = notchY(), nw = notchWidth(), nh = notchHeight();
+    if (w !== nw || h !== nh) notchWin.setBounds({ x: nx, y: ny, width: nw, height: nh });
+    else if (x !== nx || y !== ny) notchWin.setPosition(nx, ny);
+  }
   if (state.settings.notch && !notchWin) {
     const b = notchDisplay().bounds;
     notchWin = new BrowserWindow({
-      x: notchX(), y: notchY(), width: NOTCH_W, height: NOTCH_H,
-      frame: false, transparent: true, resizable: false, movable: false, skipTaskbar: true, hasShadow: false, show: false,
+      x: notchX(), y: notchY(), width: notchWidth(), height: notchHeight(),
+      frame: false, transparent: true, resizable: false, movable: true, skipTaskbar: true, hasShadow: false, show: false,
       alwaysOnTop: true, minimizable: false, maximizable: false, fullscreenable: false, backgroundColor: '#00000000', title: 'Entalho', icon: ICON,
       enableLargerThanScreen: MAC.IS_MAC, // no Mac: deixa a janela subir para a barra de menus (senão o macOS empurra ela para baixo da barra)
       webPreferences: { preload: PRELOAD, contextIsolation: true, backgroundThrottling: false },
     });
     notchWin.setAlwaysOnTop(true, 'screen-saver');
-    if (MAC.IS_MAC) { try { notchWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch { /* */ } }
+    try { notchWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch { /* */ }
     notchWin.setIgnoreMouseEvents(true, { forward: true });
     notchWin.loadFile(page('notch.html'));
     // clique direito nas respostas: copiar texto, link ou imagem (antes não dava para copiar nada do entalho)
@@ -754,6 +767,8 @@ function syncNotch() {
     });
     notchWin.once('ready-to-show', () => {
       notchWin.showInactive();
+      notchWin.setAlwaysOnTop(true, 'screen-saver');
+      if (IS_LINUX) { try { notchWin.moveTop(); } catch { /* */ } }
       // Mac: o entalho fica NA barra de menus (como o recorte da câmera do MacBook), não embaixo dela
       if (MAC.IS_MAC) { const ny = notchY(); notchWin.setBounds({ x: notchX(), y: ny, width: NOTCH_W, height: NOTCH_H }); setTimeout(() => { if (notchWin && !notchWin.isDestroyed() && notchWin.getBounds().y !== ny) notchWin.setPosition(notchX(), ny); }, 300); }
       sendHwNotch();
@@ -763,14 +778,17 @@ function syncNotch() {
     eyeTimer = setInterval(() => {
       if (!notchWin || notchWin.isDestroyed()) return;
       const c = screen.getCursorScreenPoint(); const nb = notchWin.getBounds();
-      const dx = c.x - (nb.x + nb.width / 2), dy = c.y - (nb.y + 18);
+      const cor = state.settings.notchCfg.corner;
+      const offX = Number(state.settings.notchCfg.offsetX) || 0;
+      const shapeCenterX = cor === 'left' ? nb.x + 120 : cor === 'right' ? nb.x + nb.width - 120 : nb.x + nb.width / 2 + offX;
+      const dx = c.x - shapeCenterX, dy = c.y - (nb.y + 18);
       // garantia de fechar: o mouse ficou 0,6 s fora da janela do entalho → avisa (o "mouse saiu" da página às vezes se perde
       // quando o mouse sai rápido para outra janela; aí o painel ficava aberto até clicar fora)
-      { const out = c.x < nb.x || c.x >= nb.x + nb.width || c.y < nb.y || c.y >= nb.y + nb.height;
+      { const out = c.x < nb.x || c.x >= nb.x + nb.width || c.y < nb.y || c.y >= nb.y + NOTCH_H;
         if (!out) notchAway = 0; else if (!notchAway) notchAway = Date.now(); else if (notchAway > 0 && Date.now() - notchAway > 600) { notchAway = -1; notchWin.webContents.send('notch', { away: true }); } }
       // arrastando um arquivo/imagem até o entalho: a janela passa a aceitar o mouse para receber o "soltar"
       // (com o mouse ignorado o Windows/Mac não entregam o arquivo para ela)
-      if (!notchDrag && nb.width === NOTCH_W) {
+      if (!notchDrag) {
         let down = false; try { down = MAC.IS_MAC ? MAC.mouseDown() : desk.isDown(0x01); } catch { down = false; }
         const near = Math.abs(dx) < 230 && c.y >= nb.y && c.y < nb.y + 80;
         if (down && near && !shelfHot) { shelfHot = true; notchWin.setIgnoreMouseEvents(false); notchWin.webContents.send('notch', { shelfHot: true }); }
@@ -778,12 +796,16 @@ function syncNotch() {
       }
       // entalho no canto: o mouse encostou na lateral (logo abaixo da barra de título)? acorda — feito aqui porque o
       // Windows nem sempre entrega o movimento para a janela transparente quando tem outra janela embaixo
-      { const cor = state.settings.notchCfg.corner; if ((cor === 'left' || cor === 'right') && !fsHidden) { const db = notchDisplay().bounds; const L = 70; const atSide = cor === 'left' ? c.x <= db.x + 3 : c.x >= db.x + db.width - 4; const atTop = c.y <= db.y + 2 && (cor === 'left' ? c.x <= db.x + L : c.x >= db.x + db.width - L); const hot = (atSide && c.y <= db.y + L) || atTop; /* o 'L' no cantinho */ if (!hot) { cornerHot = false; cornerSince = 0; } else if (!cornerHot) { if (!cornerSince) cornerSince = Date.now(); else if (Date.now() - cornerSince >= (cor === 'right' ? 320 : 320)) { cornerHot = true; notchWin.webContents.send('notch', { cornerWake: true }); } } } }
+      { if ((cor === 'left' || cor === 'right') && !fsHidden) { const db = notchDisplay().bounds; const L = 70; const atSide = cor === 'left' ? c.x <= db.x + 3 : c.x >= db.x + db.width - 4; const atTop = c.y <= db.y + 2 && (cor === 'left' ? c.x <= db.x + L : c.x >= db.x + db.width - L); const hot = (atSide && c.y <= db.y + L) || atTop; /* o 'L' no cantinho */ if (!hot) { cornerHot = false; cornerSince = 0; } else if (!cornerHot) { if (!cornerSince) cornerSince = Date.now(); else if (Date.now() - cornerSince >= 320) { cornerHot = true; notchWin.webContents.send('notch', { cornerWake: true }); } } } }
       // Linux (Wayland/X11): Electron não encaminha mousemove quando setIgnoreMouseEvents(true, { forward: true }) está ativo.
       // Liberamos o mouse automaticamente sempre que o cursor entra na faixa do entalho para os botões responderem a cliques.
       if (process.platform === 'linux' && !notchDrag) {
-        const overTopBar = Math.abs(dx) < 310 && c.y >= nb.y && c.y < nb.y + 135;
-        if (overTopBar) notchWin.setIgnoreMouseEvents(false);
+        const inZone = cor === 'left'
+          ? (c.x <= nb.x + 380 && c.y >= nb.y && c.y < nb.y + 135)
+          : cor === 'right'
+            ? (c.x >= nb.x + nb.width - 380 && c.y >= nb.y && c.y < nb.y + 135)
+            : (Math.abs(dx) < 310 && c.y >= nb.y && c.y < nb.y + 135);
+        if (inZone) notchWin.setIgnoreMouseEvents(false);
       }
       const key = `${Math.round(dx / 8)},${Math.round(dy / 8)}`; if (key === lastEye) return; lastEye = key;
       notchWin.webContents.send('notch', { eye: { dx, dy } });
@@ -1765,6 +1787,9 @@ function volAdjust({ rel = 0, abs = null, step = 0 } = {}) {
 }
 function pollFullscreen() {
   if (!notchWin || notchWin.isDestroyed()) return;
+  if (!fsHidden) {
+    try { notchWin.setAlwaysOnTop(true, 'screen-saver'); if (IS_LINUX) notchWin.moveTop(); } catch { /* */ }
+  }
   const want = state.settings.notchCfg.hideFullscreen, wantAuto = state.settings.notchCfg.autoHide !== false;
   let full = false, covered = false;
   if (want || wantAuto) {
@@ -2037,6 +2062,35 @@ function initKobi() {
     },
   });
   telegrambot.ensure().catch(() => {});
+  // App Mobile Furana (Conexões → App Mobile): código 6 dígitos + QR + Túnel Cloudflare + Controle Remoto Meu PC
+  mobileapp.init({
+    getState: () => state,
+    apply: (t, p) => apply(t, p),
+    getKey: (p) => (loadSecrets()[p] || ''),
+    openmausbot,
+    opencomputer,
+    ai,
+    sttCloud,
+    volGet: () => volume.get(),
+    volSet: (v) => volume.set(v),
+    volAdjust,
+    musicGet: () => music.get(),
+    musicCmd: (c) => {
+      const VK = { volup: 0xAF, voldown: 0xAE, mute: 0xAD };
+      if (VK[c]) { desk.tapKey(VK[c]); return; }
+      if (['toggle', 'next', 'prev', 'play', 'pause'].includes(c)) music.send(c);
+    },
+    lockPc: () => {
+      const { spawn } = require('child_process');
+      if (process.platform === 'linux') { try { require('./linux').lock(); } catch { /* */ } return; }
+      if (MAC.IS_MAC) { try { MAC.lock(); } catch { /* */ } return; }
+      try { spawn('rundll32.exe', ['user32.dll,LockWorkStation'], { detached: true, stdio: 'ignore' }).unref(); } catch { /* */ }
+    },
+    chat: (t, from) => kobiChat(t, from),
+    version: app.getVersion(),
+    notify: (t) => notch({ reply: { text: t, from: 'system', mood: 'happy' } }),
+    onMobileStatus: () => mobileapp.status().then((st) => toPanel('mob:status', st)).catch(() => {}),
+  });
   app.on('web-contents-created', (_e, contents) => {
     if (contents.getType() !== 'webview') return;
     contents.setWindowOpenHandler(({ url }) => {
@@ -2117,6 +2171,56 @@ function kobiIpc() {
     state.settings.telegramBot = { ...(state.settings.telegramBot || {}), ...(patch || {}) };
     save(); broadcast();
     return telegrambot.ensure();
+  });
+  // App Mobile Furana (Conexões → App Mobile)
+  ipcMain.handle('mob:status', () => mobileapp.status());
+  ipcMain.handle('mob:start', async () => {
+    state.settings.mobileApp = { ...(state.settings.mobileApp || {}), enabled: true };
+    save(); broadcast();
+    const st = await mobileapp.start();
+    toPanel('mob:status', st);
+    return st;
+  });
+  ipcMain.handle('mob:stop', async () => {
+    state.settings.mobileApp = { ...(state.settings.mobileApp || {}), enabled: false };
+    save(); broadcast();
+    mobileapp.stop();
+    const st = await mobileapp.status();
+    toPanel('mob:status', st);
+    return st;
+  });
+  ipcMain.handle('mob:gencode', async () => {
+    if (!(await mobileapp.status()).running) {
+      state.settings.mobileApp = { ...(state.settings.mobileApp || {}), enabled: true };
+      save(); broadcast();
+      await mobileapp.start();
+    }
+    mobileapp.generateCode();
+    const st = await mobileapp.status();
+    toPanel('mob:status', st);
+    return st;
+  });
+  ipcMain.handle('mob:tunnel', async (_e, on) => {
+    state.settings.mobileApp = { ...(state.settings.mobileApp || {}), remoteTunnel: !!on };
+    save(); broadcast();
+    if (on) mobileapp.startTunnel().catch(() => {});
+    else mobileapp.stopTunnel();
+    const st = await mobileapp.status();
+    toPanel('mob:status', st);
+    return st;
+  });
+  ipcMain.handle('mob:revoke', async (_e, id) => {
+    const st = await mobileapp.revokeDevice(String(id || ''));
+    toPanel('mob:status', st);
+    return st;
+  });
+  ipcMain.handle('mob:openapk', async () => {
+    const st = await mobileapp.status();
+    if (st && st.apkPath && fs.existsSync(st.apkPath)) {
+      shell.showItemInFolder(st.apkPath);
+      return { ok: true, path: st.apkPath };
+    }
+    return { ok: false, path: st ? st.apkPath : '' };
   });
   // Google Antigravity (CLI agy): tarefas pesadas com a conta que a pessoa já tem, sem chave de API
   ipcMain.handle('ag:status', async (e, force) => {
@@ -3860,8 +3964,8 @@ function ipc() {
     // brincar: durante o arraste a janela do entalho cobre a tela toda, para o Furana poder ir até lá embaixo
     if (c === 'play') {
       const b = notchDisplay().bounds;
-      if (p) { notchWin.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height }); return { ox: notchX() + NOTCH_W / 2 - (b.x + b.width / 2) }; }
-      notchWin.setBounds({ x: notchX(), y: notchY(), width: NOTCH_W, height: NOTCH_H }); return true;
+      if (p) { notchWin.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height }); return { ox: IS_LINUX ? (Number(state.settings.notchCfg.offsetX) || 0) : (notchX() + NOTCH_W / 2 - (b.x + b.width / 2)) }; }
+      notchWin.setBounds({ x: notchX(), y: notchY(), width: notchWidth(), height: notchHeight() }); return true;
     }
     if (c === 'blur') { notchWin.blur(); return true; }
     if (c === 'voice') { if (process.platform !== 'win32') return false; notchWin.focus(); setTimeout(() => desk.combo([0x5B, 0x48]), 150); return true; } // Win+H: digitação por voz do Windows
@@ -4052,5 +4156,5 @@ function boot() {
 }
 
 app.on('window-all-closed', (e) => { if (!quitting) e.preventDefault(); });
-app.on('before-quit', () => { quitting = true; try { antigravity.stop(); } catch { /* */ } try { discordbot.stop(true); } catch { /* */ } try { telegrambot.stop(); } catch { /* */ } if (duck.active && duck.paused) { try { music.send('play'); } catch { /* */ } } if (duck.active && duck.prev > 0) { try { volume.set(duck.prev); } catch { /* */ } } clearTimeout(saveTimer); if (state) writeNow(); });
+app.on('before-quit', () => { quitting = true; try { antigravity.stop(); } catch { /* */ } try { discordbot.stop(true); } catch { /* */ } try { telegrambot.stop(); } catch { /* */ } try { mobileapp.stop(); } catch { /* */ } if (duck.active && duck.paused) { try { music.send('play'); } catch { /* */ } } if (duck.active && duck.prev > 0) { try { volume.set(duck.prev); } catch { /* */ } } clearTimeout(saveTimer); if (state) writeNow(); });
 app.on('will-quit', () => { globalShortcut.unregisterAll(); try { evkeys.close(); } catch { /* */ } try { localstt.stop(); } catch { /* */ } try { searxng.stop(); } catch { /* */ } try { opencomputer.shutdown(); } catch { /* */ } try { deskdive.stopSession(); } catch { /* */ } try { jasevision.stopServer(); } catch { /* */ } try { openmausbot.stop(); } catch { /* */ } try { require('./mcp').closeAll(); } catch { /* */ } if (notifProc) notifProc.kill(); music.stop(); });
