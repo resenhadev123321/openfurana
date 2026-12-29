@@ -45,6 +45,22 @@ const IC = {
   vdown: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h3.5L12 5v14l-4.5-4H4z"/><path d="M15.5 12h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   vup: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h3.5L12 5v14l-4.5-4H4z"/><path d="M15.5 12h5M18 9.5v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
 };
+// Substitui todos os ícones do Entalho por Coolicons oficiais (line/round)
+function ciIcon(k, fallback) {
+  if (window.COOLICONS && COOLICONS.RAIL_TO_ICON && COOLICONS.RAIL_TO_ICON[k]) {
+    const s = COOLICONS.svg(COOLICONS.RAIL_TO_ICON[k], 'ci');
+    if (s) return s;
+  }
+  return fallback || '';
+}
+(function hydrateNotchCoolicons() {
+  if (!window.COOLICONS) return;
+  for (const k of Object.keys(IC)) {
+    const mapped = k === 'eye' ? 'eyeoff' : k;
+    const s = ciIcon(mapped);
+    if (s) IC[k] = s;
+  }
+})();
 const cfg = () => S.settings.notchCfg;
 const kname = () => S.settings.notchName || 'Furana';
 
@@ -1114,9 +1130,9 @@ async function startTalk(hold) {
 
 /* ---------- painel ---------- */
 const NAV = [['home', 'Início'], ['chat', 'Conversa'], ['memory', 'Memória'], ['tasks', 'Tarefas'], ['reminders', 'Lembretes'], ['habits', 'Hábitos'], ['timers', 'Timers'], ['music', 'Música'], ['clip', 'Copiados'], ['routines', 'Rotinas'], ['pc', 'Meu PC'], ['rec', 'Gravar tela'], ['imm', 'Modo Furana']]; // o Inventário fica em Configurações → Meu Furana (panel.js)
-IC.reminders = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5v3.6L3.8 15.3c-.5.7 0 1.7.9 1.7h14.6c.9 0 1.4-1 .9-1.7L18.5 12.6V9A6.5 6.5 0 0 0 12 2.5zM9.5 18.5a2.5 2.5 0 0 0 5 0z"/></svg>';
-IC.memory = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 7l3 3.3M17 7l-3 3.3M7 17l3-3.3M17 17l-3-3.3"/></svg>';
-IC.clip = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="4" width="12" height="16" rx="2.5"/><path d="M5 8v11a2 2 0 0 0 2 2h9"/></svg>';
+IC.reminders = ciIcon('reminders', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5v3.6L3.8 15.3c-.5.7 0 1.7.9 1.7h14.6c.9 0 1.4-1 .9-1.7L18.5 12.6V9A6.5 6.5 0 0 0 12 2.5zM9.5 18.5a2.5 2.5 0 0 0 5 0z"/></svg>');
+IC.memory = ciIcon('memory', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 7l3 3.3M17 7l-3 3.3M7 17l3-3.3M17 17l-3-3.3"/></svg>');
+IC.clip = ciIcon('clip', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="4" width="12" height="16" rx="2.5"/><path d="M5 8v11a2 2 0 0 0 2 2h9"/></svg>');
 // funções que aparecem no menu do entalho (Configurações → Visual → Entalho → Funções no menu). Início sempre aparece.
 // "Música" saiu do menu do entalho: o player já fica no Início e o resto está nas Configurações
 function navOn() { const off = new Set(cfg().navOff || []); return NAV.filter(([k]) => k === 'home' || (k !== 'music' && !off.has(k) && (k !== 'rec' || (REC && REC.ok)) && (k !== 'inv' || (INV && INV.ok)))); }
@@ -1140,13 +1156,16 @@ function convoHTML() {
   return L.map((m) => `<div class="m ${m.role === 'user' ? 'u' : 'k'}">${esc(m.text)}</div>`).join('') + (busy ? '<div class="m k dots"><i></i><i></i><i></i></div>' : '');
 }
 let VOL = -1, volDrag = false, volT = null, VOLSRC = '';
-function volIcon(v) { return v <= 0 ? '🔇' : v < 35 ? '🔈' : v < 70 ? '🔉' : '🔊'; }
-function volRow() { if (VOL < 0) { refreshVol(); return '<div class="vrow"><span class="vi">🔉</span><input type="range" class="vol" min="0" max="100" value="50" style="--p:50%"><span class="vp">…</span></div>'; } return `<div class="vrow"><span class="vi">${volIcon(VOL)}</span><input type="range" class="vol" min="0" max="100" value="${VOL}" style="--p:${VOL}%" title="Volume do PC"><span class="vp">${VOL}%</span></div>`; }
-async function refreshVol() { const mv = await api.musicVol(); VOLSRC = mv.src; VOLNAME = mv.name || VOLNAME; const v = mv.v; if (v < 0 && VOLSRC === 'nenhum' && open && view === 'home') { const mp = document.querySelector('.mcolw .vrow:not(.off)'); if (mp) { const w = document.querySelector('.mcolw'); const h = miniPlayer(); if (w && h) w.outerHTML = h; } } if (v >= 0 && !volDrag) { VOL = v; document.querySelectorAll('.vrow').forEach((r) => { const i = r.querySelector('.vol'); i.value = v; i.style.setProperty('--p', v + '%'); r.querySelector('.vp').textContent = v + '%'; r.querySelector('.vi').textContent = volIcon(v); }); } }
+function volIcon(v) {
+  if (window.COOLICONS) return COOLICONS.svg(v <= 0 ? 'volume-off' : v < 35 ? 'volume' : v < 70 ? 'volume-low' : 'volume-high', 'ci');
+  return v <= 0 ? '🔇' : v < 35 ? '🔈' : v < 70 ? '🔉' : '🔊';
+}
+function volRow() { if (VOL < 0) { refreshVol(); return `<div class="vrow"><span class="vi">${volIcon(50)}</span><input type="range" class="vol" min="0" max="100" value="50" style="--p:50%"><span class="vp">…</span></div>`; } return `<div class="vrow"><span class="vi">${volIcon(VOL)}</span><input type="range" class="vol" min="0" max="100" value="${VOL}" style="--p:${VOL}%" title="Volume do PC"><span class="vp">${VOL}%</span></div>`; }
+async function refreshVol() { const mv = await api.musicVol(); VOLSRC = mv.src; VOLNAME = mv.name || VOLNAME; const v = mv.v; if (v < 0 && VOLSRC === 'nenhum' && open && view === 'home') { const mp = document.querySelector('.mcolw .vrow:not(.off)'); if (mp) { const w = document.querySelector('.mcolw'); const h = miniPlayer(); if (w && h) w.outerHTML = h; } } if (v >= 0 && !volDrag) { VOL = v; document.querySelectorAll('.vrow').forEach((r) => { const i = r.querySelector('.vol'); i.value = v; i.style.setProperty('--p', v + '%'); r.querySelector('.vp').textContent = v + '%'; r.querySelector('.vi').innerHTML = volIcon(v); }); } }
 document.addEventListener('input', (e) => {
   if (!e.target.classList.contains('vol')) return;
   const v = Number(e.target.value); VOL = v; volDrag = true; e.target.style.setProperty('--p', v + '%');
-  const r = e.target.closest('.vrow'); r.querySelector('.vp').textContent = v + '%'; r.querySelector('.vi').textContent = volIcon(v);
+  const r = e.target.closest('.vrow'); r.querySelector('.vp').textContent = v + '%'; r.querySelector('.vi').innerHTML = volIcon(v);
   clearTimeout(volT); volT = setTimeout(() => api.musicVol(v), 160);
 });
 document.addEventListener('change', (e) => { if (e.target.classList.contains('vol')) { clearTimeout(volT); api.musicVol(Number(e.target.value)); setTimeout(() => { volDrag = false; }, 300); } });
@@ -1173,7 +1192,7 @@ setInterval(async () => {
   if (!document.querySelector('.mcolw')) return; const was = VOLSRC + '|' + VOLNAME + '|' + (VOL >= 0);
   try { const mv = await api.musicVol(); VOLSRC = mv.src; VOLNAME = mv.name || 'Spotify'; if (!volDrag) VOL = mv.v >= 0 ? mv.v : -1; } catch { return; }
   if (was !== VOLSRC + '|' + VOLNAME + '|' + (VOL >= 0) && open && view === 'home') { const mp = document.querySelector('.mcolw'); const h = miniPlayer(); if (mp && h) mp.outerHTML = h; }
-  else if (VOL >= 0 && !volDrag) document.querySelectorAll('.mcolw .vrow:not(.off)').forEach((r) => { const i = r.querySelector('.vol'); i.value = VOL; i.style.setProperty('--p', VOL + '%'); r.querySelector('.vp').textContent = VOL + '%'; r.querySelector('.vi').textContent = volIcon(VOL); });
+  else if (VOL >= 0 && !volDrag) document.querySelectorAll('.mcolw .vrow:not(.off)').forEach((r) => { const i = r.querySelector('.vol'); i.value = VOL; i.style.setProperty('--p', VOL + '%'); r.querySelector('.vp').textContent = VOL + '%'; r.querySelector('.vi').innerHTML = volIcon(VOL); });
 }, 4000);
 function sysVolCard() {
   if (SYSVOL < 0) refreshSysVol();
@@ -1181,7 +1200,7 @@ function sysVolCard() {
   return `<div class="svcard"><span class="svic" data-sysvol="${v > 0 ? -100 : 30}" title="${v > 0 ? 'Mutar' : 'Voltar o som'}">${volIcon(v)}</span>
     <div class="svmid"><div class="svtop"><b title="Volume do computador (tudo o que toca no PC)">Volume do PC</b><span class="svp">${SYSVOL < 0 ? '…' : v + '%'}</span></div><input type="range" class="sysvol" min="0" max="100" value="${v}" style="--p:${v}%" title="Volume do computador"></div></div>`;
 }
-function paintSysVol(v) { document.querySelectorAll('.svcard').forEach((c) => { const i = c.querySelector('.sysvol'); if (!sysDrag) i.value = v; i.style.setProperty('--p', v + '%'); c.querySelector('.svp').textContent = v + '%'; c.querySelector('.svic').textContent = volIcon(v); }); }
+function paintSysVol(v) { document.querySelectorAll('.svcard').forEach((c) => { const i = c.querySelector('.sysvol'); if (!sysDrag) i.value = v; i.style.setProperty('--p', v + '%'); c.querySelector('.svp').textContent = v + '%'; c.querySelector('.svic').innerHTML = volIcon(v); }); }
 async function refreshSysVol() { const v = await api.volGet().catch(() => -1); if (v >= 0 && !sysDrag) { SYSVOL = Math.round(v); paintSysVol(SYSVOL); } }
 document.addEventListener('input', (e) => { if (!e.target.classList.contains('sysvol')) return; const v = Number(e.target.value); SYSVOL = v; sysDrag = true; paintSysVol(v); clearTimeout(sysT); sysT = setTimeout(() => api.volSet(v), 120); });
 document.addEventListener('change', (e) => { if (!e.target.classList.contains('sysvol')) return; clearTimeout(sysT); api.volSet(Number(e.target.value)); setTimeout(() => { sysDrag = false; }, 300); });
@@ -1231,7 +1250,9 @@ function cardHTML(id) {
     chat: ['data-view="chat"', '#FF7AC8', chat.length, 'mensagens'],
   }[id];
   if (!C) return '';
-  return `<button class="cd" data-card="${id}" ${C[0]}><i style="background:${C[1]}"></i><b>${C[2]}</b><span>${C[3]}</span></button>`;
+  const cardIcons = { reminders: 'bell', water: 'droplet', tasks: 'list-check', alert: 'alarm', timers: 'timer', clock: 'clock', habits: 'flame', cpu: 'cpu', xp: 'star', music: 'music-note', memory: 'brain', chat: 'chat-circle-dots' };
+  const icSvg = window.COOLICONS && cardIcons[id] ? COOLICONS.svg(cardIcons[id], 'ci') : '';
+  return `<button class="cd" data-card="${id}" ${C[0]}><i>${icSvg}</i><b>${C[2]}</b><span>${C[3]}</span></button>`;
 }
 /* ---------- layouts do Início (escolha em Configurações → Entalho) ---------- */
 const layout = () => (cfg().layout || 'classic');
@@ -1646,7 +1667,7 @@ function vPc() {
 /* ---------- Gravar tela (tipo o do Mac): tela toda ou uma área. Por enquanto só aparece para o dono (recorder.js) ---------- */
 var REC = { ok: false, on: false, at: 0, saved: '', savedAt: 0, err: '', list: [], busy: false, opt: { mic: false, sys: true, hide: false, fps: 30, res: 'orig', cam: false, camShape: 'circle', camPos: 'br', camSize: 'm', fmt: 'mp4' } };
 try { Object.assign(REC.opt, JSON.parse(localStorage.getItem('kobiRecOpt') || '{}')); } catch { /* */ }
-IC.rec = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>';
+IC.rec = ciIcon('rec', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>');
 (function recCss() { const s = document.createElement('style'); s.textContent = `@keyframes recblink{50%{opacity:.25}}.live.rec{gap:7px;align-items:center;color:#fff;cursor:pointer}.live.rec .rd{width:9px;height:9px;border-radius:50%;background:#ff3b30;animation:recblink 1.2s infinite;flex:none}.live.rec .stp{width:22px;height:22px;border-radius:7px;border:0;background:#ffffff1f;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}.live.rec .stp i{width:8px;height:8px;border-radius:2px;background:#fff;display:block}.live.rec .wt{font-variant-numeric:tabular-nums}.recopt{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.recopt .chip.on{background:var(--acc);color:#0b0c10}.recg{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0 2px}.recrow small{display:block;font-size:10.5px;color:var(--dim);margin:0 0 4px 2px;letter-spacing:.02em}.recseg{display:flex;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:3px;gap:2px}.recseg button{flex:1;padding:6px 4px;border-radius:8px;font-size:11.5px;font-weight:700;color:var(--dim);white-space:nowrap}.recseg button.on{background:var(--acc);color:#0b0c10}.recseg button:not(.on):hover{color:#fff;background:rgba(255,255,255,.06)}`; document.head.appendChild(s); })();
 const recClock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 // tempo gravado de verdade (sem contar as pausas)
@@ -2100,7 +2121,23 @@ function dlHTML() {
 // no canto (esquerdo/direito) ele fica escondido quando parado e aparece ao encostar o mouse na beirada
 const cornerOn = () => cfg().corner === 'left' || cfg().corner === 'right';
 const ghostOn = () => !!(cfg().ghost || autoGhost || cornerOn());
-function applyCfg() { document.documentElement.classList.toggle('skin-aurora', cfg().skin === 'aurora'); document.documentElement.classList.toggle('tone-light', cfg().tone === 'light'); document.body.classList.toggle('ghost', ghostOn()); document.body.classList.toggle('island', cfg().style === 'island'); document.body.classList.toggle('corner-l', cfg().corner === 'left'); document.body.classList.toggle('corner-r', cfg().corner === 'right'); document.body.classList.toggle('chint', cornerOn() && cfg().cornerHint !== 'none'); document.body.style.removeProperty('--nox'); if (cfg().cornerColor) document.body.style.setProperty('--chc', cfg().cornerColor); else document.body.style.removeProperty('--chc'); document.body.classList.toggle('jarvis', jarvisStyle()); jvLoop(); document.body.dataset.layout = layout(); document.documentElement.style.setProperty('--acc', cfg().accent || '#A855F7'); document.body.classList.toggle('noanim', !S.settings.kobi.anim); }
+function applyCfg() {
+  const isLight = S && S.settings && (S.settings.panelTheme === 'light' || cfg().tone === 'light');
+  document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+  document.documentElement.classList.toggle('skin-aurora', cfg().skin === 'aurora');
+  document.documentElement.classList.toggle('tone-light', isLight);
+  document.body.classList.toggle('ghost', ghostOn());
+  document.body.classList.toggle('island', cfg().style === 'island');
+  document.body.classList.toggle('corner-l', cfg().corner === 'left');
+  document.body.classList.toggle('corner-r', cfg().corner === 'right');
+  document.body.classList.toggle('chint', cornerOn() && cfg().cornerHint !== 'none');
+  document.body.style.removeProperty('--nox');
+  if (cfg().cornerColor) document.body.style.setProperty('--chc', cfg().cornerColor); else document.body.style.removeProperty('--chc');
+  document.body.classList.toggle('jarvis', jarvisStyle()); jvLoop();
+  document.body.dataset.layout = layout();
+  document.documentElement.style.setProperty('--acc', cfg().accent || '#A855F7');
+  document.body.classList.toggle('noanim', !S.settings.kobi.anim);
+}
 
 /* ---------- abrir / fechar ---------- */
 let overShape = false, closeT = null, openT = null, accepting = false;
