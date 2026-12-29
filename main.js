@@ -52,7 +52,7 @@ const STYLES = [
 ];
 const SIZE_LABEL = { small: 'Pequeno', medium: 'Médio', large: 'Grande' };
 const DEFAULT_SETTINGS = {
-  theme: 'auto', accent: '#0A84FF', opacity: 0.95, radius: 24, scale: 1,
+  theme: 'auto', panelTheme: 'dark', accent: '#0A84FF', opacity: 0.95, radius: 24, scale: 1,
   hour12: false, showSeconds: false, alwaysOnTop: false, locked: false,
   launchAtStartup: false, unit: 'C', welcome: false, userName: '', pinDesktop: true,
   frontKey: '', modKey: 'Alt', // Ctrl+Alt+W era o mesmo que AltGr+W ("?" no teclado ABNT): vem desligado notch: true, notchName: 'Furana', claudeDir: '',
@@ -826,10 +826,13 @@ function openPanel(tab) {
     if (panelWin.isMinimized()) panelWin.restore();
     panelWin.show(); panelWin.focus(); if (tab) panelWin.webContents.send('tab', tab); return;
   }
+  const isLightPanel = state && state.settings && state.settings.panelTheme === 'light';
+  const panelBg = isLightPanel ? '#ffffff' : '#141414';
+  const panelSym = isLightPanel ? '#0b0b0c' : '#f5f5f5';
   panelWin = new BrowserWindow({
     width: 1140, height: 760, minWidth: 940, minHeight: 620, show: false, title: APP_NAME, icon: ICON,
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#0b0b0f', symbolColor: '#ffffff', height: 44 },
-    backgroundColor: '#0b0b0f', webPreferences: { preload: PRELOAD, contextIsolation: true, webviewTag: true },
+    titleBarStyle: 'hidden', titleBarOverlay: { color: panelBg, symbolColor: panelSym, height: 44 },
+    backgroundColor: panelBg, webPreferences: { preload: PRELOAD, contextIsolation: true, webviewTag: true },
   });
   panelWin.setMenu(null);
   panelWin.loadFile(page('panel.html'), { query: { tab: tab || 'home' } });

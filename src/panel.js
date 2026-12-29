@@ -187,7 +187,7 @@ function vHome() {
 }
 /* ---------- Seu espaço: o canto livre do Início que a pessoa personaliza (nota, imagem ou atalhos de sites) ---------- */
 let HSEDIT = null; // rascunho enquanto edita
-const HS_BOX = 'background:var(--card,#15161b);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px';
+const HS_BOX = 'background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px';
 function homeSpaceHTML() {
   const h = S.settings.homeSpace || {};
   if (HSEDIT) {
@@ -431,6 +431,7 @@ function mountMausbotWebview(url) {
   wv.addEventListener('did-finish-load', () => {
     const ov = document.getElementById('mbOverlay');
     if (ov) ov.hidden = true;
+    syncMausbotTheme();
   });
   wv.addEventListener('did-fail-load', (ev) => {
     if (ev && ev.errorCode === -3) return; // navegação cancelada
@@ -538,24 +539,24 @@ function pinvSet(x) { if (!x) return; for (const k of ['ok', 'owned', 'equip', '
 .lj-rgb{animation:ljRgb 3s infinite linear}@keyframes ljRgb{to{filter:hue-rotate(360deg)}}
 .pvcol{display:flex;flex-direction:column;gap:14px;min-width:0}.pvcol .pv{position:static}.pvcol .pinv{margin:0}
 .pvcol .pinv-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}.pvcol .pinv-h{flex-direction:column;align-items:stretch;gap:8px}.pvcol .pinv-h .sp{display:none}
-.pvcol .pinv-h h2{text-transform:none;letter-spacing:0;color:#fff;font-size:17px;margin:0}.pvcol .pinv-b{width:100%;justify-content:center;border-radius:12px;padding:10px 14px}
-.pinv{border-radius:18px;padding:16px;margin:4px 0 18px;background:linear-gradient(120deg,#22163A,#141725 60%);border:1px solid #3B2F60}
-.pinv-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.pinv-h h2{margin:0;font-size:18px}.pinv-h small{color:#B8AED6;font-size:12px}.pinv-h .sp{flex:1}
-.pinv-b{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid #A855F780;background:#A855F71c;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
-.pinv-b:hover{background:#A855F730}.pinv-b.loja{background:linear-gradient(90deg,#A855F7,#5AD8FF);color:#0b0c10;border-color:transparent}.pinv-b:disabled{opacity:.7}
-.pinv-msg{font-size:12px;color:#B8AED6;margin:-4px 0 10px}.pinv-msg.ok{color:#A855F7;font-weight:700}
-.pinv-gift{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#FF4F7A1a;border:1px solid #FF4F7A66;margin-bottom:12px}.pinv-gift b{flex:1}
-.pinv-slots{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.pinv-slots button{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;background:#ffffff0d;border:1px solid #ffffff14;color:#B8BDCC;cursor:pointer}.pinv-slots button.on{background:#A855F7;color:#0b0c10;border-color:#A855F7}
+.pvcol .pinv-h h2{text-transform:none;letter-spacing:0;color:var(--fg);font-size:17px;margin:0}.pvcol .pinv-b{width:100%;justify-content:center;border-radius:9999px;padding:9px 14px}
+.pinv{border-radius:18px;padding:16px;margin:4px 0 18px;background:var(--card);border:1px solid var(--line)}
+.pinv-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.pinv-h h2{margin:0;font-size:18px;color:var(--fg)}.pinv-h small{color:var(--fg2);font-size:12px}.pinv-h .sp{flex:1}
+.pinv-b{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--ctrl);color:var(--fg);font-weight:600;font-size:12.5px;cursor:pointer}
+.pinv-b:hover{background:var(--ctrl-hover);border-color:var(--hairline)}.pinv-b.loja{background:var(--btn-pri-bg);color:var(--btn-pri-fg);border-color:transparent}.pinv-b:disabled{opacity:.6}
+.pinv-msg{font-size:12px;color:var(--fg2);margin:-4px 0 10px}.pinv-msg.ok{color:var(--success);font-weight:700}
+.pinv-gift{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--red) 10%,var(--card2));border:1px solid color-mix(in srgb,var(--red) 35%,transparent);margin-bottom:12px}.pinv-gift b{flex:1}
+.pinv-slots{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.pinv-slots button{font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--ctrl);border:1px solid var(--line);color:var(--fg2);cursor:pointer}.pinv-slots button.on{background:var(--btn-pri-bg);color:var(--btn-pri-fg);border-color:transparent}
 .pinv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.pinv-it{position:relative;border-radius:14px;padding:8px 6px 9px;background:#ffffff08;border:1.5px solid #ffffff12;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:#fff;text-align:center}
-.pinv-it:hover{border-color:var(--rc)}.pinv-it.eq{border-color:#A855F7;background:#A855F714}
-.pinv-it .th{height:60px;margin-bottom:12px;display:grid;place-items:center}.pinv-it b{font-size:11px;line-height:1.2}.pinv-it small{font-size:9.5px;color:var(--rc);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
-.pinv-it .ck{position:absolute;top:6px;right:7px;font-size:10px;background:#A855F7;color:#0b0c10;border-radius:999px;padding:0 5px;font-weight:800}
-.pinv-empty{color:#B8AED6;font-size:12.5px;padding:10px 2px}
+.pinv-it{position:relative;border-radius:14px;padding:8px 6px 9px;background:var(--inset);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--fg);text-align:center}
+.pinv-it:hover{border-color:var(--rc)}.pinv-it.eq{border-color:var(--fg);background:var(--card2)}
+.pinv-it .th{height:60px;margin-bottom:12px;display:grid;place-items:center}.pinv-it b{font-size:11px;line-height:1.2;color:var(--fg)}.pinv-it small{font-size:9.5px;color:var(--rc);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.pinv-it .ck{position:absolute;top:6px;right:7px;font-size:10px;background:var(--btn-pri-bg);color:var(--btn-pri-fg);border-radius:999px;padding:0 5px;font-weight:800}
+.pinv-empty{color:var(--fg2);font-size:12.5px;padding:10px 2px}
 .pinv-rev{position:relative;text-align:center;padding:10px 0 4px;overflow:hidden}
 .pinv-rev .rays{position:absolute;left:50%;top:90px;width:340px;height:340px;margin:-170px 0 0 -170px;background:repeating-conic-gradient(#FFD25A22 0 10deg,transparent 10deg 20deg);border-radius:50%;animation:pspin 12s linear infinite;-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%)}@keyframes pspin{to{transform:rotate(360deg)}}
 .pinv-rev .rk{position:relative;display:grid;place-items:center;margin:16px 0 26px}.pinv-rev h2{position:relative;margin:0 0 6px;font-size:24px}
-.pinv-rev .its{position:relative;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}.pinv-rev .its span{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid var(--rc);background:#0006}
+.pinv-rev .its{position:relative;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}.pinv-rev .its span{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid var(--rc);background:var(--card2);color:var(--fg)}
 .pinv-rev .bt{position:relative;display:flex;gap:8px;justify-content:center}`; document.head.appendChild(s); })();
 function pinvHTML() {
   if (!PINV.ok || !window.LOJA) return '';
@@ -1574,7 +1575,7 @@ const curAnim = (k, list) => { const v = (S.settings.voice || {})[k]; const x = 
 let NSEC = 'chamar', nsTry = null, nsLoopT = 0;
 const NS_CSS = `<style>
 .nsx{max-width:1060px}
-.nshero{position:relative;height:232px;border-radius:22px;overflow:hidden;background:radial-gradient(120% 90% at 15% 110%,#ff6fb533 0,transparent 55%),radial-gradient(90% 80% at 90% 100%,#4fc3ff33 0,transparent 60%),linear-gradient(160deg,#1b2140,#0d1022 70%);border:1px solid #ffffff14;margin:4px 0 16px}
+.nshero{position:relative;height:232px;border-radius:20px;overflow:hidden;background:radial-gradient(120% 90% at 15% 110%,#ff6fb526 0,transparent 55%),radial-gradient(90% 80% at 90% 100%,#4fc3ff26 0,transparent 60%),linear-gradient(160deg,#1a1f2e,#0d1018 72%);border:1px solid var(--line);margin:4px 0 16px}
 .nshero:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 64px),repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 64px)}
 .nshero .nswin{position:absolute;left:7%;top:72px;width:46%;height:118px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff12}
 .nshero .nswin:before{content:'';position:absolute;left:14px;top:14px;width:46%;height:8px;border-radius:4px;background:#ffffff26;box-shadow:0 18px 0 #ffffff14,0 36px 0 #ffffff10}
@@ -1584,29 +1585,29 @@ const NS_CSS = `<style>
 .kisl [data-kobi]{display:block;flex:none;line-height:0}.kisl [data-kobi] svg{width:26px;height:26px}
 .kisl .ktx{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
 .kisl .kdot{width:7px;height:7px;border-radius:50%;background:#FF453A;box-shadow:0 0 8px #FF453A;flex:none}
-.kisl .apt{font-size:13.5px;font-weight:600;color:#fff;opacity:.75;font-style:italic;white-space:nowrap}
+.kisl .apt{font-size:13.5px;font-weight:600;color:#fff;opacity:.78;font-style:italic;white-space:nowrap}
 .kisl .lvl{display:flex;gap:3px;align-items:center;height:24px}.kisl .lvl i{width:4px;height:4px;border-radius:3px;background:#FF453A;transition:height .08s}
 .nscap{position:absolute;left:18px;right:18px;bottom:14px;display:flex;align-items:center;gap:10px;z-index:3}
 .nscap .nsnow{flex:1;min-width:0;font-size:12.5px;color:#c9cbe0}.nscap .nsnow b{color:#fff}
 .nscap .nslive{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#ff6b6b;margin-right:10px}.nscap .nslive:before{content:'';width:7px;height:7px;border-radius:50%;background:#ff453a;animation:nsBlink 1.2s infinite}
 @keyframes nsBlink{50%{opacity:.25}}
-.nsbtn{all:unset;cursor:pointer;padding:9px 14px;border-radius:12px;font-size:13px;font-weight:700;background:#ffffff14;color:#fff;border:1px solid #ffffff1f;transition:background .15s}.nsbtn:hover{background:#ffffff24}
-.nsbtn.pri{background:var(--acc,#A855F7);color:#0b1205;border-color:transparent}.nsbtn.pri:hover{filter:brightness(1.08)}
-.nstabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:#121318;border:1px solid #ffffff10;margin-bottom:16px;position:sticky;top:0;z-index:5}
-.nstab{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;font-size:13px;font-weight:700;color:#a9abbd;transition:background .15s,color .15s}
-.nstab:hover{background:#ffffff0d;color:#fff}.nstab.on{background:#fff;color:#0d0e12}
-.nsh{display:flex;align-items:baseline;gap:10px;margin:2px 0 12px}.nsh b{font-size:17px}.nsh span{font-size:12.5px;color:#8f92a6}
+.nsbtn{all:unset;cursor:pointer;padding:8px 14px;border-radius:9999px;font-size:12.5px;font-weight:600;background:#ffffff18;color:#fff;border:1px solid #ffffff24;transition:background .15s}.nsbtn:hover{background:#ffffff28}
+.nsbtn.pri{background:#f5f5f5;color:#121212;border-color:transparent}.nsbtn.pri:hover{opacity:.9}
+.nstabs{display:flex;gap:5px;flex-wrap:wrap;padding:5px;border-radius:9999px;background:var(--card);border:1px solid var(--line);margin-bottom:16px;position:sticky;top:0;z-index:5}
+.nstab{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:9999px;font-size:12.5px;font-weight:600;color:var(--fg2);transition:background .14s,color .14s}
+.nstab:hover{background:var(--hover);color:var(--fg)}.nstab.on{background:var(--btn-pri-bg);color:var(--btn-pri-fg)}
+.nsh{display:flex;align-items:baseline;gap:10px;margin:2px 0 12px}.nsh b{font-size:16px;color:var(--fg)}.nsh span{font-size:12.5px;color:var(--fg2)}
 .nsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:10px}
-.nstile{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:#15161c;border:1.5px solid #24262f;transition:transform .15s,border-color .15s,background .15s}
-.nstile:hover{transform:translateY(-2px);border-color:#3b3e4c;background:#191a21}
-.nstile.on{border-color:var(--acc,#A855F7);background:linear-gradient(180deg,#A855F714,#15161c)}
-.nstile .ng{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:21px;background:#ffffff0c}
-.nstile.on .ng{background:#A855F722}
-.nstile .nt{display:flex;flex-direction:column;gap:3px;min-width:0}.nstile .nt b{font-size:14px;color:#eef0f7}.nstile .nt small{font-size:12px;color:#8f92a6;line-height:1.35}
-.nstile .nok{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--acc,#A855F7);color:#0b1205;display:grid;place-items:center;font-size:12px;font-weight:900}
-.nscolors{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 4px}
-.nscol{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:999px;background:#15161c;border:1.5px solid #24262f;font-size:12.5px;font-weight:700;color:#d6d8e6}
-.nscol i{width:18px;height:18px;border-radius:50%;display:block}.nscol.on{border-color:var(--acc,#A855F7);color:#fff}
+.nstile{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);transition:transform .14s,border-color .14s,background .14s}
+.nstile:hover{transform:translateY(-1px);border-color:var(--hairline);background:var(--card2)}
+.nstile.on{border-color:var(--fg);background:var(--card2)}
+.nstile .ng{width:40px;height:40px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:20px;background:var(--ctrl)}
+.nstile.on .ng{background:var(--btn-pri-bg);color:var(--btn-pri-fg)}
+.nstile .nt{display:flex;flex-direction:column;gap:3px;min-width:0}.nstile .nt b{font-size:13.5px;color:var(--fg)}.nstile .nt small{font-size:12px;color:var(--fg2);line-height:1.35}
+.nstile .nok{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--btn-pri-bg);color:var(--btn-pri-fg);display:grid;place-items:center;font-size:11.5px;font-weight:800}
+.nscolors{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.nscol{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-size:12.5px;font-weight:600;color:var(--fg2)}
+.nscol i{width:18px;height:18px;border-radius:50%;display:block}.nscol.on{border-color:var(--fg);color:var(--fg);background:var(--card2)}
 .nssec{margin-top:4px}
 </style>`;
 function nsTile(set, id, name, desc, glyph, on, extra) {
@@ -1656,9 +1657,9 @@ function vNotch() {
     <div class="nsh" style="margin-top:20px"><b>Cor</b><span>Vale para todos os efeitos de ouvir.</span></div><div class="nscolors">${LISTEN_CORES.map(([id, n, bg]) => `<button class="nscol${cor === id ? ' on' : ''}" data-set="voice.listenColor" data-v="${id}"><i style="background:${bg}"></i>${n}</button>`).join('')}</div>`;
   else if (NSEC === 'som') body = `<div class="nsh"><b>Som quando você chama</b><span>Clique para ouvir e escolher.</span></div><div class="nsgrid">${(window.KSONS ? KSONS.LIST : [['sino', 'Sino', 'O clássico do Furana']]).map(([id, n, d]) => nsTile('voice.chimeStyle', id, n, d, '🔊', v.chime !== false && (v.chimeStyle || 'sino') === id)).join('')}${nsTile('voice.chime', 'false', 'Sem som', 'Ele aparece em silêncio', '🔇', v.chime === false)}</div>`;
   else if (NSEC === 'visual') body = `<div class="group">    <div class="row" style="display:block"><div class="lbl" style="margin-bottom:10px"><b>Estilo ✨ novo</b><span>Colado no topo da tela, ou solto como uma ilha flutuante</span></div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:1000px">${[['notch', 'Entalho', 'top:0;border-radius:0 0 9px 9px'], ['island', 'Ilha', 'top:9px;border-radius:9px']].map(([v, l, sh]) => { const on = (c.style || 'notch') === v && c.corner !== 'left' && c.corner !== 'right'; return `<button data-set="notchCfg.style" data-v="${v}" style="padding:10px 10px 8px;border-radius:14px;border:1.5px solid ${on ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${on ? '#A855F712' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:center"><div style="position:relative;width:100%;height:78px;border-radius:9px;background:linear-gradient(160deg,#3b6cff,#1d3fb8);overflow:hidden"><div style="position:absolute;left:50%;transform:translateX(-50%);width:42%;height:18px;background:#000;${sh}"></div><div style="position:absolute;left:14%;right:30%;top:44px;height:5px;border-radius:3px;background:#ffffff66"></div><div style="position:absolute;left:14%;right:45%;top:56px;height:5px;border-radius:3px;background:#ffffff40"></div></div><b style="font-size:13.5px">${l}${on ? ' ✓' : ''}</b></button>`; }).join('')}${[['left', 'Canto esquerdo'], ['right', 'Canto direito']].map(([v, l]) => { const on = c.corner === v; const side = v === 'left' ? 'left:0;border-radius:0 0 9px 0' : 'right:0;border-radius:0 0 0 9px'; const line = v === 'left' ? 'left:0;border-radius:0 2px 2px 0' : 'right:0;border-radius:2px 0 0 2px'; return `<button data-notchpos="${v}" style="padding:10px 10px 8px;border-radius:14px;border:1.5px solid ${on ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${on ? '#A855F712' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:center"><div style="position:relative;width:100%;height:78px;border-radius:9px;background:linear-gradient(160deg,#3b6cff,#1d3fb8);overflow:hidden"><div style="position:absolute;top:0;${side};width:34%;height:16px;background:#000;opacity:.9"></div><div style="position:absolute;top:24px;${line};width:3px;height:16px;background:#A855F7;box-shadow:0 0 5px #A855F7"></div><div style="position:absolute;left:14%;right:30%;top:48px;height:5px;border-radius:3px;background:#ffffff66"></div><div style="position:absolute;left:14%;right:45%;top:60px;height:5px;border-radius:3px;background:#ffffff40"></div></div><b style="font-size:13.5px">${l}${on ? ' ✓' : ''}</b></button>`; }).join('')}</div></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:1000px">${[['notch', 'Entalho', 'top:0;border-radius:0 0 9px 9px'], ['island', 'Ilha', 'top:9px;border-radius:9px']].map(([v, l, sh]) => { const on = (c.style || 'notch') === v && c.corner !== 'left' && c.corner !== 'right'; return `<button data-set="notchCfg.style" data-v="${v}" style="padding:10px 10px 8px;border-radius:14px;border:1.5px solid ${on ? 'var(--fg)' : 'var(--line)'};background:${on ? 'var(--card2)' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:center"><div style="position:relative;width:100%;height:78px;border-radius:9px;background:linear-gradient(160deg,#3b6cff,#1d3fb8);overflow:hidden"><div style="position:absolute;left:50%;transform:translateX(-50%);width:42%;height:18px;background:#000;${sh}"></div><div style="position:absolute;left:14%;right:30%;top:44px;height:5px;border-radius:3px;background:#ffffff66"></div><div style="position:absolute;left:14%;right:45%;top:56px;height:5px;border-radius:3px;background:#ffffff40"></div></div><b style="font-size:13.5px">${l}${on ? ' ✓' : ''}</b></button>`; }).join('')}${[['left', 'Canto esquerdo'], ['right', 'Canto direito']].map(([v, l]) => { const on = c.corner === v; const side = v === 'left' ? 'left:0;border-radius:0 0 9px 0' : 'right:0;border-radius:0 0 0 9px'; const line = v === 'left' ? 'left:0;border-radius:0 2px 2px 0' : 'right:0;border-radius:2px 0 0 2px'; return `<button data-notchpos="${v}" style="padding:10px 10px 8px;border-radius:14px;border:1.5px solid ${on ? 'var(--fg)' : 'var(--line)'};background:${on ? 'var(--card2)' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:center"><div style="position:relative;width:100%;height:78px;border-radius:9px;background:linear-gradient(160deg,#3b6cff,#1d3fb8);overflow:hidden"><div style="position:absolute;top:0;${side};width:34%;height:16px;background:#000;opacity:.9"></div><div style="position:absolute;top:24px;${line};width:3px;height:16px;background:var(--acc,#A855F7);box-shadow:0 0 5px var(--acc,#A855F7)"></div><div style="position:absolute;left:14%;right:30%;top:48px;height:5px;border-radius:3px;background:#ffffff66"></div><div style="position:absolute;left:14%;right:45%;top:60px;height:5px;border-radius:3px;background:#ffffff40"></div></div><b style="font-size:13.5px">${l}${on ? ' ✓' : ''}</b></button>`; }).join('')}</div></div>
     <div class="row"><div class="lbl"><b>Visual ✨ novo</b><span>Aurora: borda de luz animada, brilho colorido e painel de vidro</span></div><div class="seg">${[['classic', 'Clássico'], ['aurora', 'Aurora']].map(([v, l]) => `<button class="${(c.skin || 'classic') === v ? 'on' : ''}" data-set="notchCfg.skin" data-v="${v}">${l}</button>`).join('')}</div></div>
-    <div class="row"><div class="lbl"><b>Cor do entalho ✨ novo</b><span>Preto, como a câmera do celular, ou branco</span></div><div class="seg">${[['dark', 'Preto', '#000'], ['light', 'Branco', '#fff']].map(([v, l, sw]) => `<button class="${(c.tone || 'dark') === v ? 'on' : ''}" data-set="notchCfg.tone" data-v="${v}"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${sw};border:1px solid #ffffff55;margin-right:6px;vertical-align:-1px"></i>${l}</button>`).join('')}</div></div>
+    <div class="row"><div class="lbl"><b>Cor do entalho ✨ novo</b><span>Preto, como a câmera do celular, ou branco</span></div><div class="seg">${[['dark', 'Preto', '#000'], ['light', 'Branco', '#fff']].map(([v, l, sw]) => `<button class="${(c.tone || 'dark') === v ? 'on' : ''}" data-set="notchCfg.tone" data-v="${v}"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${sw};border:1px solid var(--hairline);margin-right:6px;vertical-align:-1px"></i>${l}</button>`).join('')}</div></div>
 </div><div class="group" style="margin-top:12px">    <div class="row"><div class="lbl"><b>Cor de destaque</b></div><div class="swatches">${ACCENTS.map((a) => `<button class="swb${c.accent === a ? ' on' : ''}" style="background:${a}" data-set="notchCfg.accent" data-v="${a}"></button>`).join('')}<input type="color" class="colorin" data-color="notchCfg.accent" value="${c.accent}"></div></div>
     <div class="row"><div class="lbl"><b>Brilho em volta</b></div>${sw('notchCfg.glow', c.glow)}</div>
     <div class="row"><div class="lbl"><b>Tempo das respostas na tela</b></div>${rng('notchCfg.bubbleSecs', 3, 20, 1, c.bubbleSecs, FMT.s)}</div>
@@ -1879,12 +1880,18 @@ function vMore() {
   const s = S.settings; const nc = s.notchCfg; const f = s.faceLock || {};
   const keyTxt = s.talkKey ? 'Falar: ' + esc(s.talkKey.replace(/\+/g, ' + ')) : 'Teclas para falar e abrir o ' + esc(name());
   const updTxt = UPD && UPD.available && UPD.latest ? `Versão ${esc(UPD.latest.version)} disponível` : UPD ? `Versão ${esc(UPD.current)} · novidades de cada versão` : 'Versão nova e novidades';
-  return `<h1>Ajustes</h1><div class="lead">Atalhos, celular, proteção, atualizações e as opções gerais do ${esc(name())}.</div>
+  const pt = panelTheme();
+  return `<h1>Ajustes</h1><div class="lead">Aparência, atalhos, celular, proteção, atualizações e as opções gerais do ${esc(name())}.</div>
   <div class="hubs" style="grid-template-columns:repeat(2,minmax(0,1fr))">
     ${hubTab('keys', keyTxt)}
     ${hubTab('phone', s.phone && s.phone.enabled ? 'Ligado · fale com o ' + esc(name()) + ' pelo celular' : 'Use o celular como controle e microfone')}
     ${hubTab('secure', f.on ? 'Ligada · destrava o PC com o seu rosto' : 'Destravar o PC com o seu rosto')}
     ${hubTab('upd', updTxt, UPD && UPD.available ? 'NOVA' : '')}
+  </div>
+  <h2>Aparência</h2><div class="group">
+    <div class="row"><div class="lbl"><b>Tema do aplicativo</b><span>Alterna entre modo escuro e claro no painel e no chat OpenMausBot (as personalizações do ${esc(name())} e do Entalho continuam intactas).</span></div>
+      <div class="seg">${[['dark', '🌙 Escuro'], ['light', '☀️ Claro']].map(([v, l]) => `<button class="${pt === v ? 'on' : ''}" data-set="panelTheme" data-v="${v}">${l}</button>`).join('')}</div>
+    </div>
   </div>
   <h2>Geral</h2><div class="group">
     <div class="row"><div class="lbl"><b>Nome do assistente</b><span>Você chama ele assim ("Ei, ${esc(name())}"). Trocou o nome? Grave o chamado novo em Voz → Gravar meu chamado.</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="inp" id="nameInp2" data-setchange="notchName" maxlength="20" value="${esc(name())}" style="width:150px"><button class="btn sm pri" data-act="namesave">Salvar</button><button class="btn sm" data-act="vpgo" title="Gravar o chamado com o nome novo">🎙️ Gravar chamado</button></div></div>
@@ -1921,7 +1928,7 @@ const MUSIC_APPS = [['spotify', '🎧 Spotify', 'Toca direto no app, pelo nome d
 /* ---------- Música: onde tocar ---------- */
 function vMusic() {
   const cur = S.settings.musicApp || 'spotify';
-  const opt = ([v, l, s]) => `<button class="opt${cur === v ? ' on' : ''}" data-set="musicApp" data-v="${v}" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${cur === v ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${cur === v ? '#A855F714' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px"><b style="font-size:15px">${l}${cur === v ? ' <span class="tag ok">✓ Em uso</span>' : ''}</b><span style="opacity:.7;font-size:13px">${s}</span></button>`;
+  const opt = ([v, l, s]) => `<button class="opt${cur === v ? ' on' : ''}" data-set="musicApp" data-v="${v}" style="text-align:left;padding:14px 16px;border-radius:16px;border:1.5px solid ${cur === v ? 'var(--fg)' : 'var(--line)'};background:${cur === v ? 'var(--card2)' : 'var(--card)'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px"><b style="font-size:15px">${l}${cur === v ? ' <span class="tag ok">✓ Em uso</span>' : ''}</b><span style="color:var(--fg2);font-size:13px">${s}</span></button>`;
   return `<h1>Música</h1><div class="lead">Escolha onde o ${esc(name())} toca quando você pede <b>“toca …”</b> por voz, nas rotinas e nas funções.</div>
   <h2>Onde você ouve música</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${MUSIC_APPS.map(opt).join('')}</div>
   ${cur === 'spotify' ? `<h2>Spotify</h2>${window.PW ? PW.spotifyHTML() : ''}` : ''}
@@ -1962,7 +1969,7 @@ function mailFormHTML() {
 }
 /* ---------- logos reais dos apps (Conexões) ----------
    Os .svg são ícones de uma cor só (Simple Icons): viram máscara pintada com a cor da marca. Context7 e DeepWiki usam o ícone do site. */
-const LOGOS = { zapier: ['zapier.svg', '#FF4F00'], github: ['github.svg', '#ffffff'], notion: ['notion.svg', '#ffffff'], ha: ['ha.svg', '#18BCF2'], gmail: ['gmail.svg', '#EA4335'], discord: ['discord.svg', '#5865F2'], context7: ['context7.ico'], deepwiki: ['deepwiki.png'] };
+const LOGOS = { zapier: ['zapier.svg', '#FF4F00'], github: ['github.svg', 'var(--fg)'], notion: ['notion.svg', 'var(--fg)'], ha: ['ha.svg', '#18BCF2'], gmail: ['gmail.svg', '#EA4335'], discord: ['discord.svg', '#5865F2'], context7: ['context7.ico'], deepwiki: ['deepwiki.png'] };
 const FOLDER_SVG = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="#F7B500" d="M2 6.5A2.5 2.5 0 0 1 4.5 4h4.2l2.1 2.2h8.7A2.5 2.5 0 0 1 22 8.7v.8H2z"/><path fill="#FFC83D" d="M2 9h20v8.5a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5z"/></svg>';
 function logoHTML(cat, fallback, size) {
   const s = size || 18; const box = `display:inline-block;width:${s}px;height:${s}px;vertical-align:-${Math.round(s * 0.2)}px;flex:none`;
@@ -1975,8 +1982,8 @@ function logoHTML(cat, fallback, size) {
 let MAILF = false;
 function mailTile() {
   const m = S.settings.mail || {}; const on = !!(m.user && m.passEnc); const sel = MAILF;
-  return `<button class="opt" data-act="mailtile" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${on || sel ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${on || sel ? '#A855F714' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
-    <b style="font-size:15px">${logoHTML('gmail', '📧', 17)} E-mail${on ? ' <span class="tag ok">✓ Conectado</span>' : ''}</b><span style="opacity:.7;font-size:13px">${on ? esc(m.user) + ' · ' : ''}Gmail, Outlook, Yahoo ou iCloud: "resume meus e-mails", "tenho e-mail novo?". Ele só lê.</span></button>`;
+  return `<button class="opt" data-act="mailtile" style="text-align:left;padding:14px 16px;border-radius:16px;border:1.5px solid ${on || sel ? 'var(--fg)' : 'var(--line)'};background:${on || sel ? 'var(--card2)' : 'var(--card)'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
+    <b style="font-size:15px">${logoHTML('gmail', '📧', 17)} E-mail${on ? ' <span class="tag ok">✓ Conectado</span>' : ''}</b><span style="color:var(--fg2);font-size:13px">${on ? esc(m.user) + ' · ' : ''}Gmail, Outlook, Yahoo ou iCloud: "resume meus e-mails", "tenho e-mail novo?". Ele só lê.</span></button>`;
 }
 /* ---------- Conexões MCP ---------- */
 let MCPST = null, MCPCAT = null, MCPF = null; // status dos conectores, catálogo, formulário aberto
@@ -1990,9 +1997,9 @@ function waTile() {
   const logo = '<svg viewBox="0 0 24 24" width="17" height="17" style="vertical-align:-3px"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M17.3 14.6c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.7.1l-.9 1.1c-.2.2-.3.2-.6.1a7.6 7.6 0 0 1-3.7-3.3c-.3-.5.3-.4.8-1.4.1-.2 0-.3 0-.5l-.9-2c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 .9-1 2.3s1 2.7 1.2 2.9c.1.2 2 3.1 4.9 4.3 1.8.8 2.5.8 3.4.7.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3z"/></svg>';
   // 'off' com a conexão ligada = dormindo para economizar memória (liga sozinho ao Responder/Transcrever)
   const tag = ok ? ' <span class="tag ok">✓ Conectado</span>' : on && st === 'qr' ? ' <span class="tag warn">Escaneie o QR</span>' : on && st === 'off' ? ' <span class="tag ok">✓ Pronto</span>' : on ? ' <span class="tag">Conectando…</span>' : '';
-  return `<button class="opt" data-act="${on ? 'wawebshow' : 'wawebtoggle'}" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${ok ? 'var(--acc,#A855F7)' : '#25D36655'};background:${ok ? '#A855F714' : '#25D3660d'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
-    <b style="font-size:15px">${logo} WhatsApp${tag}</b><span style="opacity:.7;font-size:13px">${on ? 'Clique para ver a janela do WhatsApp. ' : ''}Responda e transcreva áudios do WhatsApp direto pelo entalho. Conecte uma vez com o QR Code.</span>
-    ${on ? '<span data-act="wawebtoggle" style="font-size:12px;opacity:.55;text-decoration:underline;margin-top:2px">Desconectar</span>' : ''}</button>`;
+  return `<button class="opt" data-act="${on ? 'wawebshow' : 'wawebtoggle'}" style="text-align:left;padding:14px 16px;border-radius:16px;border:1.5px solid ${ok ? 'var(--fg)' : 'var(--line)'};background:${ok ? 'var(--card2)' : 'var(--card)'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
+    <b style="font-size:15px">${logo} WhatsApp${tag}</b><span style="color:var(--fg2);font-size:13px">${on ? 'Clique para ver a janela do WhatsApp. ' : ''}Responda e transcreva áudios do WhatsApp direto pelo entalho. Conecte uma vez com o QR Code.</span>
+    ${on ? '<span data-act="wawebtoggle" style="font-size:12px;color:var(--fg3);text-decoration:underline;margin-top:2px">Desconectar</span>' : ''}</button>`;
 }
 /* ---------- Discord (conversar pelo app) ---------- */
 let DC = null, DCLOAD = false, DCMASK = '', DCEDIT = false, DCOPEN = false;
@@ -2050,8 +2057,8 @@ function dcSec() {
 function dcTile() {
   const ready = DC && DC.ready, saved = DC && DC.hasToken, sel = DCOPEN;
   const tag = ready ? ` <span class="tag ok">✓ ${esc(DC.tag || 'Conectado')}</span>` : saved ? ' <span class="tag warn">Desconectado</span>' : '';
-  return `<button class="opt" data-act="dctile" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${ready || sel ? 'var(--acc,#A855F7)' : '#5865F255'};background:${ready || sel ? '#A855F714' : '#5865F20d'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
-    <b style="font-size:15px">${logoHTML('discord', '💬', 17)} Discord${tag}</b><span style="opacity:.7;font-size:13px">Converse com o ${esc(name())} pelo app do Discord: mensagem direta ou marcando @bot no servidor. Mesmo cérebro e mesmas tarefas do app.</span></button>`;
+  return `<button class="opt" data-act="dctile" style="text-align:left;padding:14px 16px;border-radius:16px;border:1.5px solid ${ready || sel ? 'var(--fg)' : 'var(--line)'};background:${ready || sel ? 'var(--card2)' : 'var(--card)'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
+    <b style="font-size:15px">${logoHTML('discord', '💬', 17)} Discord${tag}</b><span style="color:var(--fg2);font-size:13px">Converse com o ${esc(name())} pelo app do Discord: mensagem direta ou marcando @bot no servidor. Mesmo cérebro e mesmas tarefas do app.</span></button>`;
 }
 /* ---------- Telegram (conversar pelo app) ---------- */
 let TGBOT = null, TGLOAD = false, TGOPEN = false;
@@ -2070,8 +2077,8 @@ function tgTile() {
   const saved = !!(tg.token || (TGBOT && TGBOT.hasToken));
   const sel = TGOPEN;
   const tag = ready ? ` <span class="tag ok">✓ @${esc(TGBOT.username || 'Online')}</span>` : saved ? ' <span class="tag warn">Desconectado</span>' : '';
-  return `<button class="opt" data-act="tgtile" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${ready || sel ? 'var(--acc,#A855F7)' : '#229ED955'};background:${ready || sel ? '#A855F714' : '#229ED90d'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
-    <b style="font-size:15px">📨 Telegram${tag}</b><span style="opacity:.7;font-size:13px">Converse com a ${esc(name())} e sua equipe direto pelo Telegram (e receba avisos por lá).</span></button>`;
+  return `<button class="opt" data-act="tgtile" style="text-align:left;padding:14px 16px;border-radius:16px;border:1.5px solid ${ready || sel ? 'var(--fg)' : 'var(--line)'};background:${ready || sel ? 'var(--card2)' : 'var(--card)'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
+    <b style="font-size:15px">📨 Telegram${tag}</b><span style="color:var(--fg2);font-size:13px">Converse com a ${esc(name())} e sua equipe direto pelo Telegram (e receba avisos por lá).</span></button>`;
 }
 function tgSec() {
   const tg = (S.settings.integr || {}).telegram || {};
@@ -2113,8 +2120,8 @@ function mobileTile() {
   const tag = on
     ? ` <span class="tag ok">✓ Online${devs ? ` · ${devs} celular${devs === 1 ? '' : 'es'}` : ''}</span>`
     : ' <span class="tag">Desligado</span>';
-  return `<button class="opt" data-act="mobtile" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${on || sel ? 'var(--acc,#A855F7)' : '#A855F766'};background:${on || sel ? '#A855F71c' : '#A855F710'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
-    <b style="font-size:15px">📱 App Mobile${tag}</b><span style="opacity:.78;font-size:13px">Conecte o app Android da ${esc(name())} (APK) por código de verificação ou QR Code: chat multi-agente, voz, arquivos e controle remoto “Meu PC”.</span></button>`;
+  return `<button class="opt" data-act="mobtile" style="text-align:left;padding:14px 16px;border-radius:16px;border:1.5px solid ${on || sel ? 'var(--fg)' : 'var(--line)'};background:${on || sel ? 'var(--card2)' : 'var(--card)'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px">
+    <b style="font-size:15px">📱 App Mobile${tag}</b><span style="color:var(--fg2);font-size:13px">Conecte o app Android da ${esc(name())} (APK) por código de verificação ou QR Code: chat multi-agente, voz, arquivos e controle remoto “Meu PC”.</span></button>`;
 }
 function mobileSec() {
   if (MOB === null && !MOBLOAD) {
@@ -2164,34 +2171,34 @@ function mobileSec() {
     </div>
 
     ${on ? `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:center;padding:16px;border-radius:16px;background:linear-gradient(135deg,#A855F718,#38BDF814);border:1px solid #A855F744;margin-bottom:14px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:center;padding:16px;border-radius:16px;background:var(--card2);border:1px solid var(--hairline);margin-bottom:14px">
       <div>
-        <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;opacity:.7;margin-bottom:6px">Código de verificação (uso único${minsLeft ? ` · ${minsLeft} min` : ''})</div>
-        <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:.14em;color:#fff;margin-bottom:10px">${esc(m.code || '— — —')}</div>
+        <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--fg2);margin-bottom:6px">Código de verificação (uso único${minsLeft ? ` · ${minsLeft} min` : ''})</div>
+        <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:.14em;color:var(--fg);margin-bottom:10px">${esc(m.code || '— — —')}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
           ${m.code ? `<button class="btn pri sm" data-act="mobcopy" data-text="${esc(m.codeRaw || m.code)}">📋 Copiar código</button>` : ''}
           <button class="btn sm" data-act="mobgencode">🔄 Novo código</button>
         </div>
         <div style="font-size:12.5px;display:flex;flex-direction:column;gap:6px">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span style="opacity:.65">Wi-Fi local:</span>
-            <code style="font-size:12px;padding:2px 6px;border-radius:6px;background:#00000033">${esc(m.lanUrl || '')}</code>
-            <button class="btn sm" style="padding:3px 8px;font-size:11.5px" data-act="mobcopy" data-text="${esc(m.lanUrl || '')}">Copiar</button>
+            <span style="color:var(--fg2)">Wi-Fi local:</span>
+            <code style="font-size:12px;padding:2px 6px;border-radius:6px;background:var(--inset);border:1px solid var(--line);color:var(--fg)">${esc(m.lanUrl || '')}</code>
+            <button class="btn sm" style="padding:3px 9px;font-size:11.5px" data-act="mobcopy" data-text="${esc(m.lanUrl || '')}">Copiar</button>
           </div>
           ${m.tunnelUrl ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span style="opacity:.65">Fora de casa:</span>
-            <code style="font-size:12px;padding:2px 6px;border-radius:6px;background:#00000033;word-break:break-all">${esc(m.tunnelUrl)}</code>
-            <button class="btn sm" style="padding:3px 8px;font-size:11.5px" data-act="mobcopy" data-text="${esc(m.tunnelUrl)}">Copiar</button>
-          </div>` : (m.remoteTunnel ? `<div style="opacity:.65;font-size:12px">⏳ Gerando link seguro para acesso fora de casa (Cloudflare Tunnel)…</div>` : '')}
+            <span style="color:var(--fg2)">Fora de casa:</span>
+            <code style="font-size:12px;padding:2px 6px;border-radius:6px;background:var(--inset);border:1px solid var(--line);color:var(--fg);word-break:break-all">${esc(m.tunnelUrl)}</code>
+            <button class="btn sm" style="padding:3px 9px;font-size:11.5px" data-act="mobcopy" data-text="${esc(m.tunnelUrl)}">Copiar</button>
+          </div>` : (m.remoteTunnel ? `<div style="color:var(--fg2);font-size:12px">⏳ Gerando link seguro para acesso fora de casa (Cloudflare Tunnel)…</div>` : '')}
         </div>
       </div>
       ${m.qr ? `<div style="text-align:center">
-        <img src="${m.qr}" alt="QR Code App Mobile" style="width:176px;height:176px;border-radius:14px;background:#fff;padding:8px;box-shadow:0 12px 30px #00000044">
-        <div style="font-size:11.5px;opacity:.7;margin-top:6px">Escaneie no app Furana Mobile</div>
+        <img src="${m.qr}" alt="QR Code App Mobile" style="width:176px;height:176px;border-radius:14px;background:#fff;padding:8px;border:1px solid var(--line)">
+        <div style="font-size:11.5px;color:var(--fg2);margin-top:6px">Escaneie no app Furana Mobile</div>
       </div>` : ''}
     </div>` : `
-    <div style="padding:14px;border-radius:12px;background:#ffffff08;border:1px dashed #ffffff22;margin-bottom:12px;font-size:13px;opacity:.85">
-      Toque em <b>▶ Ativar App Mobile</b> acima para ligar o servidor e gerar o <b>código de 6 dígitos</b> + <b>QR Code</b> para conectar seu celular.
+    <div style="padding:14px;border-radius:14px;background:var(--inset);border:1px dashed var(--hairline);margin-bottom:12px;font-size:13px;color:var(--fg2)">
+      Toque em <b style="color:var(--fg)">▶ Ativar App Mobile</b> acima para ligar o servidor e gerar o <b style="color:var(--fg)">código de 6 dígitos</b> + <b style="color:var(--fg)">QR Code</b> para conectar seu celular.
     </div>`}
 
     <div class="row" style="padding:10px 0;border-top:1px solid var(--line,#ffffff14)">
@@ -2218,7 +2225,7 @@ function vMcp() {
   const mine = mcpList().map((x, i) => { const s = st(x.id); const c = (MCPCAT || []).find((k) => k.cat === x.cat) || {};
     return `<div class="group"><div class="row"><div class="lbl"><b>${logoHTML(x.cat, c.icon || '🔌')} ${esc(x.name)}</b><span>${tag(s)}</span>${s.status === 'ok' && s.tools.length ? `<details style="margin-top:6px"><summary style="cursor:pointer;opacity:.75;font-size:12.5px">Ver o que ele faz</summary><div style="font-size:12.5px;opacity:.75;margin-top:6px;line-height:1.5">${s.tools.slice(0, 40).map((t) => `• <b>${esc(t.name)}</b> ${esc(t.desc)}`).join('<br>')}</div></details>` : ''}</div>
       <div style="display:flex;gap:6px;flex-shrink:0"><button class="btn sm" data-mcp="toggle" data-i="${i}">${x.on === false ? 'Ligar' : 'Desligar'}</button><button class="btn sm red" data-mcp="del" data-i="${i}">Remover</button></div></div></div>`; }).join('');
-  const cat = (MCPCAT || []).map((c) => `<button class="opt" data-mcp="pick" data-cat="${c.cat}" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ${MCPF && MCPF.cat === c.cat ? 'var(--acc,#A855F7)' : '#ffffff1a'};background:${MCPF && MCPF.cat === c.cat ? '#A855F714' : 'transparent'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px"><b style="font-size:15px">${logoHTML(c.cat, c.icon)} ${esc(c.name)}${mcpList().some((x) => x.cat === c.cat) ? ' <span class="tag ok">✓ Adicionado</span>' : ''}</b><span style="opacity:.7;font-size:13px">${esc(c.desc)}</span></button>`).join('');
+  const cat = (MCPCAT || []).map((c) => `<button class="opt" data-mcp="pick" data-cat="${c.cat}" style="text-align:left;padding:14px 16px;border-radius:16px;border:1.5px solid ${MCPF && MCPF.cat === c.cat ? 'var(--fg)' : 'var(--line)'};background:${MCPF && MCPF.cat === c.cat ? 'var(--card2)' : 'var(--card)'};color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px"><b style="font-size:15px">${logoHTML(c.cat, c.icon)} ${esc(c.name)}${mcpList().some((x) => x.cat === c.cat) ? ' <span class="tag ok">✓ Adicionado</span>' : ''}</b><span style="color:var(--fg2);font-size:13px">${esc(c.desc)}</span></button>`).join('');
   return `<h1>Conexões</h1><div class="lead">Ligue o ${esc(name())} ao <b>App Mobile</b> (Android APK) e a outros apps pelo padrão <b>MCP</b>. Cada conexão dá funções novas para o ${esc(name())}, e você usa falando: <b>“anota no Notion…”</b>, <b>“quais issues abertas no GitHub?”</b>, <b>“liga a luz da sala”</b>.</div>
   ${mine ? `<h2>Suas conexões</h2>${mine}` : ''}
   <h2>Adicionar conexão</h2><div class="muted" style="font-size:12.5px;margin:-4px 0 10px">Lista aprovada pela equipe do ${esc(name())}: só conectores oficiais e conhecidos.</div>
@@ -2242,7 +2249,7 @@ function mcpForm() {
     if (c.needToken) fields += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${inp('mcptok', 'Token / chave', f.token, true)}</div>`;
     if (c.needFolder) fields += `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" data-mcp="folder">📁 Escolher pasta</button><span class="muted" style="font-size:13px">${esc(f.folder || 'Nenhuma pasta escolhida')}</span></div>`;
   }
-  return `<div class="group" style="margin-top:12px;border:1px solid var(--acc,#A855F7)"><div class="row" style="display:block"><div class="lbl" style="margin-bottom:10px"><b>${c.icon} Conectar ${esc(c.name)}</b>${c.how ? `<span>${esc(c.how)}</span>` : ''}${c.needNode ? '<span style="opacity:.7">Precisa do Node.js instalado no PC (nodejs.org).</span>' : ''}</div>${c.site ? `<div style="margin:0 0 10px"><button class="btn sm" data-mcp="site" data-url="${esc(c.site)}" style="background:#FF4F00;color:#fff;font-weight:700">↗ Abrir ${esc(c.site.replace(/^https:\/\/(www\.)?/, '').split('/')[0])}</button></div>` : ''}${fields}
+  return `<div class="group" style="margin-top:12px;border:1px solid var(--hairline)"><div class="row" style="display:block"><div class="lbl" style="margin-bottom:10px"><b>${c.icon} Conectar ${esc(c.name)}</b>${c.how ? `<span>${esc(c.how)}</span>` : ''}${c.needNode ? '<span style="color:var(--fg2)">Precisa do Node.js instalado no PC (nodejs.org).</span>' : ''}</div>${c.site ? `<div style="margin:0 0 10px"><button class="btn sm" data-mcp="site" data-url="${esc(c.site)}" style="background:#FF4F00;color:#fff;font-weight:700">↗ Abrir ${esc(c.site.replace(/^https:\/\/(www\.)?/, '').split('/')[0])}</button></div>` : ''}${fields}
     <div style="display:flex;gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap"><button class="btn pri sm" data-mcp="add"${f.busy ? ' disabled' : ''}>${f.busy ? '⏳ Conectando…' : 'Conectar e testar'}</button><button class="btn sm" data-mcp="cancel">Cancelar</button>${f.msg ? `<span class="${f.ok ? 'connected' : 'tag warn'}">${f.ok ? '<i>✓</i>' : ''}${esc(f.msg)}</span>` : ''}</div></div></div>`;
 }
 async function mcpClick(d) {
@@ -2362,7 +2369,7 @@ function vConta() {
   const row = (k, v) => `<div class="row"><div class="lbl"><b>${k}</b></div><span style="font-weight:600">${v}</span></div>`;
   return `<h1>Minha conta</h1><div class="lead">Sua foto, sua licença e a data da compra.</div>
   <div class="group"><div class="row" style="gap:18px">
-    <div style="width:84px;height:84px;border-radius:50%;background:var(--acc,#A855F7);color:#0b0b10;display:grid;place-items:center;font:800 34px/1 'Segoe UI',sans-serif;flex:none;overflow:hidden">${avatarHTML(ini, 84)}</div>
+    <div style="width:84px;height:84px;border-radius:50%;background:var(--btn-pri-bg);color:var(--btn-pri-fg);display:grid;place-items:center;font:800 34px/1 'Segoe UI',sans-serif;flex:none;overflow:hidden">${avatarHTML(ini, 84)}</div>
     <div class="lbl" style="flex:1"><b style="font-size:18px">${esc(nome)}</b><span>${esc(api.openBuild ? 'Sem validação de conta' : lic.email || (lic.legacy ? 'Licença liberada (antes das vendas)' : lic.key ? 'Ativado com chave' : 'Não ativado'))}</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="fotoperfil">${S.settings.avatar ? 'Trocar foto' : 'Colocar foto'}</button>${S.settings.avatar ? '<button class="btn sm" data-act="fototira">Tirar foto</button>' : ''}</div>
   </div></div>
@@ -2523,6 +2530,24 @@ function acctHTML(ini) {
   return semEmail + `<button class="acct" data-tab="conta" title="Minha conta \u00b7 ${esc(nome)} \u00b7 ${esc(sub)} \u00b7 Plano: ${plano}"><span class="avatar" style="overflow:hidden">${avatarHTML(ini, 32)}</span><span class="at"><b><span>${esc(nome)}</span><em class="plan${ativo ? '' : ' off'}">${plano}</em></b><span>${esc(sub)}</span></span></button>`;
 }
 // barra fina da esquerda (com a bolinha de novidade) e os bot\u00f5es da barra de cima: vers\u00e3o, n\u00edvel e conta
+function panelTheme() {
+  return S && S.settings && S.settings.panelTheme === 'light' ? 'light' : 'dark';
+}
+function syncMausbotTheme(mode) {
+  const m = mode || panelTheme();
+  const skin = m === 'light' ? 'daylight' : 'midnight';
+  const wv = document.getElementById('mausbotFrame');
+  if (wv && typeof wv.executeJavaScript === 'function') {
+    wv.executeJavaScript(`(function(){try{localStorage.setItem('omb-skin',${JSON.stringify(skin)});}catch{}try{document.documentElement.dataset.skin=${JSON.stringify(skin)};}catch{}})()`).catch(() => {});
+  }
+}
+function applyPanelTheme(mode) {
+  const m = mode || panelTheme();
+  const light = m === 'light';
+  document.documentElement.dataset.theme = m;
+  try { api.titlebar({ color: light ? '#ffffff' : '#141414', symbol: light ? '#0b0b0c' : '#f5f5f5' }); } catch { /* */ }
+  syncMausbotTheme(m);
+}
 function renderNav() {
   const cur = PARENT[tab] || tab; const upd = !!(UPD && UPD.available && UPD.latest);
   const dot = (k) => (k === 'suporte' && supNovo() ? '<i class="dot"></i>' : k === 'more' && upd ? '<i class="dot upd"></i>' : '');
@@ -2534,10 +2559,14 @@ function renderNav() {
   logo.innerHTML = kobi(40, 'idle', 'brand') + `<i class="st${wake ? ' on' : ''}"></i>`;
   logo.title = name() + ' \u00b7 ' + (wake ? `ouvindo "Ei, ${name()}"` : 'pronto');
   const ini = (S.settings.userName || name()).trim().charAt(0).toUpperCase() || 'K';
-  document.getElementById('chips').innerHTML = (!UPD ? '' : upd ? `<button class="tchip new" data-tab="upd" title="Tem vers\u00e3o nova do ${esc(name())}">Atualizar para ${esc(UPD.latest.version)}</button>` : `<button class="tchip" data-tab="upd" title="Atualiza\u00e7\u00f5es e novidades">Vers\u00e3o <b>${esc(UPD.current)}</b></button>`)
+  const pt = panelTheme();
+  const themeBtn = `<button class="tchip theme-pill" data-act="togglepaneltheme" title="Alternar entre modo escuro e claro">${pt === 'light' ? '🌙 Escuro' : '☀️ Claro'}</button>`;
+  document.getElementById('chips').innerHTML = themeBtn
+    + (!UPD ? '' : upd ? `<button class="tchip new" data-tab="upd" title="Tem vers\u00e3o nova do ${esc(name())}">Atualizar para ${esc(UPD.latest.version)}</button>` : `<button class="tchip" data-tab="upd" title="Atualiza\u00e7\u00f5es e novidades">Vers\u00e3o <b>${esc(UPD.current)}</b></button>`)
     + (XP ? `<span class="tchip" title="Complete tarefas, h\u00e1bitos e focos para o ${esc(name())} subir de n\u00edvel${XP.next > XP.xp ? ' \u00b7 faltam ' + (XP.next - XP.xp) + ' XP' : ''}">N\u00edvel ${XP.level} \u00b7 <b>${XP.xp} XP</b></span>` : '')
     + acctHTML(ini);
   document.documentElement.style.setProperty('--acc', S.settings.notchCfg.accent || '#A855F7');
+  applyPanelTheme(pt);
 }
 
 /* ---------- busca (Ctrl+K): acha uma tela ou uma configura\u00e7\u00e3o pelo nome ----------
@@ -2674,7 +2703,17 @@ async function sendChat(text) {
 
 /* ---------- eventos ---------- */
 // barra fina e botões da barra de cima (versão, avatar): trocam de tela
-for (const el of [document.querySelector('.rail'), document.getElementById('chips')]) el.addEventListener('click', (e) => { if (e.target.closest('[data-act="ativaremail"]')) { api.licenseOpen(); return; } const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); });
+for (const el of [document.querySelector('.rail'), document.getElementById('chips')]) el.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-act="togglepaneltheme"]')) {
+    const next = panelTheme() === 'light' ? 'dark' : 'light';
+    await setS('panelTheme', next);
+    applyPanelTheme(next);
+    render(true);
+    return;
+  }
+  if (e.target.closest('[data-act="ativaremail"]')) { api.licenseOpen(); return; }
+  const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab);
+});
 view.addEventListener('click', async (e) => {
   if (VOZOPEN && e.target.classList && e.target.classList.contains('vozmodal')) { VOZOPEN = false; return render(true); } // clicou fora do balão: fecha
   const lnk = e.target.closest('a[data-ext]'); if (lnk) { e.preventDefault(); api.openExternal(lnk.dataset.ext); return; }
@@ -2764,7 +2803,7 @@ view.addEventListener('click', async (e) => {
   if (d.set === 'voice.chime' && d.v === 'false') { await setS('voice.chime', false); return render(true); }
   if (d.set === 'voice.enterAnim' || d.set === 'voice.listenAnim') { const v = S.settings.voice || {}; try { api.notchCmd('animPreview', { enter: d.set === 'voice.enterAnim' ? d.v : v.enterAnim || 'padrao', listen: d.set === 'voice.listenAnim' ? d.v : v.listenAnim || 'padrao', color: v.listenColor || 'azul' }); } catch { /* */ } }
   if (d.set === 'voice.chimeStyle') { tocarSomChamado(d.v); if (S.settings.voice && S.settings.voice.chime === false) await setS('voice.chime', true); }
-  if (d.set) { await setS(d.set, d.v); if (d.set === 'voice.stt') STTW = undefined; if (d.set === 'ai.provider') await syncOmbBrain(); return render(true); } // (trocou o serviço de voz ou provedor: confere de novo)
+  if (d.set) { await setS(d.set, d.v); if (d.set === 'panelTheme') applyPanelTheme(d.v); if (d.set === 'voice.stt') STTW = undefined; if (d.set === 'ai.provider') await syncOmbBrain(); return render(true); } // (trocou o serviço de voz ou provedor: confere de novo)
   if (d.model) { await setS('ai.model', d.model); toast('Cérebro trocado'); return render(true); }
   if (d.pull) { pullingModel = d.pull; await setS('ai.model', d.pull); api.aiPull(d.pull); AI.pull = { busy: true, status: 'Começando…', pct: 0 }; return render(true); }
   if (d.cap) { capturing = d.cap; return render(true); }
@@ -3558,7 +3597,7 @@ setInterval(() => { if (tab === 'brain' && AI && (AI.pull.busy || AI.install.bus
   S = await api.getState(); CHAT = await api.getChat();
   try { KEYS = await api.aiKeys(); } catch { /* */ } // o Início já abre sabendo se a IA está conectada
   { const l0 = S.settings.license || {}; if (l0.id && !l0.legacy && api.contaGet) api.contaGet().then((r) => { if (r && !r.error) { CONTA = r; render(true); } }).catch(() => {}); } // plano certo no selo do topo (Mensal/Vitalício)
-  api.titlebar({ color: '#0b0b0f', symbol: '#ffffff' });
+  applyPanelTheme();
   go(tab); refreshAI(); loadVoices();
   api.xp().then((x) => { XP = x; renderNav(); }).catch(() => { /* */ });
   api.faceStatus().then((x) => { FST = FST || x; }).catch(() => { /* */ }); // para a busca achar as opções da Proteção com rosto
