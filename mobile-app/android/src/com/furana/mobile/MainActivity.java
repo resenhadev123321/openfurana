@@ -49,11 +49,11 @@ public class MainActivity extends Activity {
 
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        w.setStatusBarColor(Color.parseColor("#09090D"));
-        w.setNavigationBarColor(Color.parseColor("#09090D"));
+        w.setStatusBarColor(Color.parseColor("#141414"));
+        w.setNavigationBarColor(Color.parseColor("#141414"));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#09090D"));
+        webView.setBackgroundColor(Color.parseColor("#141414"));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(webView);
 
@@ -247,8 +247,8 @@ public class MainActivity extends Activity {
         public void setStatusBarLight(final boolean light) {
             runOnUiThread(() -> {
                 Window w = getWindow();
-                w.setStatusBarColor(Color.parseColor(light ? "#F4F5FA" : "#09090D"));
-                w.setNavigationBarColor(Color.parseColor(light ? "#F4F5FA" : "#09090D"));
+                w.setStatusBarColor(Color.parseColor(light ? "#FFFFFF" : "#141414"));
+                w.setNavigationBarColor(Color.parseColor(light ? "#FFFFFF" : "#141414"));
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     WindowInsetsController ctl = w.getInsetsController();
                     if (ctl != null) {

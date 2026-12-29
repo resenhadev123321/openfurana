@@ -1,11 +1,10 @@
 /* ==========================================================================
-   FURANA MOBILE — App Controller
+   FURANA MOBILE — OpenMausBot / Muse AI Modern Controller
+   - Clean Light (Daylight) & Dark (Midnight) Theme Toggle ONLY
    - Verification Gate (6-digit OTP + Camera QR Scanner via jsQR)
    - LAN <-> Cloudflare Remote Tunnel Auto-Failover
    - Multi-Agent OpenMausBot Chat + Voice (Groq Whisper) + PC File Transfer
-   - "Meu PC" Remote Desktop (Direct Touch / Virtual Trackpad, Pinch Zoom 1x-5x,
-     Native Keyboard + Special Keys, Immersive Fullscreen, Quick PC Controls)
-   - Awwwards / Moderno Clean Live Customization Studio
+   - "Meu PC" Remote Desktop (Touch / Trackpad, Pinch Zoom 1x-5x, Keyboard, Fullscreen)
    ========================================================================== */
 'use strict';
 
@@ -16,439 +15,51 @@
 
   const Android = window.FuranaAndroid || null;
   const STORE_CONN = 'furana_mobile_conn_v1';
-  const STORE_THEME = 'furana_mobile_theme_v1';
+  const STORE_MODE = 'furana_mobile_mode_v2';
 
-  /* ==================== 1. THEME & DESIGN ENGINE ==================== */
-  const PRESETS = [
-    {
-      id: 'moderno-clean',
-      name: 'Moderno Clean',
-      tag: 'Linear / Apple · Padrão',
-      swatch: 'linear-gradient(135deg,#09090D,#8B5CF6)',
-      cfg: {
-        style: 'moderno', mode: 'dark', bgType: 'gradient',
-        accent: '#8B5CF6', bg1: '#09090D', bg2: '#151226',
-        userBg: '#7C3AED', botBg: '#161622', text: '#F4F4F8',
-        glass: 18, surfaceOp: 74, radius: 18, fontSize: 15,
-        bubble: 'glass', font: 'sans', density: 'normal', grain: true,
-      },
-    },
-    {
-      id: 'awwwards-editorial',
-      name: 'Awwwards Editorial',
-      tag: 'Aurora · Serif · Alto Contraste',
-      swatch: 'linear-gradient(135deg,#0B0A0F,#E8C58E)',
-      cfg: {
-        style: 'awwwards', mode: 'dark', bgType: 'aurora',
-        accent: '#E8C58E', bg1: '#0B0A0F', bg2: '#221B2E',
-        userBg: '#B8925A', botBg: '#15131D', text: '#FAF6EE',
-        glass: 24, surfaceOp: 62, radius: 14, fontSize: 15,
-        bubble: 'editorial', font: 'sans', density: 'relaxed', grain: true,
-      },
-    },
-    {
-      id: 'awwwards-kinetic',
-      name: 'Kinetic Neon',
-      tag: 'Cyber Editorial · Grade',
-      swatch: 'linear-gradient(135deg,#05060A,#22D3EE)',
-      cfg: {
-        style: 'kinetic', mode: 'dark', bgType: 'grid',
-        accent: '#22D3EE', bg1: '#05060A', bg2: '#0B1A24',
-        userBg: '#0891B2', botBg: '#0B1018', text: '#E6FAFF',
-        glass: 12, surfaceOp: 78, radius: 6, fontSize: 14,
-        bubble: 'outline', font: 'mono', density: 'compact', grain: true,
-      },
-    },
-    {
-      id: 'moderno-claro',
-      name: 'Moderno Claro',
-      tag: 'Porcelana · Minimalista',
-      swatch: 'linear-gradient(135deg,#F4F5FA,#2563EB)',
-      cfg: {
-        style: 'moderno', mode: 'light', bgType: 'gradient',
-        accent: '#2563EB', bg1: '#F4F5FA', bg2: '#E3ECFF',
-        userBg: '#2563EB', botBg: '#FFFFFF', text: '#111322',
-        glass: 20, surfaceOp: 82, radius: 18, fontSize: 15,
-        bubble: 'glass', font: 'sans', density: 'normal', grain: false,
-      },
-    },
-    {
-      id: 'awwwards-velvet',
-      name: 'Awwwards Velvet',
-      tag: 'Aurora Rosa · Luxo',
-      swatch: 'linear-gradient(135deg,#0F0614,#F43F5E)',
-      cfg: {
-        style: 'awwwards', mode: 'dark', bgType: 'aurora',
-        accent: '#F43F5E', bg1: '#0F0614', bg2: '#2B0D24',
-        userBg: '#E11D48', botBg: '#1C0E22', text: '#FFF1F4',
-        glass: 22, surfaceOp: 66, radius: 22, fontSize: 15,
-        bubble: 'glass', font: 'sans', density: 'normal', grain: true,
-      },
-    },
-    {
-      id: 'terminal-noir',
-      name: 'Terminal Noir',
-      tag: 'Hacker · Esmeralda',
-      swatch: 'linear-gradient(135deg,#070B09,#10B981)',
-      cfg: {
-        style: 'kinetic', mode: 'dark', bgType: 'grid',
-        accent: '#10B981', bg1: '#070B09', bg2: '#0B1F17',
-        userBg: '#059669', botBg: '#0D1512', text: '#E6FFF4',
-        glass: 10, surfaceOp: 84, radius: 8, fontSize: 14,
-        bubble: 'solid', font: 'mono', density: 'compact', grain: false,
-      },
-    },
-  ];
+  /* ==================== 1. LIGHT / DARK THEME ONLY ==================== */
+  let themeMode = loadThemeMode();
 
-  const ACCENT_SWATCHES = ['#8B5CF6', '#38BDF8', '#22D3EE', '#10B981', '#F43F5E', '#F59E0B', '#E8C58E', '#EC4899', '#2563EB', '#FFFFFF'];
-
-  const DEFAULT_THEME = {
-    preset: 'moderno-clean',
-    ...PRESETS[0].cfg,
-    photoData: '',
-    bgBlur: 8,
-    bgDim: 55,
-  };
-
-  let theme = loadTheme();
-
-  function loadTheme() {
+  function loadThemeMode() {
     try {
-      const raw = localStorage.getItem(STORE_THEME);
-      if (raw) return { ...DEFAULT_THEME, ...JSON.parse(raw) };
+      const saved = localStorage.getItem(STORE_MODE);
+      if (saved === 'light' || saved === 'dark') return saved;
     } catch { /* ignore */ }
-    return { ...DEFAULT_THEME };
+    return 'dark';
   }
 
-  function saveTheme() {
-    try { localStorage.setItem(STORE_THEME, JSON.stringify(theme)); } catch { /* quota */ }
-  }
+  function applyThemeMode(mode, save = true) {
+    themeMode = mode === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = themeMode;
 
-  function hexToRgb(hex) {
-    const h = String(hex || '#8B5CF6').replace('#', '').trim();
-    const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.padEnd(6, '0');
-    const n = parseInt(full.slice(0, 6), 16);
-    return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
-  }
+    // Sync Sun/Moon icons on gate + header toggle buttons
+    const isLight = themeMode === 'light';
+    qsa('.theme-icon-sun').forEach((el) => el.classList.toggle('hidden', isLight));
+    qsa('.theme-icon-moon').forEach((el) => el.classList.toggle('hidden', !isLight));
+    qsa('[data-mode-pick]').forEach((b) => b.classList.toggle('active', b.dataset.modePick === themeMode));
 
-  function contrastFg(hex) {
-    const [r, g, b] = hexToRgb(hex).split(',').map((v) => Number(v.trim()));
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return lum > 0.64 ? '#0B0B12' : '#FFFFFF';
-  }
-
-  function applyTheme(save = true) {
-    const root = document.documentElement;
-    root.dataset.style = theme.style || 'moderno';
-    root.dataset.mode = theme.mode || 'dark';
-    root.dataset.bubble = theme.bubble || 'glass';
-    root.dataset.font = theme.font || 'sans';
-    root.dataset.density = theme.density || 'normal';
-
-    const s = root.style;
-    s.setProperty('--accent', theme.accent);
-    s.setProperty('--accent-rgb', hexToRgb(theme.accent));
-    s.setProperty('--bg1', theme.bg1);
-    s.setProperty('--bg2', theme.bg2);
-    s.setProperty('--user-bg', theme.userBg);
-    s.setProperty('--user-fg', contrastFg(theme.userBg));
-    s.setProperty('--bot-bg', theme.botBg);
-    s.setProperty('--fg', theme.text);
-    s.setProperty('--glass-blur', `${theme.glass}px`);
-    s.setProperty('--surface-op', String((theme.surfaceOp || 72) / 100));
-    s.setProperty('--radius', `${theme.radius}px`);
-    s.setProperty('--radius-sm', `${Math.max(4, Math.round(theme.radius * 0.62))}px`);
-    s.setProperty('--font-size', `${theme.fontSize}px`);
-    s.setProperty('--bg-blur', `${theme.bgBlur}px`);
-    s.setProperty('--bg-dim', String((theme.bgDim || 55) / 100));
-
-    // Photo background
-    const photoEl = $('bgPhoto');
-    if (theme.bgType === 'photo' && theme.photoData) {
-      photoEl.style.backgroundImage = `url("${theme.photoData}")`;
-      photoEl.classList.add('active');
-    } else {
-      photoEl.classList.remove('active');
-    }
-
-    // Grid & Grain
-    $('bgGrid').classList.toggle('active', theme.bgType === 'grid');
-    $('bgGrain').classList.toggle('off', !theme.grain);
-
-    // Status bar theme color
     const meta = qs('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme.bg1);
+    if (meta) meta.setAttribute('content', isLight ? '#ffffff' : '#141414');
     if (Android && Android.setStatusBarLight) {
-      try { Android.setStatusBarLight(theme.mode === 'light'); } catch { /* */ }
+      try { Android.setStatusBarLight(isLight); } catch { /* */ }
     }
-
-    syncStudioInputs();
-    if (save) saveTheme();
+    if (save) {
+      try { localStorage.setItem(STORE_MODE, themeMode); } catch { /* */ }
+    }
   }
 
-  /* Procedural 60fps Aurora / Gradient Canvas */
-  let auroraRaf = 0;
-  function startBgCanvas() {
-    const canvas = $('bgCanvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    let w = 0, h = 0;
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      w = canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
-      h = canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
-    };
-    resize();
-    window.addEventListener('resize', resize);
-
-    let t = 0;
-    const draw = () => {
-      auroraRaf = requestAnimationFrame(draw);
-      if (document.hidden || document.body.classList.contains('pc-fullscreen')) return;
-
-      if (theme.bgType === 'photo' && theme.photoData) {
-        ctx.clearRect(0, 0, w, h);
-        return;
-      }
-
-      if (theme.bgType === 'solid') {
-        ctx.fillStyle = theme.bg1;
-        ctx.fillRect(0, 0, w, h);
-        return;
-      }
-
-      const g = ctx.createLinearGradient(0, 0, w * 0.85, h);
-      g.addColorStop(0, theme.bg1);
-      g.addColorStop(1, theme.bg2);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-
-      if (theme.bgType === 'aurora') {
-        t += 0.008;
-        const blobs = [
-          { x: 0.25 + Math.sin(t * 0.9) * 0.22, y: 0.22 + Math.cos(t * 0.7) * 0.16, r: 0.56, col: `rgba(${hexToRgb(theme.accent)}, 0.30)` },
-          { x: 0.78 + Math.cos(t * 0.65) * 0.18, y: 0.62 + Math.sin(t * 0.8) * 0.2, r: 0.52, col: `rgba(56, 189, 248, ${theme.mode === 'light' ? 0.18 : 0.22})` },
-          { x: 0.5 + Math.sin(t * 0.5) * 0.25, y: 0.88 + Math.cos(t * 0.6) * 0.1, r: 0.48, col: `rgba(${hexToRgb(theme.userBg)}, 0.22)` },
-        ];
-        for (const b of blobs) {
-          const rad = Math.max(w, h) * b.r;
-          const rg = ctx.createRadialGradient(w * b.x, h * b.y, 0, w * b.x, h * b.y, rad);
-          rg.addColorStop(0, b.col);
-          rg.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = rg;
-          ctx.fillRect(0, 0, w, h);
-        }
-      } else if (theme.bgType === 'grid') {
-        const rg = ctx.createRadialGradient(w * 0.5, h * 0.12, 0, w * 0.5, h * 0.12, Math.max(w, h) * 0.6);
-        rg.addColorStop(0, `rgba(${hexToRgb(theme.accent)}, 0.16)`);
-        rg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = rg;
-        ctx.fillRect(0, 0, w, h);
-      }
-    };
-    draw();
-  }
-
-  function initStudioUI() {
-    // Presets
-    const pg = $('presetGrid');
-    pg.innerHTML = PRESETS.map((p) => `
-      <button class="preset-card" data-preset="${p.id}" type="button">
-        <div class="preset-swatch" style="background:${p.swatch}"></div>
-        <div class="preset-name">${p.name}</div>
-        <div class="preset-tag">${p.tag}</div>
-      </button>
-    `).join('');
-    pg.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-preset]');
-      if (!btn) return;
-      const p = PRESETS.find((x) => x.id === btn.dataset.preset);
-      if (!p) return;
-      theme = { ...theme, ...p.cfg, preset: p.id };
-      applyTheme();
-      toast(`Preset "${p.name}" aplicado ✨`);
-      haptic(12);
-    });
-
-    // Swatches
-    const sw = $('accentSwatches');
-    sw.innerHTML = ACCENT_SWATCHES.map((c) => `<button class="swatch" data-swatch="${c}" style="background:${c}" type="button" aria-label="Cor ${c}"></button>`).join('');
-    sw.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-swatch]');
-      if (!btn) return;
-      theme.accent = btn.dataset.swatch;
-      theme.userBg = btn.dataset.swatch === '#FFFFFF' ? '#2563EB' : btn.dataset.swatch;
-      theme.preset = 'custom';
-      applyTheme();
+  function initThemeControls() {
+    const toggle = () => {
+      applyThemeMode(themeMode === 'dark' ? 'light' : 'dark', true);
       haptic(8);
-    });
-
-    // Segmented controls & pills
-    $('segStyle').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-style-pick]');
-      if (!b) return;
-      theme.style = b.dataset.stylePick;
-      theme.preset = 'custom';
-      if (theme.style === 'awwwards' && theme.bgType === 'solid') theme.bgType = 'aurora';
-      if (theme.style === 'kinetic') { theme.bgType = 'grid'; theme.radius = 6; }
-      applyTheme();
-    });
+    };
+    $('btnGateThemeToggle').addEventListener('click', toggle);
+    $('btnHeaderThemeToggle').addEventListener('click', toggle);
     $('segMode').addEventListener('click', (e) => {
       const b = e.target.closest('[data-mode-pick]');
       if (!b) return;
-      theme.mode = b.dataset.modePick;
-      if (theme.mode === 'light') {
-        theme.bg1 = '#F4F5FA'; theme.bg2 = '#E3ECFF'; theme.botBg = '#FFFFFF'; theme.text = '#111322';
-      } else {
-        theme.bg1 = '#09090D'; theme.bg2 = '#151226'; theme.botBg = '#161622'; theme.text = '#F4F4F8';
-      }
-      theme.preset = 'custom';
-      applyTheme();
-    });
-    $('bgTypeGrid').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-bg-type]');
-      if (!b) return;
-      theme.bgType = b.dataset.bgType;
-      theme.preset = 'custom';
-      applyTheme();
-    });
-    $('bubbleGrid').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-bubble-pick]');
-      if (!b) return;
-      theme.bubble = b.dataset.bubblePick;
-      theme.preset = 'custom';
-      applyTheme();
-    });
-    $('fontGrid').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-font-pick]');
-      if (!b) return;
-      theme.font = b.dataset.fontPick;
-      theme.preset = 'custom';
-      applyTheme();
-    });
-    $('segDensity').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-density-pick]');
-      if (!b) return;
-      theme.density = b.dataset.densityPick;
-      applyTheme();
-    });
-
-    // Color pickers
-    const bindCol = (id, key) => $(id).addEventListener('input', (e) => { theme[key] = e.target.value; theme.preset = 'custom'; applyTheme(); });
-    bindCol('colAccent', 'accent');
-    bindCol('colBg1', 'bg1');
-    bindCol('colBg2', 'bg2');
-    bindCol('colUser', 'userBg');
-    bindCol('colBot', 'botBg');
-    bindCol('colText', 'text');
-
-    // Sliders
-    const bindRng = (id, key) => $(id).addEventListener('input', (e) => { theme[key] = Number(e.target.value); applyTheme(); });
-    bindRng('rngGlass', 'glass');
-    bindRng('rngSurfaceOp', 'surfaceOp');
-    bindRng('rngRadius', 'radius');
-    bindRng('rngFontSize', 'fontSize');
-    bindRng('rngBgBlur', 'bgBlur');
-    bindRng('rngBgDim', 'bgDim');
-
-    $('chkGrain').addEventListener('change', (e) => { theme.grain = e.target.checked; applyTheme(); });
-
-    // Photo Wallpaper Picker (compresses to <= 1280px JPEG so localStorage handles it smoothly)
-    $('btnPickBgPhoto').addEventListener('click', () => $('bgPhotoInput').click());
-    $('bgPhotoInput').addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      try {
-        const dataUrl = await compressImageFile(file, 1280, 0.78);
-        theme.photoData = dataUrl;
-        theme.bgType = 'photo';
-        applyTheme();
-        toast('Foto de fundo aplicada 🖼️');
-      } catch {
-        toast('Não consegui carregar essa imagem.');
-      }
-      e.target.value = '';
-    });
-    $('btnClearBgPhoto').addEventListener('click', () => {
-      theme.photoData = '';
-      if (theme.bgType === 'photo') theme.bgType = 'gradient';
-      applyTheme();
-      toast('Foto removida');
-    });
-
-    $('btnExportTheme').addEventListener('click', () => {
-      const clean = { ...theme, photoData: theme.photoData ? '(foto local)' : '' };
-      copyToClipboard(JSON.stringify(clean, null, 2));
-      toast('JSON do tema copiado 📋');
-    });
-    $('btnResetTheme').addEventListener('click', () => {
-      theme = { ...DEFAULT_THEME };
-      applyTheme();
-      toast('Visual restaurado para Moderno Clean');
-    });
-  }
-
-  function syncStudioInputs() {
-    qsa('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === theme.preset));
-    qsa('[data-style-pick]').forEach((b) => b.classList.toggle('active', b.dataset.stylePick === theme.style));
-    qsa('[data-mode-pick]').forEach((b) => b.classList.toggle('active', b.dataset.modePick === theme.mode));
-    qsa('[data-bg-type]').forEach((b) => b.classList.toggle('active', b.dataset.bgType === theme.bgType));
-    qsa('[data-bubble-pick]').forEach((b) => b.classList.toggle('active', b.dataset.bubblePick === theme.bubble));
-    qsa('[data-font-pick]').forEach((b) => b.classList.toggle('active', b.dataset.fontPick === theme.font));
-    qsa('[data-density-pick]').forEach((b) => b.classList.toggle('active', b.dataset.densityPick === theme.density));
-    qsa('[data-swatch]').forEach((b) => b.classList.toggle('active', b.dataset.swatch.toLowerCase() === String(theme.accent).toLowerCase()));
-
-    $('photoControls').classList.toggle('hidden', theme.bgType !== 'photo');
-    $('colAccent').value = toHex6(theme.accent);
-    $('colBg1').value = toHex6(theme.bg1);
-    $('colBg2').value = toHex6(theme.bg2);
-    $('colUser').value = toHex6(theme.userBg);
-    $('colBot').value = toHex6(theme.botBg);
-    $('colText').value = toHex6(theme.text);
-
-    $('rngGlass').value = theme.glass;
-    $('lblGlass').textContent = `${theme.glass}px`;
-    $('rngSurfaceOp').value = theme.surfaceOp;
-    $('lblSurfaceOp').textContent = `${theme.surfaceOp}%`;
-    $('rngRadius').value = theme.radius;
-    $('lblRadius').textContent = `${theme.radius}px`;
-    $('rngFontSize').value = theme.fontSize;
-    $('lblFontSize').textContent = `${theme.fontSize}px`;
-    $('rngBgBlur').value = theme.bgBlur;
-    $('lblBgBlur').textContent = `${theme.bgBlur}px`;
-    $('rngBgDim').value = theme.bgDim;
-    $('lblBgDim').textContent = `${theme.bgDim}%`;
-    $('chkGrain').checked = !!theme.grain;
-
-    const pObj = PRESETS.find((p) => p.id === theme.preset);
-    $('previewBadge').textContent = pObj ? pObj.name : (theme.style === 'awwwards' ? 'Awwwards Custom' : theme.style === 'kinetic' ? 'Kinetic Custom' : 'Moderno Custom');
-  }
-
-  function toHex6(c) {
-    const s = String(c || '#8B5CF6').trim();
-    if (/^#[0-9a-fA-F]{6}$/.test(s)) return s;
-    if (/^#[0-9a-fA-F]{3}$/.test(s)) return '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
-    return '#8B5CF6';
-  }
-
-  function compressImageFile(file, maxSide, quality) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = reject;
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = reject;
-        img.onload = () => {
-          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-          const c = document.createElement('canvas');
-          c.width = Math.max(1, Math.round(img.width * scale));
-          c.height = Math.max(1, Math.round(img.height * scale));
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          resolve(c.toDataURL('image/jpeg', quality));
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+      applyThemeMode(b.dataset.modePick, true);
+      haptic(8);
     });
   }
 
@@ -504,7 +115,6 @@
     if (!force && activeBaseUrl) return activeBaseUrl;
     const lan = normalizeUrl(conn.lanUrl);
     const rem = normalizeUrl(conn.remoteUrl);
-    // Try LAN first (fast timeout), fallback to Cloudflare Tunnel
     if (lan) {
       const p = await probeUrl(lan, 2000);
       if (p) {
@@ -539,8 +149,7 @@
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs || 15000);
       try {
-        const res = await fetch(`${b}${endpoint}`, { ...opts, headers, signal: ctrl.signal });
-        return res;
+        return await fetch(`${b}${endpoint}`, { ...opts, headers, signal: ctrl.signal });
       } finally { clearTimeout(timer); }
     };
 
@@ -552,7 +161,6 @@
       }
       return res;
     } catch (err) {
-      // Auto-failover to alternate URL (LAN <-> Remote)
       const alt = base === normalizeUrl(conn.lanUrl) ? normalizeUrl(conn.remoteUrl) : normalizeUrl(conn.lanUrl);
       if (alt && alt !== base) {
         const res2 = await doReq(alt);
@@ -582,10 +190,10 @@
     dot.className = 'status-dot ' + (activeRoute === 'lan' ? 'lan' : activeRoute === 'remote' ? 'remote' : 'off');
     if (activeRoute === 'lan') txt.textContent = `Wi-Fi Local · ${lastPingMs}ms`;
     else if (activeRoute === 'remote') txt.textContent = `Túnel Remoto · ${lastPingMs}ms`;
-    else txt.textContent = 'Offline · tentando reconectar';
+    else txt.textContent = 'Offline · reconectando';
 
     $('infoPc').textContent = conn.pcName || 'PC Furana';
-    $('infoRoute').textContent = activeRoute === 'lan' ? 'Wi-Fi Local (LAN)' : activeRoute === 'remote' ? 'Cloudflare Tunnel (4G/5G)' : 'Desconectado';
+    $('infoRoute').textContent = activeRoute === 'lan' ? 'Wi-Fi Local (LAN)' : activeRoute === 'remote' ? 'Cloudflare Tunnel' : 'Desconectado';
     $('infoPing').textContent = lastPingMs ? `${lastPingMs} ms` : '—';
     $('infoDev').textContent = conn.deviceName || deviceNameGuess();
     $('cfgLanUrl').value = conn.lanUrl || '';
@@ -632,7 +240,6 @@
       });
     });
 
-    // If opened directly from PC HTTP server (browser mode), prefill origin
     if (/^https?:/i.test(location.protocol) && !conn.lanUrl) {
       $('inpHostUrl').value = location.origin;
     } else if (conn.lanUrl || conn.remoteUrl) {
@@ -643,13 +250,6 @@
     $('btnPair').addEventListener('click', doPair);
     $('btnScanQr').addEventListener('click', openQrScanner);
     $('btnCloseQr').addEventListener('click', closeQrScanner);
-    $('btnGateTheme').addEventListener('click', () => {
-      // Allow testing/customizing visual theme straight from the login screen too
-      $('gateView').classList.add('hidden');
-      $('appShell').classList.remove('hidden');
-      switchTab('visual');
-      toast('Personalize e toque em Conexão ou voltar para parear 🎨');
-    });
   }
 
   function fillOtp(digits) {
@@ -695,10 +295,10 @@
 
     const btn = $('btnPair');
     btn.disabled = true;
-    $('btnPairTxt').textContent = 'Verificando código…';
+    $('btnPairTxt').textContent = 'Verificando…';
 
     const targets = [hostUrl, remoteUrl].filter(Boolean);
-    let lastErr = 'Não consegui alcançar o PC. Confira se o App Mobile está ativado no PC e se o endereço está certo.';
+    let lastErr = 'Não consegui alcançar o PC. Confira se o App Mobile está ativo no PC.';
 
     try {
       for (const target of targets) {
@@ -732,13 +332,13 @@
             return;
           }
           if (data.error) lastErr = data.error;
-        } catch { /* try next target */ }
+        } catch { /* next target */ }
       }
       errEl.textContent = lastErr;
       errEl.classList.remove('hidden');
     } finally {
       btn.disabled = false;
-      $('btnPairTxt').textContent = 'Verificar e Conectar';
+      $('btnPairTxt').textContent = 'Conectar';
     }
   }
 
@@ -755,8 +355,8 @@
       await video.play();
       $('qrStatus').textContent = 'Aponte para o QR Code em Conexões → App Mobile no PC.';
       scanQrLoop();
-    } catch (e) {
-      $('qrStatus').textContent = 'Sem acesso à câmera. Permita a câmera nas configurações ou digite o código manualmente.';
+    } catch {
+      $('qrStatus').textContent = 'Sem acesso à câmera. Permita a câmera ou digite o código manualmente.';
     }
   }
 
@@ -803,23 +403,22 @@
         if (data.remote) $('inpRemoteUrl').value = data.remote;
         if (data.code) fillOtp(data.code);
         showGate();
-        toast('QR lido! Conectando automaticamente…');
+        toast('QR lido! Conectando…');
         haptic(20);
         setTimeout(doPair, 250);
         return;
       }
-    } catch { /* fallback plain URL */ }
+    } catch { /* plain URL */ }
     if (/^https?:\/\//i.test(raw)) {
       $('inpHostUrl').value = raw;
       toast('Endereço preenchido via QR. Digite o código de 6 dígitos.');
     } else {
-      toast('QR Code não é da Furana.');
+      toast('QR Code não reconhecido.');
     }
   }
 
   /* ==================== 4. NAVIGATION & SHELL ==================== */
   let currentTab = 'chat';
-  const TAB_INDEX = { chat: '01', pc: '02', visual: '03', conn: '04' };
 
   function enterApp() {
     $('gateView').classList.add('hidden');
@@ -835,7 +434,6 @@
     currentTab = name;
     qsa('.tab-panel').forEach((el) => el.classList.toggle('active', el.dataset.tab === name));
     qsa('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.go === name));
-    $('hdrStyleTag').textContent = TAB_INDEX[name] || '01';
 
     if (name === 'pc') {
       startScreenStream();
@@ -853,10 +451,7 @@
   function initNavUI() {
     qsa('.nav-btn').forEach((b) => {
       b.addEventListener('click', () => {
-        if (!conn.token && b.dataset.go !== 'visual') {
-          showGate();
-          return;
-        }
+        if (!conn.token) { showGate(); return; }
         switchTab(b.dataset.go);
         haptic(6);
       });
@@ -871,13 +466,12 @@
       } else if (currentTab === 'pc') {
         await loadPcStatus();
         await loadPcApps();
-        toast('Status do PC atualizado ✓');
+        toast('PC atualizado ✓');
       } else {
         await testConnection();
       }
     });
 
-    // Connection tab controls
     $('btnTestConn').addEventListener('click', testConnection);
     $('btnRepairQr').addEventListener('click', openQrScanner);
     $('btnSaveUrls').addEventListener('click', async () => {
@@ -910,7 +504,7 @@
         updateConnBadges();
         toast(`Conectado (${activeRoute === 'lan' ? 'Wi-Fi' : 'Remoto'} · ${lastPingMs}ms) ✓`);
       }
-    } catch (e) {
+    } catch {
       toast('Não foi possível conectar agora.');
     }
   }
@@ -919,7 +513,7 @@
   let agents = [];
   let selectedBotId = '';
   let lastMsgSig = '';
-  let pendingAttachments = []; // [{ name, path, size }]
+  let pendingAttachments = [];
   let chatPollTimer = null;
   let mediaRecorder = null;
   let voiceChunks = [];
@@ -927,8 +521,8 @@
   let voiceTickTimer = null;
 
   const AGENT_COLORS = {
-    purple: '#A855F7', blue: '#38BDF8', red: '#EF4444', green: '#10B981',
-    amber: '#F59E0B', orange: '#F97316', pink: '#EC4899', teal: '#14B8A6',
+    purple: '#8057c8', blue: '#2573e4', red: '#d63f47', green: '#00884e',
+    amber: '#b65f15', orange: '#b65f15', pink: '#d3397d', teal: '#018577',
   };
 
   async function refreshSessionAndAgents() {
@@ -958,12 +552,12 @@
   function renderAgentStrip() {
     const strip = $('agentStrip');
     if (!agents.length) {
-      strip.innerHTML = `<button class="agent-pill active" type="button"><span class="agent-dot"></span><span>${esc(conn.assistantName || 'Furana')}</span></button>`;
+      strip.innerHTML = `<button class="agent-pill active" type="button"><span class="agent-dot" style="background:#38d591"></span><span>${esc(conn.assistantName || 'Furana')}</span></button>`;
       return;
     }
     strip.innerHTML = agents.map((a) => {
       const active = a.id === selectedBotId ? 'active' : '';
-      const dotCol = AGENT_COLORS[a.color] || 'var(--accent)';
+      const dotCol = AGENT_COLORS[a.color] || '#1084fe';
       return `<button class="agent-pill ${active}" data-bot="${esc(a.id)}" type="button">
         ${a.busy ? '<span class="agent-spin"></span>' : `<span class="agent-dot" style="background:${dotCol}"></span>`}
         <span>${esc(a.name)}</span>
@@ -983,6 +577,11 @@
     if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
   }
 
+  function activeBotName() {
+    const a = agents.find((x) => x.id === selectedBotId);
+    return (a && a.name) || conn.assistantName || 'Furana';
+  }
+
   async function pollMessages(forceRender) {
     if (!conn.token) return;
     try {
@@ -990,7 +589,6 @@
       const data = await apiJson(`/api/mobile/messages${q}`);
       if (!data || !data.ok) return;
 
-      // Update busy banner
       const busy = !!data.busy;
       const banner = $('busyBanner');
       if (busy) {
@@ -999,13 +597,12 @@
           ? `${bName} delegando para a equipe…`
           : data.lastActivity
             ? `${bName}: ${data.lastActivity}`
-            : `${bName} processando…`;
+            : `${bName} respondendo…`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
       }
 
-      // Sync agent header title & busy pill
       if (data.bot) {
         const ag = agents.find((a) => a.id === data.bot.id);
         if (ag && ag.busy !== busy) {
@@ -1034,10 +631,13 @@
       return;
     }
     const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 110;
+    const bName = activeBotName();
     const html = msgs.map((m) => {
       const cls = m.role === 'user' ? 'user' : 'bot';
       const time = m.at ? new Date(m.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+      const head = cls === 'bot' ? `<div class="bot-meta"><img src="furana-icon.png" alt="" /><span>${esc(bName)}</span></div>` : '';
       return `<div class="msg-row ${cls}">
+        ${head}
         <div class="bubble ${cls}">${renderMarkdown(m.text)}</div>
         ${time ? `<div class="msg-time">${time}</div>` : ''}
       </div>`;
@@ -1057,7 +657,6 @@
       haptic(8);
     });
 
-    // Quick prompt chips
     $('chatFeed').addEventListener('click', (e) => {
       const chip = e.target.closest('[data-prompt]');
       if (chip) {
@@ -1074,7 +673,6 @@
       }
     });
 
-    // Auto-grow textarea
     const inp = $('chatInput');
     inp.addEventListener('input', () => {
       inp.style.height = 'auto';
@@ -1088,14 +686,11 @@
     });
     $('btnSend').addEventListener('click', sendMessage);
 
-    // File attachments
     $('btnAttach').addEventListener('click', () => $('fileInput').click());
     $('fileInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       e.target.value = '';
-      for (const f of files) {
-        await uploadAttachment(f);
-      }
+      for (const f of files) await uploadAttachment(f);
     });
     $('attachPreview').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-rm-att]');
@@ -1104,12 +699,10 @@
       renderAttachments();
     });
 
-    // Voice recording
     $('btnMic').addEventListener('click', startVoiceRecording);
     $('btnVoiceCancel').addEventListener('click', () => stopVoiceRecording(false));
     $('btnVoiceSend').addEventListener('click', () => stopVoiceRecording(true));
 
-    // PC File Browser modal
     $('btnOpenFiles').addEventListener('click', () => openFilesModal('mobile'));
     $('btnCloseFiles').addEventListener('click', () => $('filesModal').classList.add('hidden'));
     $('filesTabs').addEventListener('click', (e) => {
@@ -1121,7 +714,7 @@
   }
 
   async function uploadAttachment(file) {
-    toast(`Enviando "${file.name}" pro PC…`);
+    toast(`Enviando "${file.name}"…`);
     try {
       const buf = await file.arrayBuffer();
       const res = await apiFetch(`/api/mobile/upload?name=${encodeURIComponent(file.name)}`, {
@@ -1168,7 +761,6 @@
     renderAttachments();
     haptic(10);
 
-    // Optimistic local bubble
     const feed = $('chatFeed');
     const empty = $('emptyChat');
     if (empty) empty.classList.add('hidden');
@@ -1190,13 +782,13 @@
         return;
       }
       if (data.queued) {
-        $('busyText').textContent = `${data.botName || 'Furana'} pensando…`;
+        $('busyText').textContent = `${data.botName || 'Furana'} respondendo…`;
         $('busyBanner').classList.remove('hidden');
         setTimeout(() => pollMessages(true), 600);
       } else if (data.reply) {
         const botDiv = document.createElement('div');
         botDiv.className = 'msg-row bot';
-        botDiv.innerHTML = `<div class="bubble bot">${renderMarkdown(data.reply)}</div>`;
+        botDiv.innerHTML = `<div class="bot-meta"><img src="furana-icon.png" alt="" /><span>${esc(activeBotName())}</span></div><div class="bubble bot">${renderMarkdown(data.reply)}</div>`;
         feed.appendChild(botDiv);
         feed.scrollTop = feed.scrollHeight;
       }
@@ -1205,7 +797,6 @@
     }
   }
 
-  /* Voice Messages -> Groq Whisper API on PC */
   async function startVoiceRecording() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -1244,7 +835,7 @@
 
     if (!shouldSend || !voiceChunks.length) return;
     const blob = new Blob(voiceChunks, { type: rec.mimeType || 'audio/webm' });
-    toast('Transcrevendo com Groq Whisper… 🎙️');
+    toast('Transcrevendo áudio…');
     try {
       const buf = await blob.arrayBuffer();
       const res = await apiFetch(`/api/mobile/voice?botId=${encodeURIComponent(selectedBotId)}&autoSend=1`, {
@@ -1255,7 +846,7 @@
       });
       const data = await res.json();
       if (data && data.ok) {
-        toast(`🎙️ "${data.text.slice(0, 60)}"`);
+        toast(`"${data.text.slice(0, 60)}"`);
         setTimeout(() => pollMessages(true), 500);
       } else {
         toast(data.error || 'Não entendi o áudio.');
@@ -1265,7 +856,6 @@
     }
   }
 
-  /* PC File Browser Modal */
   async function openFilesModal(dir) {
     $('filesModal').classList.remove('hidden');
     await loadPcFiles(dir);
@@ -1273,7 +863,7 @@
 
   async function loadPcFiles(dir) {
     const list = $('filesList');
-    list.innerHTML = '<div class="muted small center" style="padding:20px">Carregando arquivos do PC…</div>';
+    list.innerHTML = '<div class="muted small center" style="padding:20px">Carregando arquivos…</div>';
     try {
       const data = await apiJson(`/api/mobile/files?dir=${encodeURIComponent(dir)}`);
       if (!data || !data.ok) {
@@ -1293,7 +883,7 @@
           </div>
           ${it.isDir
             ? `<button class="pill-btn" data-open-dir="${esc(it.path)}" type="button">Abrir</button>`
-            : `<button class="btn-primary sm" data-dl-path="${esc(it.path)}" data-dl-name="${esc(it.name)}" type="button">⬇ Baixar</button>`}
+            : `<button class="btn-primary sm" data-dl-path="${esc(it.path)}" data-dl-name="${esc(it.name)}" type="button">Baixar</button>`}
         </div>
       `).join('');
       list.onclick = (e) => {
@@ -1313,7 +903,7 @@
     if (Android && Android.downloadFile) {
       try {
         Android.downloadFile(url, fileName || 'arquivo', conn.token || '');
-        toast(`Baixando "${fileName}" em Downloads ✓`);
+        toast(`Baixando "${fileName}" ✓`);
         return;
       } catch { /* fallback */ }
     }
@@ -1329,9 +919,7 @@
   /* ==================== 6. MEU PC (REMOTE DESKTOP) ==================== */
   let screenRunning = false;
   let screenAbort = null;
-  let screenNatW = 1920;
-  let screenNatH = 1080;
-  let pcMode = 'touch'; // touch | trackpad
+  let pcMode = 'touch';
   let pcScale = 1;
   let pcPanX = 0;
   let pcPanY = 0;
@@ -1385,9 +973,6 @@
         clearTimeout(timer);
         if (res.status === 401) { handleSessionRevoked(); break; }
         if (res.ok) {
-          const sw = Number(res.headers.get('X-Screen-Width')) || 0;
-          const sh = Number(res.headers.get('X-Screen-Height')) || 0;
-          if (sw > 0 && sh > 0) { screenNatW = sw; screenNatH = sh; }
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);
           const img = $('pcScreenImg');
@@ -1397,8 +982,7 @@
           };
           img.src = url;
           $('pcOverlayMsg').classList.add('hidden');
-          const dt = Math.round(performance.now() - t0);
-          $('pcTelemetry').textContent = `${dt} ms`;
+          $('pcTelemetry').textContent = `${Math.round(performance.now() - t0)} ms`;
         }
       } catch {
         $('pcTelemetry').textContent = 'reconect…';
@@ -1418,7 +1002,7 @@
     pcPanY = Math.max(-maxY, Math.min(maxY, pcPanY));
     $('pcStage').style.transform = `translate3d(${pcPanX}px, ${pcPanY}px, 0) scale(${pcScale})`;
     const label = `${pcScale.toFixed(1)}×`;
-    $('btnPcZoomReset').textContent = `🔍 ${label}`;
+    $('btnPcZoomReset').textContent = label;
     $('fsBtnZoom').textContent = label;
   }
 
@@ -1473,7 +1057,7 @@
 
   function setPcMode(mode) {
     pcMode = mode;
-    const txt = mode === 'touch' ? '👆 Toque' : '🖱️ Trackpad';
+    const txt = mode === 'touch' ? 'Toque' : 'Trackpad';
     $('btnPcMode').textContent = txt;
     $('fsBtnMode').textContent = txt;
     $('trackpadBar').classList.toggle('hidden', mode !== 'trackpad');
@@ -1500,22 +1084,17 @@
   function togglePcKb(force) {
     pcKbOpen = typeof force === 'boolean' ? force : !pcKbOpen;
     $('pcKbDrawer').classList.toggle('hidden', !pcKbOpen);
-    if (pcKbOpen) {
-      setTimeout(() => $('pcKbInput').focus(), 60);
-    } else {
-      $('pcKbInput').blur();
-    }
+    if (pcKbOpen) setTimeout(() => $('pcKbInput').focus(), 60);
+    else $('pcKbInput').blur();
   }
 
   function initPcRemoteUI() {
-    // Mode, Zoom, Keyboard, Rotate, Fullscreen
     const toggleMode = () => setPcMode(pcMode === 'touch' ? 'trackpad' : 'touch');
     const resetZoom = () => { pcScale = 1; pcPanX = 0; pcPanY = 0; applyPcTransform(); haptic(8); };
     const toggleRotate = () => {
       pcLandscape = !pcLandscape;
-      if (!pcFullscreen) setPcFullscreen(true, pcLandscape);
-      else setPcFullscreen(true, pcLandscape);
-      toast(pcLandscape ? 'Modo Paisagem 🔄' : 'Modo Retrato 📱');
+      setPcFullscreen(true, pcLandscape);
+      toast(pcLandscape ? 'Modo Paisagem' : 'Modo Retrato');
     };
 
     $('btnPcMode').addEventListener('click', toggleMode);
@@ -1529,13 +1108,11 @@
     $('btnPcFullscreen').addEventListener('click', () => setPcFullscreen(!pcFullscreen, pcLandscape));
     $('fsBtnExit').addEventListener('click', () => setPcFullscreen(false));
 
-    // Trackpad dedicated buttons
     $('tpLeft').addEventListener('click', () => { sendPcInput({ action: 'click', nx: curNormX, ny: curNormY, button: 'left' }); haptic(10); });
     $('tpRight').addEventListener('click', () => { sendPcInput({ action: 'click', nx: curNormX, ny: curNormY, button: 'right' }); haptic(15); });
     $('tpScrollUp').addEventListener('click', () => sendPcInput({ action: 'scroll', delta: 4 }));
     $('tpScrollDown').addEventListener('click', () => sendPcInput({ action: 'scroll', delta: -4 }));
 
-    // Touch Gestures on Remote Viewport (Pinch-Zoom + 2-Finger Pan + Direct Touch / Trackpad)
     const vp = $('pcViewport');
     let pinchStartDist = 0, pinchStartScale = 1;
     let panLastMidX = 0, panLastMidY = 0;
@@ -1586,9 +1163,7 @@
         clearTimeout(longPressTimer);
         const [a, b] = e.touches;
         const dist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
-        if (pinchStartDist > 10) {
-          pcScale = pinchStartScale * (dist / pinchStartDist);
-        }
+        if (pinchStartDist > 10) pcScale = pinchStartScale * (dist / pinchStartDist);
         const midX = (a.clientX + b.clientX) / 2;
         const midY = (a.clientY + b.clientY) / 2;
         pcPanX += midX - panLastMidX;
@@ -1602,8 +1177,7 @@
         const t = e.touches[0];
         const dx = t.clientX - singleLastX;
         const dy = t.clientY - singleLastY;
-        const total = Math.hypot(t.clientX - singleStartX, t.clientY - singleStartY);
-        if (total > 8) {
+        if (Math.hypot(t.clientX - singleStartX, t.clientY - singleStartY) > 8) {
           singleMoved = true;
           clearTimeout(longPressTimer);
         }
@@ -1623,7 +1197,6 @@
             }, 55);
           }
         } else if (pcScale > 1.05 && singleMoved) {
-          // 1-finger pan when zoomed in
           e.preventDefault();
           pcPanX += dx;
           pcPanY += dy;
@@ -1661,7 +1234,6 @@
       }
     });
 
-    // Desktop mouse click support when previewing in browser
     vp.addEventListener('click', (e) => {
       if (e.target.closest('#fsHud') || 'ontouchstart' in window) return;
       const pt = clientPointToScreenNorm(e.clientX, e.clientY);
@@ -1671,7 +1243,6 @@
       }
     });
 
-    // Keyboard Input & Special Keys
     const sendKbText = () => {
       const inp = $('pcKbInput');
       const text = inp.value;
@@ -1720,7 +1291,6 @@
       sendPcInput({ action: 'key', key });
     });
 
-    // Quick PC Deck Actions
     qsa('[data-media]').forEach((b) => {
       b.addEventListener('click', () => {
         apiJson('/api/mobile/pc/action', {
@@ -1752,12 +1322,12 @@
         body: JSON.stringify({ action: 'volume', mute: true }),
       }).catch(() => {});
       haptic(10);
-      toast('Mudo alternado 🔇');
+      toast('Mudo alternado');
     });
 
     $('btnPcAppsRefresh').addEventListener('click', () => { loadPcApps(); toast('Apps atualizados ✓'); });
     $('btnPcShotHd').addEventListener('click', async () => {
-      toast('Capturando Print HD do PC…');
+      toast('Capturando Print HD…');
       try {
         const r = await apiJson('/api/mobile/pc/action', {
           method: 'POST',
@@ -1773,18 +1343,18 @@
     $('btnPcLock').addEventListener('click', async () => {
       if (!lockConfirm) {
         lockConfirm = true;
-        $('btnPcLock').textContent = '🔒 Confirmar bloqueio?';
-        setTimeout(() => { lockConfirm = false; $('btnPcLock').textContent = '🔒 Bloquear PC'; }, 3500);
+        $('btnPcLock').textContent = 'Confirmar bloqueio?';
+        setTimeout(() => { lockConfirm = false; $('btnPcLock').textContent = 'Bloquear PC'; }, 3500);
         return;
       }
       lockConfirm = false;
-      $('btnPcLock').textContent = '🔒 Bloquear PC';
+      $('btnPcLock').textContent = 'Bloquear PC';
       await apiJson('/api/mobile/pc/action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'lock' }),
       }).catch(() => {});
-      toast('PC bloqueado 🔒');
+      toast('PC bloqueado');
     });
   }
 
@@ -1810,7 +1380,7 @@
       $('appsCount').textContent = String(apps.length);
       const box = $('pcAppsList');
       if (!apps.length) {
-        box.innerHTML = '<span class="muted small">Nenhum app de janela detectado agora.</span>';
+        box.innerHTML = '<span class="muted small">Nenhum app aberto detectado.</span>';
         return;
       }
       box.innerHTML = apps.slice(0, 20).map((a) => `
@@ -1878,7 +1448,7 @@
   }
 
   let toastTimer = null;
-  function toast(msg, dur = 2400) {
+  function toast(msg, dur = 2200) {
     const el = $('toast');
     el.textContent = String(msg || '');
     el.classList.add('show');
@@ -1891,22 +1461,19 @@
     stopScreenStream();
   }
 
-  // Android Hardware Back Button hook called from MainActivity.java
   window.__furanaBack = function () {
     if (pcFullscreen) { setPcFullscreen(false); return true; }
     if (!$('qrModal').classList.contains('hidden')) { closeQrScanner(); return true; }
     if (!$('filesModal').classList.contains('hidden')) { $('filesModal').classList.add('hidden'); return true; }
     if (pcKbOpen) { togglePcKb(false); return true; }
-    if (!conn.token && !$('appShell').classList.contains('hidden')) { showGate(); return true; }
     if (currentTab !== 'chat') { switchTab('chat'); return true; }
-    return false; // allow Android to minimize/exit
+    return false;
   };
 
   /* ==================== 8. BOOTSTRAP ==================== */
   function boot() {
-    initStudioUI();
-    applyTheme(false);
-    startBgCanvas();
+    initThemeControls();
+    applyThemeMode(themeMode, false);
     initGateUI();
     initNavUI();
     initChatUI();
