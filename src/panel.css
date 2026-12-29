@@ -68,6 +68,14 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 input, select, textarea { font: inherit; color: var(--fg); }
 svg.i { stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.ci { display: inline-block; width: 1.08em; height: 1.08em; vertical-align: -0.18em; flex-shrink: 0; color: inherit; }
+.nstile .ng svg.ci { width: 20px; height: 20px; vertical-align: middle; }
+details.sec > summary .si svg.ci { width: 17px; height: 17px; vertical-align: middle; }
+.bmode .bmi svg.ci { width: 22px; height: 22px; vertical-align: middle; }
+.mcard .ic svg.ci { width: 24px; height: 24px; vertical-align: middle; }
+.vcard .vpic svg.ci { width: 32px; height: 32px; vertical-align: middle; }
+.wwx .em svg.ci { width: 32px; height: 32px; vertical-align: middle; }
+.memrow .mi svg.ci { width: 18px; height: 18px; vertical-align: middle; }
 .app { display: grid; grid-template-columns: 76px minmax(0, 1fr); height: 100vh; }
 
 /* barra fina da esquerda: estilo OpenMausBot */

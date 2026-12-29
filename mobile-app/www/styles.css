@@ -67,6 +67,17 @@ html[data-theme="light"] {
 
 *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
+svg.ci {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+  color: inherit;
+}
+.mini-btn svg.ci { width: 17px; height: 17px; vertical-align: middle; }
+.seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
 html, body {
   margin: 0;
   padding: 0;

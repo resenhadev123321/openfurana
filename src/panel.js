@@ -53,7 +53,13 @@ const ICON = {
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 };
-const ic = (n) => `<svg class="i" viewBox="0 0 24 24">${ICON[n] || ''}</svg>`;
+const ic = (n) => {
+  if (window.COOLICONS && COOLICONS.RAIL_TO_ICON && COOLICONS.RAIL_TO_ICON[n]) {
+    const s = COOLICONS.svg(COOLICONS.RAIL_TO_ICON[n], 'i ci-rail');
+    if (s) return s;
+  }
+  return `<svg class="i" viewBox="0 0 24 24">${ICON[n] || ''}</svg>`;
+};
 const tabName = (t) => (TABS[t] || ['', t])[1];
 const MODELS = [
   ['qwen2.5:3b', 'Equilibrado', '~2 GB · recomendado'], ['qwen2.5:1.5b', 'Leve', '~1 GB · mais rápido'], ['qwen2.5:7b', 'Inteligente', '~5 GB · precisa de PC forte'],
@@ -2567,6 +2573,7 @@ function renderNav() {
     + acctHTML(ini);
   document.documentElement.style.setProperty('--acc', S.settings.notchCfg.accent || '#A855F7');
   applyPanelTheme(pt);
+  if (window.COOLICONS && COOLICONS.upgrade) COOLICONS.upgrade(document.getElementById('chips'));
 }
 
 /* ---------- busca (Ctrl+K): acha uma tela ou uma configura\u00e7\u00e3o pelo nome ----------
@@ -2677,6 +2684,7 @@ function render(keepScroll) {
   if (keep) { const el = view.querySelector(keep.k ? `[data-key="${keep.k}"]` : `[data-setchange="${keep.s}"]`); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.a, keep.a); } catch { /* */ } } }
   const m = document.getElementById('msgs'); if (m) m.scrollTop = m.scrollHeight;
   const jvEl = document.getElementById('jvVideo'); if (jvEl && JVCAM && jvEl.srcObject !== JVCAM) { jvEl.srcObject = JVCAM; jvEl.play().catch(() => {}); }
+  if (window.COOLICONS && COOLICONS.upgrade) COOLICONS.upgrade(document.body);
   showFlash(false);
 }
 // redesenha sem perder a rolagem; se a pessoa est\u00e1 arrastando um controle, espera ela soltar
