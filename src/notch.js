@@ -2137,19 +2137,38 @@ function applyCfg() {
   document.body.dataset.layout = layout();
   document.documentElement.style.setProperty('--acc', cfg().accent || '#A855F7');
   document.body.classList.toggle('noanim', !S.settings.kobi.anim);
+  if (typeof reportHitRect === 'function') reportHitRect(true);
 }
 
 /* ---------- abrir / fechar ---------- */
-let overShape = false, closeT = null, openT = null, accepting = false;
+let overShape = false, closeT = null, openT = null, accepting = false, lastHitSig = '';
+function reportHitRect(force) {
+  if (!S) return;
+  const cor = cornerOn();
+  const vis = !!(open || bubble || NOTIF || shape.classList.contains('hov') || (!cor && (!ghostOn() || shape.classList.contains('alive'))));
+  let rect = null;
+  if (vis) {
+    const r = shape.getBoundingClientRect();
+    if (r.width > 1 && r.height > 1) rect = { x: Math.floor(r.left), y: Math.floor(r.top), w: Math.ceil(r.width), h: Math.ceil(r.height) };
+  }
+  const sig = vis ? `${open ? 1 : 0}|${bubble || NOTIF ? 1 : 0}|${rect ? `${rect.x},${rect.y},${rect.w},${rect.h}` : ''}` : '0';
+  if (!force && sig === lastHitSig) return;
+  lastHitSig = sig;
+  try { api.notchCmd('hitrect', { visible: !!(vis && rect), open: !!open, bubble: !!(bubble || NOTIF), rect }); } catch { /* */ }
+}
+try {
+  new ResizeObserver(() => reportHitRect(false)).observe(shape);
+  new MutationObserver(() => reportHitRect(false)).observe(shape, { attributes: true, attributeFilter: ['class', 'style'] });
+} catch { /* */ }
 function keepAccept() { const a = document.activeElement; return !!(a && a.id === 'qrepIn'); } // escrevendo a resposta rápida: segura o mouse
-function setAccept(v) { if (v !== accepting) { accepting = v; api.notchCmd('mouse', v); } }
+function setAccept(v) { if (v !== accepting) { accepting = v; api.notchCmd('mouse', v); } reportHitRect(false); }
 function doOpen() {
   if (open) return; if (bubble || KVoice.speaking || busy) view = 'home';
   // a IA do PC está trabalhando: abrir o entalho leva direto para ela (passos ao vivo e o botão ■ para cancelar)
   if (IA.busy && IA.sel) { IA.voice = IA.sel; IA_FACE = IA.sel; renderKobis(); view = 'chat'; }
   // durante a animação de abrir, sem sombra/brilho (redesenhar a sombra grande a cada quadro é o que dava o "lagzinho")
-  shape.classList.add('opening'); clearTimeout(doOpen._t); doOpen._t = setTimeout(() => shape.classList.remove('opening'), 520);
-  open = true; hideBubbleSilently(); shape.classList.add('open'); shape.style.removeProperty('--w'); shape.style.removeProperty('--h'); setAccept(true);
+  shape.classList.add('opening'); clearTimeout(doOpen._t); doOpen._t = setTimeout(() => { shape.classList.remove('opening'); reportHitRect(true); }, 520);
+  open = true; hideBubbleSilently(); shape.classList.add('open'); shape.style.removeProperty('--w'); shape.style.removeProperty('--h'); setAccept(true); reportHitRect(true);
   if (view === 'pc') api.sysinfo().then((x) => { sys = x; if (open && view === 'pc') renderMain(); });
   render();
 }
@@ -2175,7 +2194,7 @@ function doClose(force) {
   const ae = document.activeElement;
   // só segura aberto se você está digitando algo agora (e o mouse saiu há pouco)
   if (!force && ae && ae.tagName === 'INPUT' && ae.value && Date.now() - lastKey < 4000) { clearTimeout(closeT); closeT = setTimeout(() => { if (!overShape) doClose(); }, 4000); return; }
-  open = false; mouseInOpen = false; shape.classList.remove('open'); if (ae && ae.blur) ae.blur(); api.notchCmd('blur'); renderPill();
+  open = false; mouseInOpen = false; overShape = false; shape.classList.remove('open', 'hov'); if (ae && ae.blur) ae.blur(); api.notchCmd('blur'); renderPill(); reportHitRect(true); setTimeout(() => reportHitRect(true), 480);
   // fechou no meio da conversa: mostra o que está acontecendo no balão
   if (KVoice.speaking && lastSaid) showBubble('reply', lastSaid); else if (KVoice.mode === 'talk') showBubble('listen', '');
 }
@@ -2745,8 +2764,38 @@ api.updStatus().then((u) => { UPD = u; if (S) renderPill(); }).catch(() => { /* 
 // canto: o Furana acorda o entalho; se o mouse não chegar a entrar na janela (saiu rápido do cantinho), volta a esconder sozinho
 let cwT = null, cwMoved = false;
 document.addEventListener('mousemove', () => { cwMoved = true; }, true);
-function cornerSleep() { if (cwMoved) return; if (bubble || NOTIF) { cwT = setTimeout(cornerSleep, 1500); return; } overShape = false; clearTimeout(openT); shape.classList.remove('hov'); doClose(); setAccept(false); }
-api.onNotch((n) => { if (!n.cornerWake || open || overShape) return; overShape = true; setAccept(true); clearTimeout(closeT); shape.classList.add('hov'); cwMoved = false; clearTimeout(cwT); cwT = setTimeout(cornerSleep, 1400); if (cfg().open === 'hover') openT = setTimeout(() => { if (!bubble) doOpen(); }, cfg().hoverDelay || 120); });
+function cornerSleep() { if (cwMoved) return; if (bubble || NOTIF) { cwT = setTimeout(cornerSleep, 1500); return; } overShape = false; clearTimeout(openT); shape.classList.remove('hov'); doClose(); setAccept(false); reportHitRect(true); }
+api.onNotch((n) => {
+  if (!n) return;
+  if (n.ghostWake && !open && !overShape) {
+    overShape = true; shape.classList.add('hov'); setAccept(true); reportHitRect(true);
+    clearTimeout(closeT);
+    if (cfg().open === 'hover') openT = setTimeout(() => { if (!bubble) doOpen(); }, cfg().hoverDelay || 120);
+    return;
+  }
+  if (n.hoverEnter && !open && !overShape && !kPlay) {
+    if (cornerOn() && !bubble && !NOTIF && !shape.classList.contains('hov')) return;
+    overShape = true; shape.classList.add('hov'); setAccept(true); clearTimeout(closeT); reportHitRect(false);
+    if (cfg().open === 'hover' && !bubble && !NOTIF && !(REC && REC.on)) openT = setTimeout(() => { if (!bubble) doOpen(); }, cfg().hoverDelay || 120);
+    return;
+  }
+  if (n.hoverLeave && !kPlay) {
+    overShape = false; clearTimeout(openT);
+    if (cornerOn() && !open) shape.classList.remove('hov');
+    closeT = setTimeout(() => {
+      if (!overShape) {
+        doClose();
+        if (!open && (!bubble || !keepAccept())) setAccept(false);
+        reportHitRect(true);
+      }
+    }, cfg().closeDelay || 450);
+    return;
+  }
+  if (!n.cornerWake || open || overShape) return;
+  overShape = true; shape.classList.add('hov'); setAccept(true); reportHitRect(true);
+  clearTimeout(closeT); cwMoved = false; clearTimeout(cwT); cwT = setTimeout(cornerSleep, 1400);
+  if (cfg().open === 'hover') openT = setTimeout(() => { if (!bubble) doOpen(); }, cfg().hoverDelay || 120);
+});
 api.onNotch((n) => { if (n.eye) { if (mood === 'sleep') setMood('idle'); lastEyeAt = Date.now(); } });
 let lastEyeAt = Date.now();
 setInterval(() => { if (S && S.settings.kobi.anim && mood === 'idle' && !busy && !bubble && Date.now() - lastEyeAt > 5 * 60e3) setMood('sleep'); }, 20000);

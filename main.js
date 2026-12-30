@@ -735,6 +735,54 @@ function sendHwNotch() {
 // (só no Mac: no Windows o entalho fica sempre colado no topo, mesmo que tenha ficado algum deslocamento salvo)
 function notchY() { const b = notchDisplay().bounds; if (!MAC.IS_MAC) return b.y; const off = Math.max(0, Math.min(Math.min(400, b.height - 200), Number(state.settings.notchCfg.offsetY) || 0)); return Math.round(b.y + off); }
 let notchDrag = null, shelfHot = false, cornerHot = false, cornerSince = 0, notchAway = 0;
+let notchMouseIgnored = true, notchWasInHit = false, notchPlaying = false;
+let notchHit = { visible: false, open: false, bubble: false, rect: null };
+
+function setNotchIgnoreMouse(ignore) {
+  if (!notchWin || notchWin.isDestroyed()) return;
+  const want = !!ignore;
+  if (want === notchMouseIgnored) return;
+  notchMouseIgnored = want;
+  try {
+    if (IS_LINUX) notchWin.setIgnoreMouseEvents(want);
+    else notchWin.setIgnoreMouseEvents(want, want ? { forward: true } : undefined);
+  } catch { /* */ }
+}
+
+function isCursorInNotchHit(c, nb) {
+  if (!notchHit || !notchHit.visible || !notchHit.rect) return false;
+  const r = notchHit.rect;
+  if (r.w <= 0 || r.h <= 0) return false;
+  const pad = notchHit.open ? 2 : 0;
+  const x1 = nb.x + r.x - pad;
+  const y1 = nb.y + r.y - pad;
+  const x2 = nb.x + r.x + r.w + pad;
+  const y2 = nb.y + r.y + r.h + pad;
+  return c.x >= x1 && c.x <= x2 && c.y >= y1 && c.y <= y2;
+}
+
+function syncNotchMouse(cArg, nbArg) {
+  if (!notchWin || notchWin.isDestroyed()) return false;
+  if (notchDrag || shelfHot || notchPlaying) {
+    setNotchIgnoreMouse(false);
+    return true;
+  }
+  const c = cArg || screen.getCursorScreenPoint();
+  const nb = nbArg || notchWin.getBounds();
+  const inHit = isCursorInNotchHit(c, nb);
+  setNotchIgnoreMouse(!inHit);
+  if (IS_LINUX && inHit !== notchWasInHit) {
+    notchWasInHit = inHit;
+    try {
+      if (inHit) notchWin.webContents.send('notch', { hoverEnter: { x: c.x - nb.x, y: c.y - nb.y } });
+      else notchWin.webContents.send('notch', { hoverLeave: true });
+    } catch { /* */ }
+  } else {
+    notchWasInHit = inHit;
+  }
+  return inHit;
+}
+
 function syncNotch() {
   if (process.env.DW_CAPTURE) return;
   if (notchWin && !notchWin.isDestroyed() && !notchDrag) {
@@ -754,7 +802,10 @@ function syncNotch() {
     });
     notchWin.setAlwaysOnTop(true, 'screen-saver');
     try { notchWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch { /* */ }
-    notchWin.setIgnoreMouseEvents(true, { forward: true });
+    notchMouseIgnored = false;
+    notchWasInHit = false;
+    notchHit = { visible: false, open: false, bubble: false, rect: null };
+    setNotchIgnoreMouse(true);
     notchWin.loadFile(page('notch.html'));
     // clique direito nas respostas: copiar texto, link ou imagem (antes não dava para copiar nada do entalho)
     notchWin.webContents.on('context-menu', (_e, p) => {
@@ -782,34 +833,41 @@ function syncNotch() {
       const offX = Number(state.settings.notchCfg.offsetX) || 0;
       const shapeCenterX = cor === 'left' ? nb.x + 120 : cor === 'right' ? nb.x + nb.width - 120 : nb.x + nb.width / 2 + offX;
       const dx = c.x - shapeCenterX, dy = c.y - (nb.y + 18);
-      // garantia de fechar: o mouse ficou 0,6 s fora da janela do entalho → avisa (o "mouse saiu" da página às vezes se perde
-      // quando o mouse sai rápido para outra janela; aí o painel ficava aberto até clicar fora)
-      { const out = c.x < nb.x || c.x >= nb.x + nb.width || c.y < nb.y || c.y >= nb.y + NOTCH_H;
-        if (!out) notchAway = 0; else if (!notchAway) notchAway = Date.now(); else if (notchAway > 0 && Date.now() - notchAway > 600) { notchAway = -1; notchWin.webContents.send('notch', { away: true }); } }
+      const inHit = syncNotchMouse(c, nb);
+      // garantia de fechar: o mouse ficou 0,5 s fora da área visível do entalho → avisa
+      { const out = !inHit;
+        if (!out) notchAway = 0; else if (!notchAway) notchAway = Date.now(); else if (notchAway > 0 && Date.now() - notchAway > 500) { notchAway = -1; notchWin.webContents.send('notch', { away: true }); } }
       // arrastando um arquivo/imagem até o entalho: a janela passa a aceitar o mouse para receber o "soltar"
       // (com o mouse ignorado o Windows/Mac não entregam o arquivo para ela)
       if (!notchDrag) {
         let down = false; try { down = MAC.IS_MAC ? MAC.mouseDown() : desk.isDown(0x01); } catch { down = false; }
-        const near = Math.abs(dx) < 230 && c.y >= nb.y && c.y < nb.y + 80;
-        if (down && near && !shelfHot) { shelfHot = true; notchWin.setIgnoreMouseEvents(false); notchWin.webContents.send('notch', { shelfHot: true }); }
-        else if (shelfHot && !down) { shelfHot = false; notchWin.webContents.send('notch', { shelfHot: false }); }
+        const near = Math.abs(dx) < 200 && c.y >= nb.y && c.y < nb.y + 60;
+        if (down && near && !shelfHot) { shelfHot = true; setNotchIgnoreMouse(false); notchWin.webContents.send('notch', { shelfHot: true }); }
+        else if (shelfHot && !down) { shelfHot = false; notchWin.webContents.send('notch', { shelfHot: false }); syncNotchMouse(c, nb); }
       }
-      // entalho no canto: o mouse encostou na lateral (logo abaixo da barra de título)? acorda — feito aqui porque o
-      // Windows nem sempre entrega o movimento para a janela transparente quando tem outra janela embaixo
-      { if ((cor === 'left' || cor === 'right') && !fsHidden) { const db = notchDisplay().bounds; const L = 70; const atSide = cor === 'left' ? c.x <= db.x + 3 : c.x >= db.x + db.width - 4; const atTop = c.y <= db.y + 2 && (cor === 'left' ? c.x <= db.x + L : c.x >= db.x + db.width - L); const hot = (atSide && c.y <= db.y + L) || atTop; /* o 'L' no cantinho */ if (!hot) { cornerHot = false; cornerSince = 0; } else if (!cornerHot) { if (!cornerSince) cornerSince = Date.now(); else if (Date.now() - cornerSince >= 320) { cornerHot = true; notchWin.webContents.send('notch', { cornerWake: true }); } } } }
-      // Linux (Wayland/X11): Electron não encaminha mousemove quando setIgnoreMouseEvents(true, { forward: true }) está ativo.
-      // Liberamos o mouse automaticamente sempre que o cursor entra na faixa do entalho para os botões responderem a cliques.
-      if (process.platform === 'linux' && !notchDrag) {
-        const inZone = cor === 'left'
-          ? (c.x <= nb.x + 380 && c.y >= nb.y && c.y < nb.y + 135)
-          : cor === 'right'
-            ? (c.x >= nb.x + nb.width - 380 && c.y >= nb.y && c.y < nb.y + 135)
-            : (Math.abs(dx) < 310 && c.y >= nb.y && c.y < nb.y + 135);
-        if (inZone) notchWin.setIgnoreMouseEvents(false);
+      // entalho no canto: acorda SOMENTE encostando na borda extrema do cantinho (2px) para nunca bloquear o botão X dos apps
+      { if ((cor === 'left' || cor === 'right') && !fsHidden && !notchHit.open) {
+          const db = notchDisplay().bounds;
+          const atSide = (cor === 'left' ? c.x <= db.x + 2 : c.x >= db.x + db.width - 3) && c.y >= db.y && c.y <= db.y + 42;
+          const atTop = c.y <= db.y + 1 && (cor === 'left' ? c.x <= db.x + 24 : c.x >= db.x + db.width - 24);
+          const hot = atSide || atTop;
+          if (!hot) { cornerHot = false; cornerSince = 0; }
+          else if (!cornerHot) {
+            if (!cornerSince) cornerSince = Date.now();
+            else if (Date.now() - cornerSince >= 350) { cornerHot = true; notchWin.webContents.send('notch', { cornerWake: true }); }
+          }
+        }
+      }
+      // modo invisível (ghost) no centro: acorda somente encostando no pixel do topo sobre o entalho
+      if (IS_LINUX && state.settings.notchCfg.ghost && !cor && !fsHidden && !notchHit.visible && !notchHit.open) {
+        const db = notchDisplay().bounds;
+        if (c.y <= db.y + 2 && Math.abs(dx) <= 95) {
+          notchWin.webContents.send('notch', { ghostWake: true });
+        }
       }
       const key = `${Math.round(dx / 8)},${Math.round(dy / 8)}`; if (key === lastEye) return; lastEye = key;
       notchWin.webContents.send('notch', { eye: { dx, dy } });
-    }, 40);
+    }, 30);
     syncMusic();
   } else if (!state.settings.notch && notchWin) { notchWin.close(); notchWin = null; syncMusic(); }
 }
@@ -1294,7 +1352,7 @@ function wakeNotchWindow(wantFocus) {
       fsHidden = false;
       notchWin.setAlwaysOnTop(true, 'screen-saver');
       if (wantFocus) {
-        notchWin.setIgnoreMouseEvents(false);
+        setNotchIgnoreMouse(false);
         notchWin.show();
         notchWin.moveTop();
         notchWin.focus();
@@ -3938,7 +3996,17 @@ function ipc() {
   ipcMain.on('titlebar', (e, o) => { const w = BrowserWindow.fromWebContents(e.sender); if (w && !w.isDestroyed()) try { w.setTitleBarOverlay({ color: o.color, symbolColor: o.symbol, height: 44 }); } catch { /* ignora */ } });
   ipcMain.handle('notch:cmd', async (e, c, p) => {
     if ((!notchWin || notchWin.isDestroyed()) && !/^pc(scan|sample)$/.test(c)) return null;
-    if (c === 'mouse') { notchWin.setIgnoreMouseEvents(!p, { forward: true }); return true; }
+    if (c === 'hitrect') {
+      notchHit = (p && typeof p === 'object') ? p : { visible: false, open: false, bubble: false, rect: null };
+      syncNotchMouse();
+      return true;
+    }
+    if (c === 'mouse') {
+      if (!p) setNotchIgnoreMouse(true);
+      else if (notchDrag || shelfHot || notchPlaying) setNotchIgnoreMouse(false);
+      else syncNotchMouse();
+      return true;
+    }
     // Configurações > Entalho: clicou numa animação → o entalho mostra ela na hora (prévia)
     if (c === 'animPreview') { notchWin.webContents.send('notch', { animPreview: p || {} }); return true; }
     // arrastar o entalho: ele segue o mouse; ao soltar, gruda no topo do monitor onde você soltou
@@ -3966,9 +4034,10 @@ function ipc() {
     if (c === 'cursor') { const b = notchDisplay().bounds; if (p && p.lock) { const sf = notchDisplay().scaleFactor || 1; desk.lockCursor(Math.round((b.x + b.width / 2) * sf), Math.round((b.y + b.height / 2) * sf), p.ms || 10000); } else desk.unlockCursor(); return true; }
     // brincar: durante o arraste a janela do entalho cobre a tela toda, para o Furana poder ir até lá embaixo
     if (c === 'play') {
+      notchPlaying = !!p;
       const b = notchDisplay().bounds;
-      if (p) { notchWin.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height }); return { ox: IS_LINUX ? (Number(state.settings.notchCfg.offsetX) || 0) : (notchX() + NOTCH_W / 2 - (b.x + b.width / 2)) }; }
-      notchWin.setBounds({ x: notchX(), y: notchY(), width: notchWidth(), height: notchHeight() }); return true;
+      if (p) { notchWin.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height }); setNotchIgnoreMouse(false); return { ox: IS_LINUX ? (Number(state.settings.notchCfg.offsetX) || 0) : (notchX() + NOTCH_W / 2 - (b.x + b.width / 2)) }; }
+      notchWin.setBounds({ x: notchX(), y: notchY(), width: notchWidth(), height: notchHeight() }); syncNotchMouse(); return true;
     }
     if (c === 'blur') { notchWin.blur(); return true; }
     if (c === 'voice') { if (process.platform !== 'win32') return false; notchWin.focus(); setTimeout(() => desk.combo([0x5B, 0x48]), 150); return true; } // Win+H: digitação por voz do Windows
